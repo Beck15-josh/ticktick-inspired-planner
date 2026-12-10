@@ -1,0 +1,288 @@
+import { useState, type FormEvent } from "react";
+import type { Habit } from "../types";
+import { HABIT_EMOJI, LIST_COLORS } from "../types";
+import { PageHeader } from "../components/PageHeader";
+import { Ring } from "../components/Ring";
+import { Modal } from "../components/Modal";
+import { Icon } from "../components/Icon";
+import { useConfirm } from "../components/Confirm";
+import { useToast } from "../components/Toast";
+import { useApp } from "../state/AppContext";
+import { habitStreak } from "../state/selectors";
+import { formatDate, formatWeekday, todayKey, weekDays } from "../lib/date";
+import { cx } from "../lib/utils";
+
+export function HabitsPage() {
+  const { state, dispatch } = useApp();
+  const { notify } = useToast();
+  const confirm = useConfirm();
+  const [dialog, setDialog] = useState<Habit | "new" | null>(null);
+  const today = todayKey();
+  const week = weekDays(today, state.settings.weekStartsOn);
+  const doneToday = state.habits.filter((habit) => habit.log.includes(today)).length;
+  const percent = state.habits.length ? doneToday / state.habits.length : 0;
+  const bestStreak = state.habits.length ? Math.max(...state.habits.map((habit) => habitStreak(habit.log))) : 0;
+  const checksThisWeek = state.habits.reduce(
+    (total, habit) => total + week.filter((day) => habit.log.includes(day)).length,
+    0,
+  );
+  const weekPercent = state.habits.length ? Math.round((checksThisWeek / (state.habits.length * 7)) * 100) : 0;
+
+  const removeHabit = async (habit: Habit) => {
+    const ok = await confirm({
+      title: `Delete “${habit.name}”?`,
+      message: "Its check-in history will be removed. This cannot be undone.",
+      confirmLabel: "Delete habit",
+      danger: true,
+    });
+    if (!ok) return;
+    dispatch({ type: "habit/delete", id: habit.id });
+    notify("Habit deleted");
+  };
+
+  return (
+    <>
+      <PageHeader
+        eyebrow="Small, repeated"
+        title="Habits"
+        subtitle="Check in each day. The chain is the reward."
+        actions={
+          <button type="button" className="btn btn-primary" onClick={() => setDialog("new")}>
+            <Icon name="plus" size={16} /> New habit
+          </button>
+        }
+      />
+
+      <section className="habit-summary">
+        <Ring progress={percent} size={118} stroke={8}>
+          <div className="habit-ring-text">
+            <strong>{Math.round(percent * 100)}%</strong>
+            <span>today</span>
+          </div>
+        </Ring>
+        <div className="habit-summary-copy">
+          <p className="aside-eyebrow">{formatDate(today)}</p>
+          <h2>
+            {doneToday} of {state.habits.length || 0} habits checked in
+          </h2>
+          <p>
+            {state.habits.length === 0
+              ? "Start with one habit you can keep tomorrow, too."
+              : doneToday === state.habits.length
+                ? "Every habit is done. That is a full day of keeping your word."
+                : "One check at a time. A short streak still counts."}
+          </p>
+        </div>
+        <div className="habit-summary-stats">
+          <div>
+            <span>Best streak</span>
+            <strong>{bestStreak} days</strong>
+          </div>
+          <div>
+            <span>This week</span>
+            <strong>{weekPercent}%</strong>
+          </div>
+        </div>
+      </section>
+
+      {state.habits.length === 0 ? (
+        <div className="empty-state">
+          <div className="empty-mark" aria-hidden="true">
+            <span className="empty-ring" />
+            <span className="empty-ring inner" />
+            <span className="empty-glyph">🌱</span>
+          </div>
+          <h3>Plant a small habit</h3>
+          <p>Ten pages, a walk, a glass of water. Choose one and show up tomorrow.</p>
+          <button type="button" className="btn btn-primary" onClick={() => setDialog("new")}>
+            <Icon name="plus" size={15} /> Create your first habit
+          </button>
+        </div>
+      ) : (
+        <div className="habit-list">
+          {state.habits.map((habit) => {
+            const streak = habitStreak(habit.log);
+            const weekDone = week.filter((day) => habit.log.includes(day));
+            const checkedToday = habit.log.includes(today);
+            return (
+              <article className="habit-card" key={habit.id}>
+                <div className="habit-identity">
+                  <span className="habit-emoji" style={{ background: `${habit.color}1c`, borderColor: `${habit.color}33` }}>
+                    {habit.emoji}
+                  </span>
+                  <div>
+                    <h3>{habit.name}</h3>
+                    <p>
+                      {streak > 0 ? `${streak} day streak` : "No streak yet"} · {weekDone.length}/7 this week
+                    </p>
+                  </div>
+                </div>
+
+                <div className="habit-week" role="group" aria-label={`${habit.name} this week`}>
+                  {week.map((day) => {
+                    const checked = habit.log.includes(day);
+                    const future = day > today;
+                    return (
+                      <button
+                        type="button"
+                        key={day}
+                        className={cx("habit-day", checked && "is-checked", day === today && "is-today", future && "is-future")}
+                        style={checked ? { background: habit.color, borderColor: habit.color } : undefined}
+                        disabled={future}
+                        aria-pressed={checked}
+                        aria-label={`${formatWeekday(day)} ${formatDate(day)}${checked ? ", done" : ", not done"}`}
+                        onClick={() => dispatch({ type: "habit/toggle", id: habit.id, date: day })}
+                      >
+                        <span className="habit-day-label">{formatWeekday(day).slice(0, 1)}</span>
+                        <span className="habit-day-num">{Number(day.slice(8, 10))}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="habit-actions">
+                  <button
+                    type="button"
+                    className={cx("btn habit-check-btn", checkedToday && "is-checked")}
+                    style={checkedToday ? { background: habit.color, borderColor: habit.color } : undefined}
+                    onClick={() => {
+                      dispatch({ type: "habit/toggle", id: habit.id, date: today });
+                      if (!checkedToday) notify(`${habit.name} checked in`, { tone: "success" });
+                    }}
+                  >
+                    <Icon name="check" size={15} />
+                    {checkedToday ? "Done today" : "Check in"}
+                  </button>
+                  <button type="button" className="icon-btn" aria-label={`Edit ${habit.name}`} onClick={() => setDialog(habit)}>
+                    <Icon name="edit" size={16} />
+                  </button>
+                  <button type="button" className="icon-btn danger" aria-label={`Delete ${habit.name}`} onClick={() => removeHabit(habit)}>
+                    <Icon name="trash" size={16} />
+                  </button>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      )}
+
+      {dialog ? (
+        <HabitDialog habit={dialog === "new" ? undefined : dialog} onClose={() => setDialog(null)} />
+      ) : null}
+    </>
+  );
+}
+
+function HabitDialog({ habit, onClose }: { habit?: Habit; onClose: () => void }) {
+  const { state, dispatch } = useApp();
+  const { notify } = useToast();
+  const [name, setName] = useState(habit?.name ?? "");
+  const [emoji, setEmoji] = useState(habit?.emoji ?? HABIT_EMOJI[0]);
+  const [color, setColor] = useState(habit?.color ?? LIST_COLORS[0]);
+  const [error, setError] = useState("");
+
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    const clean = name.trim();
+    if (!clean) {
+      setError("Give the habit a name.");
+      return;
+    }
+    if (habit) {
+      dispatch({ type: "habit/update", id: habit.id, patch: { name: clean, emoji, color } });
+      notify("Habit updated", { tone: "success" });
+    } else {
+      dispatch({ type: "habit/add", name: clean, emoji, color });
+      notify("Habit created", { tone: "success" });
+    }
+    onClose();
+  };
+
+  return (
+    <Modal
+      open
+      onClose={onClose}
+      title={habit ? "Edit habit" : "New habit"}
+      eyebrow="A daily promise"
+      size="sm"
+      footer={
+        <>
+          <span />
+          <div className="foot-actions">
+            <button type="button" className="btn btn-ghost" onClick={onClose}>
+              Cancel
+            </button>
+            <button type="submit" form="habit-form" className="btn btn-primary">
+              {habit ? "Save habit" : "Create habit"}
+            </button>
+          </div>
+        </>
+      }
+    >
+      <form id="habit-form" className="habit-form" onSubmit={submit}>
+        <label className="field">
+          <span className="field-label">Name</span>
+          <input
+            value={name}
+            onChange={(event) => {
+              setName(event.target.value);
+              if (error) setError("");
+            }}
+            placeholder="e.g. Read ten pages"
+            maxLength={64}
+            data-autofocus
+          />
+        </label>
+        {error ? (
+          <p className="form-error" role="alert">
+            {error}
+          </p>
+        ) : null}
+        <div className="form-section">
+          <p className="field-label">Icon</p>
+          <div className="emoji-grid">
+            {HABIT_EMOJI.map((item) => (
+              <button
+                type="button"
+                key={item}
+                className={cx("emoji-option", emoji === item && "is-active")}
+                onClick={() => setEmoji(item)}
+                aria-pressed={emoji === item}
+                aria-label={`Use ${item}`}
+              >
+                {item}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="form-section">
+          <p className="field-label">Colour</p>
+          <div className="color-row">
+            {LIST_COLORS.map((item) => (
+              <button
+                type="button"
+                key={item}
+                className={cx("color-swatch", color === item && "is-active")}
+                style={{ background: item }}
+                onClick={() => setColor(item)}
+                aria-pressed={color === item}
+                aria-label={`Use colour ${item}`}
+              >
+                <Icon name="check" size={14} />
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="habit-preview">
+          <span className="habit-emoji" style={{ background: `${color}1c` }}>
+            {emoji}
+          </span>
+          <div>
+            <strong>{name.trim() || "Your new habit"}</strong>
+            <span>{state.habits.length + (habit ? 0 : 1)} habits tracked</span>
+          </div>
+        </div>
+      </form>
+    </Modal>
+  );
+}

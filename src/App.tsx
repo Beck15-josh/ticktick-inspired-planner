@@ -1,0 +1,60 @@
+import { HashRouter, Navigate, Route, Routes, Link } from "react-router-dom";
+import { AppProvider } from "./state/AppContext";
+import { ToastProvider } from "./components/Toast";
+import { ConfirmProvider } from "./components/Confirm";
+import { TaskDialogProvider } from "./components/TaskDialog";
+import { Shell } from "./components/Shell";
+import { TodayPage } from "./pages/TodayPage";
+import { InboxPage } from "./pages/InboxPage";
+import { UpcomingPage } from "./pages/UpcomingPage";
+import { CalendarPage } from "./pages/CalendarPage";
+import { ListsPage } from "./pages/ListsPage";
+import { ListDetailPage } from "./pages/ListDetailPage";
+import { TagPage } from "./pages/TagPage";
+import { HabitsPage } from "./pages/HabitsPage";
+import { FocusPage } from "./pages/FocusPage";
+import { SettingsPage } from "./pages/SettingsPage";
+
+function NotFoundPage() {
+  return (
+    <div className="not-found panel">
+      <p className="page-eyebrow">404</p>
+      <h1>This page is not here.</h1>
+      <p className="page-sub">The link may be old. Your tasks are safe.</p>
+      <Link className="btn btn-primary" to="/today">
+        Go to Today
+      </Link>
+    </div>
+  );
+}
+
+export default function App() {
+  return (
+    <AppProvider>
+      <ToastProvider>
+        <ConfirmProvider>
+          <TaskDialogProvider>
+            <HashRouter>
+              <Routes>
+                <Route element={<Shell />}>
+                  <Route index element={<Navigate to="/today" replace />} />
+                  <Route path="/today" element={<TodayPage />} />
+                  <Route path="/inbox" element={<InboxPage />} />
+                  <Route path="/upcoming" element={<UpcomingPage />} />
+                  <Route path="/calendar" element={<CalendarPage />} />
+                  <Route path="/lists" element={<ListsPage />} />
+                  <Route path="/lists/:listId" element={<ListDetailPage />} />
+                  <Route path="/tag/:tag" element={<TagPage />} />
+                  <Route path="/habits" element={<HabitsPage />} />
+                  <Route path="/focus" element={<FocusPage />} />
+                  <Route path="/settings" element={<SettingsPage />} />
+                  <Route path="*" element={<NotFoundPage />} />
+                </Route>
+              </Routes>
+            </HashRouter>
+          </TaskDialogProvider>
+        </ConfirmProvider>
+      </ToastProvider>
+    </AppProvider>
+  );
+}

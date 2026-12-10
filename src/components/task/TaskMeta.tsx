@@ -1,0 +1,60 @@
+import type { Task } from "../../types";
+import { formatTime, relativeDay, todayKey } from "../../lib/date";
+import { isOverdue, repeatLabel } from "../../lib/recurrence";
+import { cx } from "../../lib/utils";
+import { Icon } from "../Icon";
+
+interface TaskMetaProps {
+  task: Task;
+  showList?: boolean;
+  showPriority?: boolean;
+  hideDate?: boolean;
+  listName?: string;
+  listColor?: string;
+  compact?: boolean;
+}
+
+export function TaskMeta({ task, showList, showPriority = true, hideDate, listName, listColor, compact }: TaskMetaProps) {
+  const overdue = isOverdue(task);
+  const isToday = task.dueDate === todayKey();
+  const late = !!task.dueDate && task.dueDate < todayKey();
+
+  return (
+    <div className="task-meta">
+      {task.dueDate && !hideDate ? (
+        <span className={cx("meta-chip", overdue && "is-overdue", isToday && !overdue && "is-today")}>
+          <Icon name="calendar" size={12} />
+          {relativeDay(task.dueDate)}
+          {task.dueTime ? <span className="meta-time">· {formatTime(task.dueTime)}</span> : null}
+        </span>
+      ) : null}
+      {late ? <span className="meta-chip is-overdue">Overdue</span> : null}
+      {showPriority && task.priority === "high" && task.status !== "done" ? (
+        <span className="meta-chip prio-high-chip">High</span>
+      ) : null}
+      {showList && listName ? (
+        <span className="meta-chip">
+          <span className="list-dot" style={{ background: listColor }} />
+          {listName}
+        </span>
+      ) : null}
+      {!compact &&
+        task.tags.map((tag) => (
+          <span className="meta-tag" key={tag}>
+            #{tag}
+          </span>
+        ))}
+      {task.repeat ? (
+        <span className="meta-chip" title={repeatLabel(task.repeat)}>
+          <Icon name="repeat" size={12} />
+          {!compact ? repeatLabel(task.repeat) : null}
+        </span>
+      ) : null}
+      {task.reminder !== null ? (
+        <span className="meta-icon" title="Reminder set">
+          <Icon name="bell" size={12} />
+        </span>
+      ) : null}
+    </div>
+  );
+}

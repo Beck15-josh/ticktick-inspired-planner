@@ -1,0 +1,272 @@
+import type { AppState, Settings, Task } from "../types";
+import { todayKey } from "../lib/date";
+import { nextRepeatDate } from "../lib/recurrence";
+import { uid } from "../lib/utils";
+import { INBOX_ID, makeSeedState } from "../data/seed";
+import { repository } from "../data/repository";
+
+export type AppAction =
+  | { type: "task/add"; task: Task }
+  | { type: "task/update"; id: string; patch: Partial<Task> }
+  | { type: "task/toggle"; id: string }
+  | { type: "task/status"; id: string; status: Task["status"] }
+  | { type: "task/delete"; id: string }
+  | { type: "task/duplicate"; id: string }
+  | { type: "task/clearCompleted"; listId?: string }
+  | { type: "subtask/toggle"; taskId: string; subtaskId: string }
+  | { type: "list/add"; name: string; color: string; emoji: string }
+  | { type: "list/update"; id: string; patch: Partial<Pick<AppState["lists"][number], "name" | "color" | "emoji">> }
+  | { type: "list/delete"; id: string }
+  | { type: "habit/add"; name: string; emoji: string; color: string }
+  | { type: "habit/update"; id: string; patch: Partial<Pick<AppState["habits"][number], "name" | "emoji" | "color">> }
+  | { type: "habit/toggle"; id: string; date: string }
+  | { type: "habit/delete"; id: string }
+  | { type: "settings/update"; patch: Partial<Settings> }
+  | { type: "session/add"; minutes: number; taskId: string | null }
+  | { type: "state/import"; state: AppState }
+  | { type: "state/reset"; sample: boolean };
+
+export function loadInitialState(): AppState {
+  return repository.load() ?? makeSeedState();
+}
+
+function removeLatestCompletion(
+  completions: AppState["completions"],
+  taskId: string,
+): AppState["completions"] {
+  const index = completions.findIndex((entry) => entry.taskId === taskId);
+  if (index === -1) return completions;
+  return [...completions.slice(0, index), ...completions.slice(index + 1)];
+}
+
+function completionRecord(task: Task, at: string) {
+  return { id: uid("comp"), taskId: task.id, title: task.title, listId: task.listId, at };
+}
+
+function completeTask(state: AppState, task: Task): AppState {
+  const now = new Date().toISOString();
+  const completion = completionRecord(task, now);
+  const completions = [completion, ...state.completions].slice(0, 2000);
+
+  if (task.repeat) {
+    return {
+      ...state,
+      completions,
+      tasks: state.tasks.map((item) =>
+        item.id === task.id
+          ? {
+              ...item,
+              dueDate: nextRepeatDate(item),
+              status: "todo",
+              completedAt: null,
+              updatedAt: now,
+            }
+          : item,
+      ),
+    };
+  }
+  return {
+    ...state,
+    completions,
+    tasks: state.tasks.map((item) =>
+      item.id === task.id
+        ? { ...item, status: "done", completedAt: now, updatedAt: now }
+        : item,
+    ),
+  };
+}
+
+export function appReducer(state: AppState, action: AppAction): AppState {
+  switch (action.type) {
+    case "task/add": {
+      return { ...state, tasks: [action.task, ...state.tasks] };
+    }
+
+    case "task/update": {
+      return {
+        ...state,
+        tasks: state.tasks.map((task) =>
+          task.id === action.id
+            ? { ...task, ...action.patch, updatedAt: new Date().toISOString() }
+            : task,
+        ),
+      };
+    }
+
+    case "task/toggle": {
+      const task = state.tasks.find((item) => item.id === action.id);
+      if (!task) return state;
+      if (task.status === "done") {
+        return {
+          ...state,
+          tasks: state.tasks.map((item) =>
+            item.id === task.id
+              ? { ...item, status: "todo", completedAt: null, updatedAt: new Date().toISOString() }
+              : item,
+          ),
+          completions: removeLatestCompletion(state.completions, task.id),
+        };
+      }
+      return completeTask(state, task);
+    }
+
+    case "task/status": {
+      const task = state.tasks.find((item) => item.id === action.id);
+      if (!task) return state;
+      if (action.status === "done" && task.status !== "done") {
+        return completeTask(state, task);
+      }
+      if (action.status !== "done") {
+        return {
+          ...state,
+          tasks: state.tasks.map((item) =>
+            item.id === task.id
+              ? { ...item, status: action.status, completedAt: null, updatedAt: new Date().toISOString() }
+              : item,
+          ),
+        };
+      }
+      return state;
+    }
+
+    case "task/delete":
+      return {
+        ...state,
+        tasks: state.tasks.filter((task) => task.id !== action.id),
+      };
+
+    case "task/duplicate": {
+      const task = state.tasks.find((item) => item.id === action.id);
+      if (!task) return state;
+      const copy: Task = {
+        ...task,
+        id: uid("task"),
+        title: `${task.title} (copy)`,
+        status: "todo",
+        completedAt: null,
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+        subtasks: task.subtasks.map((sub) => ({ ...sub, id: uid("sub"), done: false })),
+      };
+      return { ...state, tasks: [copy, ...state.tasks] };
+    }
+
+    case "task/clearCompleted":
+      return {
+        ...state,
+        tasks: state.tasks.filter(
+          (task) => task.status !== "done" || (action.listId ? task.listId !== action.listId : false),
+        ),
+      };
+
+    case "subtask/toggle":
+      return {
+        ...state,
+        tasks: state.tasks.map((task) =>
+          task.id === action.taskId
+            ? {
+                ...task,
+                subtasks: task.subtasks.map((sub) =>
+                  sub.id === action.subtaskId ? { ...sub, done: !sub.done } : sub,
+                ),
+                updatedAt: new Date().toISOString(),
+              }
+            : task,
+        ),
+      };
+
+    case "list/add": {
+      const list = {
+        id: uid("list"),
+        name: action.name.trim(),
+        color: action.color,
+        emoji: action.emoji,
+        createdAt: new Date().toISOString(),
+      };
+      return { ...state, lists: [...state.lists, list] };
+    }
+
+    case "list/update":
+      return {
+        ...state,
+        lists: state.lists.map((list) =>
+          list.id === action.id ? { ...list, ...action.patch } : list,
+        ),
+      };
+
+    case "list/delete": {
+      if (action.id === INBOX_ID) return state;
+      return {
+        ...state,
+        lists: state.lists.filter((list) => list.id !== action.id),
+        tasks: state.tasks.map((task) =>
+          task.listId === action.id ? { ...task, listId: INBOX_ID } : task,
+        ),
+      };
+    }
+
+    case "habit/add": {
+      const habit = {
+        id: uid("habit"),
+        name: action.name.trim(),
+        emoji: action.emoji,
+        color: action.color,
+        createdAt: new Date().toISOString(),
+        log: [],
+      };
+      return { ...state, habits: [...state.habits, habit] };
+    }
+
+    case "habit/update":
+      return {
+        ...state,
+        habits: state.habits.map((habit) =>
+          habit.id === action.id ? { ...habit, ...action.patch } : habit,
+        ),
+      };
+
+    case "habit/toggle":
+      return {
+        ...state,
+        habits: state.habits.map((habit) => {
+          if (habit.id !== action.id) return habit;
+          const has = habit.log.includes(action.date);
+          return {
+            ...habit,
+            log: has ? habit.log.filter((date) => date !== action.date) : [...habit.log, action.date],
+          };
+        }),
+      };
+
+    case "habit/delete":
+      return { ...state, habits: state.habits.filter((habit) => habit.id !== action.id) };
+
+    case "settings/update":
+      return { ...state, settings: { ...state.settings, ...action.patch } };
+
+    case "session/add":
+      return {
+        ...state,
+        sessions: [
+          { id: uid("session"), minutes: action.minutes, taskId: action.taskId, endedAt: new Date().toISOString() },
+          ...state.sessions,
+        ].slice(0, 500),
+      };
+
+    case "state/import":
+      return action.state;
+
+    case "state/reset": {
+      repository.clear();
+      return action.sample ? makeSeedState() : { ...makeSeedState(), tasks: [], habits: [], completions: [], sessions: [] };
+    }
+
+    default:
+      return state;
+  }
+}
+
+export function tasksDueToday(state: AppState): Task[] {
+  const today = todayKey();
+  return state.tasks.filter((task) => task.dueDate === today);
+}

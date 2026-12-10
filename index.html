@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Tempo — Personal Planner</title>
+    <meta name="description" content="Tempo is a calm personal planner: tasks, lists, habits, calendar and focus in one place." />
+    <meta name="theme-color" content="#f4f2ec" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1311" media="(prefers-color-scheme: dark)" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Tempo" />
+    <meta name="format-detection" content="telephone=no" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+    <link rel="mask-icon" href="./favicon.svg" color="#1f6f4f" />
+    <script>
+      // Apply the saved theme before first paint to avoid a flash.
+      (function () {
+        try {
+          var raw = localStorage.getItem("tempo.state.v1");
+          var theme = raw ? JSON.parse(raw).settings.theme : "system";
+          if (!theme) theme = "system";
+          var resolved = theme === "system"
+            ? (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")
+            : theme;
+          document.documentElement.dataset.theme = resolved;
+          var accent = raw ? JSON.parse(raw).settings.accent : "forest";
+          if (accent) document.documentElement.dataset.accent = accent;
+          var color = resolved === "dark" ? "#0f1311" : "#f4f2ec";
+          document.querySelectorAll('meta[name="theme-color"]').forEach(function (meta) {
+            meta.setAttribute("content", color);
+          });
+          var status = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');
+          if (status) status.setAttribute("content", resolved === "dark" ? "black-translucent" : "default");
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

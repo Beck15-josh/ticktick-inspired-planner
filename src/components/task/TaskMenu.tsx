@@ -1,0 +1,136 @@
+import { useEffect, useRef, useState } from "react";
+import type { Task, TaskStatus } from "../../types";
+import { useApp } from "../../state/AppContext";
+import { useToast } from "../Toast";
+import { useConfirm } from "../Confirm";
+import { useTaskDialog } from "../TaskDialog";
+import { Icon } from "../Icon";
+import { cx } from "../../lib/utils";
+
+const STATUS_OPTIONS: { value: TaskStatus; label: string }[] = [
+  { value: "todo", label: "To do" },
+  { value: "doing", label: "In progress" },
+  { value: "done", label: "Completed" },
+];
+
+export function TaskMenu({ task, align = "right" }: { task: Task; align?: "left" | "right" }) {
+  const { state, dispatch } = useApp();
+  const { notify } = useToast();
+  const confirm = useConfirm();
+  const { openTask } = useTaskDialog();
+  const [open, setOpen] = useState(false);
+  const wrapRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onPointer = (event: PointerEvent) => {
+      if (!wrapRef.current?.contains(event.target as Node)) setOpen(false);
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("pointerdown", onPointer);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onPointer);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
+  const setStatus = (status: TaskStatus) => {
+    dispatch({ type: "task/status", id: task.id, status });
+    if (status === "done") {
+      notify(task.repeat ? "Done — recurring task moved to its next date" : "Task completed", {
+        tone: "success",
+      });
+    }
+    setOpen(false);
+  };
+
+  const duplicate = () => {
+    dispatch({ type: "task/duplicate", id: task.id });
+    notify("Task duplicated");
+    setOpen(false);
+  };
+
+  const remove = async () => {
+    setOpen(false);
+    const ok = await confirm({
+      title: "Delete this task?",
+      message: `“${task.title}” will be removed from every view. This cannot be undone.`,
+      confirmLabel: "Delete task",
+      danger: true,
+    });
+    if (!ok) return;
+    dispatch({ type: "task/delete", id: task.id });
+    notify("Task deleted");
+  };
+
+  return (
+    <div className="task-menu-wrap" ref={wrapRef}>
+      <button
+        type="button"
+        className="icon-btn task-menu-btn"
+        aria-label={`Actions for ${task.title}`}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        onClick={(event) => {
+          event.stopPropagation();
+          setOpen((value) => !value);
+        }}
+      >
+        <Icon name="more" size={18} />
+      </button>
+      {open ? (
+        <div className={cx("task-menu", align === "left" && "align-left")} role="menu" onClick={(event) => event.stopPropagation()}>
+          <button type="button" role="menuitem" onClick={() => { setOpen(false); openTask(task); }}>
+            <Icon name="edit" size={15} /> Edit task
+          </button>
+          <div className="menu-divider" />
+          <p className="menu-label">Status</p>
+          {STATUS_OPTIONS.map((option) => (
+            <button
+              type="button"
+              role="menuitemradio"
+              aria-checked={task.status === option.value}
+              key={option.value}
+              className="menu-radio"
+              onClick={() => setStatus(option.value)}
+            >
+              <span className={cx("status-dot", `status-${option.value}`)} />
+              {option.label}
+              {task.status === option.value ? <Icon name="check" size={14} /> : null}
+            </button>
+          ))}
+          <div className="menu-divider" />
+          <p className="menu-label">Move to list</p>
+          {state.lists.map((list) => (
+            <button
+              type="button"
+              role="menuitemradio"
+              aria-checked={task.listId === list.id}
+              key={list.id}
+              className="menu-radio"
+              onClick={() => {
+                dispatch({ type: "task/update", id: task.id, patch: { listId: list.id } });
+                notify(`Moved to ${list.name}`);
+                setOpen(false);
+              }}
+            >
+              <span className="list-dot" style={{ background: list.color }} />
+              <span className="menu-truncate">{list.name}</span>
+              {task.listId === list.id ? <Icon name="check" size={14} /> : null}
+            </button>
+          ))}
+          <div className="menu-divider" />
+          <button type="button" role="menuitem" onClick={duplicate}>
+            <Icon name="plus" size={15} /> Duplicate
+          </button>
+          <button type="button" role="menuitem" className="menu-danger" onClick={remove}>
+            <Icon name="trash" size={15} /> Delete
+          </button>
+        </div>
+      ) : null}
+    </div>
+  );
+}

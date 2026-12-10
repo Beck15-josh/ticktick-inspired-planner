@@ -1,0 +1,41 @@
+import { PageHeader } from "../components/PageHeader";
+import { QuickAdd } from "../components/QuickAdd";
+import { TaskViews } from "../components/task/TaskViews";
+import { Icon } from "../components/Icon";
+import { useTaskDialog } from "../components/TaskDialog";
+import { useApp } from "../state/AppContext";
+import { sortTasks } from "../state/selectors";
+import { addDays, todayKey } from "../lib/date";
+
+export function UpcomingPage() {
+  const { state } = useApp();
+  const { openNew } = useTaskDialog();
+  const tomorrow = addDays(todayKey(), 1);
+  const tasks = sortTasks(
+    state.tasks.filter((task) => task.dueDate !== null && task.dueDate >= tomorrow),
+  );
+  const open = tasks.filter((task) => task.status !== "done").length;
+
+  return (
+    <>
+      <PageHeader
+        eyebrow="Look ahead"
+        title="Upcoming"
+        subtitle={open ? `${open} task${open === 1 ? "" : "s"} on the horizon.` : "Nothing scheduled yet. Space to think."}
+        actions={
+          <button type="button" className="btn btn-primary" onClick={() => openNew({ dueDate: tomorrow })}>
+            <Icon name="plus" size={16} /> Add task
+          </button>
+        }
+      />
+      <QuickAdd dueDate={tomorrow} placeholder="Plan something ahead…" />
+      <TaskViews
+        tasks={tasks}
+        showList
+        emptyTitle="A clear horizon"
+        emptyHint="No future tasks yet. When something comes up, schedule it here."
+        addDefaults={{ dueDate: tomorrow }}
+      />
+    </>
+  );
+}

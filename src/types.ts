@@ -1,0 +1,158 @@
+export type Theme = "light" | "dark" | "system";
+export type Accent = "forest" | "indigo" | "clay" | "plum";
+export type Priority = "none" | "low" | "medium" | "high";
+export type TaskStatus = "todo" | "doing" | "done";
+export type ViewMode = "list" | "board" | "calendar" | "timeline" | "grid";
+export type RepeatFreq = "daily" | "weekdays" | "weekly" | "monthly" | "yearly";
+export type CalendarMode = "month" | "week" | "day";
+export type GridDensity = "compact" | "comfortable";
+
+export interface RepeatRule {
+  freq: RepeatFreq;
+  interval: number;
+}
+
+export interface Subtask {
+  id: string;
+  title: string;
+  done: boolean;
+}
+
+export interface Task {
+  id: string;
+  title: string;
+  notes: string;
+  listId: string;
+  tags: string[];
+  dueDate: string | null;
+  dueTime: string | null;
+  reminder: number | null;
+  priority: Priority;
+  status: TaskStatus;
+  completedAt: string | null;
+  subtasks: Subtask[];
+  repeat: RepeatRule | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface TaskList {
+  id: string;
+  name: string;
+  color: string;
+  emoji: string;
+  createdAt: string;
+}
+
+export interface Habit {
+  id: string;
+  name: string;
+  emoji: string;
+  color: string;
+  createdAt: string;
+  log: string[];
+}
+
+export interface Completion {
+  id: string;
+  taskId: string;
+  title: string;
+  listId: string;
+  at: string;
+}
+
+export interface FocusSession {
+  id: string;
+  minutes: number;
+  taskId: string | null;
+  endedAt: string;
+}
+
+export interface Settings {
+  theme: Theme;
+  accent: Accent;
+  weekStartsOn: 0 | 1;
+  defaultView: ViewMode;
+  gridDensity: GridDensity;
+  showCompleted: boolean;
+  focusMinutes: number;
+  shortBreakMinutes: number;
+  longBreakMinutes: number;
+  sessionsBeforeLongBreak: number;
+  autoStartBreaks: boolean;
+  notifications: boolean;
+}
+
+export interface AppState {
+  version: 1;
+  tasks: Task[];
+  lists: TaskList[];
+  habits: Habit[];
+  completions: Completion[];
+  sessions: FocusSession[];
+  settings: Settings;
+}
+
+export interface TaskDraft {
+  title: string;
+  notes?: string;
+  listId?: string;
+  tags?: string[];
+  dueDate?: string | null;
+  dueTime?: string | null;
+  reminder?: number | null;
+  priority?: Priority;
+  subtasks?: Subtask[];
+  repeat?: RepeatRule | null;
+  status?: TaskStatus;
+}
+
+export const PRIORITY_META: Record<Priority, { label: string; short: string; rank: number }> = {
+  none: { label: "No priority", short: "None", rank: 0 },
+  low: { label: "Low priority", short: "Low", rank: 1 },
+  medium: { label: "Medium priority", short: "Medium", rank: 2 },
+  high: { label: "High priority", short: "High", rank: 3 },
+};
+
+export const VIEW_META: { id: ViewMode; label: string; icon: string }[] = [
+  { id: "list", label: "List", icon: "list" },
+  { id: "board", label: "Board", icon: "board" },
+  { id: "calendar", label: "Calendar", icon: "calendar" },
+  { id: "timeline", label: "Timeline", icon: "timeline" },
+  { id: "grid", label: "Grid", icon: "grid" },
+];
+
+export const REPEAT_META: { label: string; value: string; rule: RepeatRule | null }[] = [
+  { label: "Does not repeat", value: "none", rule: null },
+  { label: "Every day", value: "daily-1", rule: { freq: "daily", interval: 1 } },
+  { label: "Every 2 days", value: "daily-2", rule: { freq: "daily", interval: 2 } },
+  { label: "Every weekday", value: "weekdays-1", rule: { freq: "weekdays", interval: 1 } },
+  { label: "Every week", value: "weekly-1", rule: { freq: "weekly", interval: 1 } },
+  { label: "Every 2 weeks", value: "weekly-2", rule: { freq: "weekly", interval: 2 } },
+  { label: "Every month", value: "monthly-1", rule: { freq: "monthly", interval: 1 } },
+  { label: "Every year", value: "yearly-1", rule: { freq: "yearly", interval: 1 } },
+];
+
+export const REMINDER_META: { label: string; value: number | null }[] = [
+  { label: "No reminder", value: null },
+  { label: "At time of due", value: 0 },
+  { label: "5 minutes before", value: 5 },
+  { label: "10 minutes before", value: 10 },
+  { label: "30 minutes before", value: 30 },
+  { label: "1 hour before", value: 60 },
+  { label: "1 day before", value: 1440 },
+];
+
+export const LIST_COLORS = [
+  "#1f6f4f",
+  "#3b6ea5",
+  "#a35a3c",
+  "#7a5aa6",
+  "#b0742a",
+  "#4a7d7c",
+  "#a04a6b",
+  "#5a6b3e",
+];
+
+export const HABIT_EMOJI = ["🌱", "💧", "📖", "🏃", "🧘", "☀️", "🌙", "💪", "🎸", "🧠", "🥗", "✍️"];
+export const LIST_EMOJI = ["📥", "🏠", "💼", "🎯", "📚", "🛒", "🌿", "🎨", "✈️", "🧩", "💡", "🎧"];

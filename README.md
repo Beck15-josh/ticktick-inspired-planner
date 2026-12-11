@@ -2,13 +2,18 @@
 
 Tempo is a polished, offline-first personal productivity PWA: tasks, custom lists,
 one unified calendar for tasks, assignments and important dates, habit tracking,
-and a Pomodoro focus timer in one clean iPhone-first interface. It is built as a complete v1 foundation — every
-control works, and the data model is ready for a Cloudflare backend later.
+and a Pomodoro focus timer in one clean iPhone-first interface. Every control
+works, and the data model is ready for a Cloudflare backend later.
 
 ## Highlights
 
 - **One task system, five views.** List (default), Board, Calendar, Timeline, and
   Grid all read the same task array. Switching views never duplicates a task.
+- **Simple filters and sorting.** Show All, Tasks, Assignments, Completed, or
+  Overdue, and sort by due date, priority, or recently added.
+- **One item per assignment.** A Canvas or Google Calendar event that already has
+  a Tempo task shows once, as that task, with a small source label. Calendar
+  refreshes and new event ids do not make a second copy.
 - **Full task editing.** Notes, due date and time, reminder, priority, list,
   subtasks, repeat rules, status, duplicate, move, complete, and delete.
 - **Swipe to complete.** Swipe any task, assignment, or habit from right to left;
@@ -24,7 +29,7 @@ control works, and the data model is ready for a Cloudflare backend later.
   time and description, listed in their own section and shown on the calendar.
 - **Optional calendar connections.** Google Calendar events can sit beside tasks,
   with per-calendar selection, a Canvas badge, optional one-way task copies, and
-  Canvas assignments added to your task list on their due date.
+  Canvas assignments added to your tasks on their due date.
   Apple Calendar works through .ics import/export and public feed links.
 - **A custom line-icon system** for lists, habits, navigation, calendar events, and
   actions. No emoji are rendered in the interface; older saved emoji values still
@@ -42,7 +47,7 @@ control works, and the data model is ready for a Cloudflare backend later.
   sample planner, or clear everything.
 - **iPhone-first navigation** with Today, Calendar, Lists, Habits, and More in a
   compact bottom tab bar; a sidebar replaces it on wide screens.
-- Clipboard-clean typography uses the device sans-serif, with neutral surfaces,
+- Clean, native typography uses the device sans-serif, with neutral surfaces,
   hairline separators, compact task rows, and small consistent corner radii.
 
 ## Run it
@@ -170,8 +175,11 @@ to Google Calendar under **Other calendars → From URL**. In Tempo, connect Goo
 find the calendar named **Canvas**, and select it. Canvas events then appear in
 Tempo's Calendar, Today, and Upcoming views with a Canvas badge.
 
-Canvas assignments also become normal Tempo tasks on their due date. They are
-never marked complete just because the date passed, a calendar refresh never
+Canvas assignments also become normal Tempo tasks on their due date. They keep
+the Canvas description, due date, and due time, and show a small Canvas label.
+The matching calendar event is then hidden, so the assignment appears only once
+in Today, Upcoming, Calendar, and day agendas. Assignments are never marked
+complete just because the date passed, a calendar refresh or a new event id never
 makes a second copy, and a task you delete in Tempo stays deleted. Deleting the
 task never changes the event in Google Calendar or Canvas. Assignments that were
 already due before you added the calendar are not imported. Turn the automatic
@@ -205,5 +213,7 @@ yourself. Nothing needs to migrate for Tempo to stay online.
 
 ## A note on the starting data
 
-On first launch Tempo seeds a small sample planner so the views are easy to
-explore. Settings → Data can restore that sample or clear everything at any time.
+A new planner starts clean: one empty Inbox and no sample tasks, lists, habits,
+or important dates. Add your own work, or open Settings → Data and choose **Load
+sample planner** to explore Tempo with example content. Saved data on this device
+is never replaced without a confirmation.

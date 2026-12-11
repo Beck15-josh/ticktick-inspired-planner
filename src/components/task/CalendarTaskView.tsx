@@ -24,6 +24,7 @@ import { TaskMenu } from "./TaskMenu";
 import { TaskMeta } from "./TaskMeta";
 import { SwipeRow } from "./SwipeRow";
 import { cx } from "../../lib/utils";
+import { completionMessage } from "../../lib/taskText";
 
 interface CalendarTaskViewProps {
   tasks: Task[];
@@ -62,9 +63,7 @@ export function CalendarTaskView({ tasks, lists, showList, listId }: CalendarTas
   const toggle = (task: Task) => {
     dispatch({ type: "task/toggle", id: task.id });
     if (task.status !== "done") {
-      notify(task.repeat ? "Done — recurring task moved to its next date" : "Task completed", {
-        tone: "success",
-      });
+      notify(completionMessage(task), { tone: "success" });
     }
   };
 

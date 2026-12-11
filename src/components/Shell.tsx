@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useApp } from "../state/AppContext";
 import {
@@ -180,7 +180,7 @@ export function Shell() {
                 </div>
                 <div>
                   <strong>{focusMinutes}</strong>
-                  <span>focus min</span>
+                  <span>focus minutes</span>
                 </div>
                 <div>
                   <strong>
@@ -220,6 +220,7 @@ function SidebarContent({ counts, onSearch, onNavigate }: SidebarContentProps) {
   const navigate = useNavigate();
   const [newListOpen, setNewListOpen] = useState(false);
   const [listName, setListName] = useState("");
+  const listSubmitRef = useRef(0);
   const theme = state.settings.theme;
   const habits = habitDoneToday(state);
   const todayListTasks = state.tasks.filter((task) => task.dueDate === todayKey());
@@ -234,6 +235,9 @@ function SidebarContent({ counts, onSearch, onNavigate }: SidebarContentProps) {
   const createList = () => {
     const name = listName.trim();
     if (!name) return;
+    // A fast double Enter must not make two lists.
+    if (Date.now() - listSubmitRef.current < 500) return;
+    listSubmitRef.current = Date.now();
     dispatch({
       type: "list/add",
       name,

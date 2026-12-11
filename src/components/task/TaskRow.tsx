@@ -9,6 +9,7 @@ import { Icon } from "../Icon";
 import { useTaskDialog } from "../TaskDialog";
 import { SwipeRow } from "./SwipeRow";
 import { cx } from "../../lib/utils";
+import { completionMessage } from "../../lib/taskText";
 
 interface TaskRowProps {
   task: Task;
@@ -30,9 +31,7 @@ export const TaskRow = memo(function TaskRow({ task, listName, listColor, showLi
   const toggle = () => {
     dispatch({ type: "task/toggle", id: task.id });
     if (!done) {
-      notify(task.repeat ? "Done — recurring task moved to its next date" : "Task completed", {
-        tone: "success",
-      });
+      notify(completionMessage(task), { tone: "success" });
     }
   };
 

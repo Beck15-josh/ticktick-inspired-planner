@@ -2,21 +2,10 @@ import { useEffect, useRef, useState } from "react";
 import type { ExternalEvent } from "../../calendar/types";
 import { useCalendar } from "../../calendar/CalendarContext";
 import { formatDate, formatLongDate } from "../../lib/date";
+import { plainText } from "../../lib/utils";
 import { Modal } from "../Modal";
 import { Icon } from "../Icon";
 import { eventTimeLabel } from "./EventItem";
-
-/** Calendar descriptions can carry simple HTML. Show the words, not the tags. */
-function plainNotes(value?: string): string {
-  if (!value) return "";
-  const spaced = value
-    .replace(/<\s*br\s*\/?>/gi, "\n")
-    .replace(/<\/(p|div|li|tr|h[1-6])\s*>/gi, "\n")
-    .replace(/<[^>]*>/g, "");
-  const area = document.createElement("textarea");
-  area.innerHTML = spaced;
-  return area.value.replace(/\n{3,}/g, "\n\n").trim();
-}
 
 export function EventDialog({ event, onClose }: { event: ExternalEvent; onClose: () => void }) {
   const { convertEventToTask, isEventConverted, eventsOnDate } = useCalendar();
@@ -70,7 +59,7 @@ export function EventDialog({ event, onClose }: { event: ExternalEvent; onClose:
               disabled={converted}
             >
               <Icon name={converted ? "check" : "plus"} size={14} />
-              {converted ? "Added to tasks" : "Add as task"}
+              {converted ? "Added to tasks" : event.isCanvas ? "Add as assignment" : "Add as task"}
             </button>
           </div>
         </>
@@ -105,12 +94,12 @@ export function EventDialog({ event, onClose }: { event: ExternalEvent; onClose:
         ) : null}
         <div className="event-detail-notes">
           <p className="field-label">Description</p>
-          <p>{plainNotes(event.notes) || "No description for this event."}</p>
+          <p>{plainText(event.notes ?? "") || "No description for this event."}</p>
         </div>
         {event.isCanvas ? (
           <div className="event-detail-canvas">
             <span className="event-canvas-badge">Canvas</span>
-            <p>This assignment comes from Canvas. Tempo adds it to your task list on its due date.</p>
+            <p>This assignment comes from Canvas. Tempo adds it to your tasks on its due date.</p>
           </div>
         ) : null}
         {sameDayOccurrences.length > 1 ? (

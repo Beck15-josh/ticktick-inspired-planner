@@ -25,6 +25,7 @@ export function ListDialog({ list, onClose }: ListDialogProps) {
   const [error, setError] = useState("");
   const [closing, setClosing] = useState(false);
   const closeTimer = useRef<number | null>(null);
+  const submittedRef = useRef(false);
   const count = list ? state.tasks.filter((task) => task.listId === list.id).length : 0;
 
   useEffect(
@@ -45,11 +46,13 @@ export function ListDialog({ list, onClose }: ListDialogProps) {
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
+    if (submittedRef.current) return;
     const clean = name.trim();
     if (!clean) {
-      setError("Name your list first.");
+      setError("Enter a list name.");
       return;
     }
+    submittedRef.current = true;
     if (list) {
       dispatch({ type: "list/update", id: list.id, patch: { name: clean, icon, color } });
       notify("List updated", { tone: "success" });
@@ -147,7 +150,7 @@ export function ListDialog({ list, onClose }: ListDialogProps) {
           </div>
         </div>
         <div className="form-section">
-          <p className="field-label">Colour</p>
+          <p className="field-label">Color</p>
           <div className="color-row">
             {LIST_COLORS.map((item) => (
               <button
@@ -156,7 +159,7 @@ export function ListDialog({ list, onClose }: ListDialogProps) {
                 className={cx("color-swatch", color === item && "is-active")}
                 style={{ background: item }}
                 onClick={() => setColor(item)}
-                aria-label={`Use colour ${item}`}
+                aria-label="Use this color"
                 aria-pressed={color === item}
               >
                 <Icon name="check" size={14} />

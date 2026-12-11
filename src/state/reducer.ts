@@ -2,7 +2,7 @@ import type { AppState, ImportantEvent, Settings, Task } from "../types";
 import { todayKey } from "../lib/date";
 import { nextRepeatDate } from "../lib/recurrence";
 import { uid } from "../lib/utils";
-import { INBOX_ID, makeSeedState } from "../data/seed";
+import { INBOX_ID, makeEmptyState, makeSeedState } from "../data/seed";
 import { repository } from "../data/repository";
 
 export type AppAction =
@@ -30,7 +30,9 @@ export type AppAction =
   | { type: "state/reset"; sample: boolean };
 
 export function loadInitialState(): AppState {
-  return repository.load() ?? makeSeedState();
+  // New users start clean. Saved data always wins, so existing planners keep
+  // every task, list, habit, setting, and calendar connection.
+  return repository.load() ?? makeEmptyState();
 }
 
 function removeLatestCompletion(
@@ -82,6 +84,8 @@ function completeTask(state: AppState, task: Task): AppState {
 export function appReducer(state: AppState, action: AppAction): AppState {
   switch (action.type) {
     case "task/add": {
+      // One record per task. A repeated submit must never add a second copy.
+      if (state.tasks.some((task) => task.id === action.task.id)) return state;
       return { ...state, tasks: [action.task, ...state.tasks] };
     }
 
@@ -279,9 +283,7 @@ export function appReducer(state: AppState, action: AppAction): AppState {
 
     case "state/reset": {
       repository.clear();
-      return action.sample
-        ? makeSeedState()
-        : { ...makeSeedState(), tasks: [], habits: [], events: [], completions: [], sessions: [] };
+      return action.sample ? makeSeedState() : makeEmptyState();
     }
 
     default:

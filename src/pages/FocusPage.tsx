@@ -193,7 +193,7 @@ export function FocusPage() {
                 })}
               </ul>
             ) : (
-              <p className="aside-empty">No sessions yet today. Start small — ten minutes is enough.</p>
+              <p className="aside-empty">No sessions yet today. Ten minutes is enough to start.</p>
             )}
           </section>
 
@@ -209,10 +209,10 @@ export function FocusPage() {
                 <span>1</span> Choose a task, then start the timer.
               </li>
               <li>
-                <span>2</span> Work until the chime. Nothing else.
+                <span>2</span> Work until the timer ends. Do nothing else.
               </li>
               <li>
-                <span>3</span> Take the break. Log the session automatically.
+                <span>3</span> Take the break. Tempo logs the session.
               </li>
             </ol>
             <p className="aside-footnote">

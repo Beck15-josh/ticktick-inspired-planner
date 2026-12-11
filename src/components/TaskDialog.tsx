@@ -140,6 +140,8 @@ function TaskEditor({ task, defaults, closing, onClose }: TaskEditorProps) {
   const [subtasks, setSubtasks] = useState<Subtask[]>(task?.subtasks ?? defaults.subtasks ?? []);
   const [subtaskInput, setSubtaskInput] = useState("");
   const [error, setError] = useState("");
+  const submittedRef = useRef(false);
+  const source = task?.source ?? defaults.source;
   const [advancedOpen, setAdvancedOpen] = useState(
     Boolean(
       task &&
@@ -163,11 +165,14 @@ function TaskEditor({ task, defaults, closing, onClose }: TaskEditorProps) {
 
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();
+    if (submittedRef.current) return;
     const cleanTitle = title.trim();
     if (!cleanTitle) {
-      setError("Give the task a title first.");
+      setError("Enter a title first.");
       return;
     }
+    // The sheet stays open for a short closing animation. One submit only.
+    submittedRef.current = true;
     const repeat: RepeatRule | null = repeatFromKey(repeatKey);
     const finalDue = dueDate || (repeat ? todayKey() : null);
     const reminderValue = reminder === "" ? null : Number(reminder);
@@ -202,6 +207,7 @@ function TaskEditor({ task, defaults, closing, onClose }: TaskEditorProps) {
           priority,
           repeat,
           kind,
+          source,
           subtasks: subtasks.filter((sub) => sub.title.trim().length > 0),
         }),
       });
@@ -212,15 +218,16 @@ function TaskEditor({ task, defaults, closing, onClose }: TaskEditorProps) {
 
   const askDelete = async () => {
     if (!task) return;
+    const noun = kind === "assignment" ? "assignment" : "task";
     const ok = await confirm({
-      title: "Delete this task?",
+      title: `Delete this ${noun}?`,
       message: `“${task.title}” will be removed from every view. This cannot be undone.`,
-      confirmLabel: "Delete task",
+      confirmLabel: `Delete ${noun}`,
       danger: true,
     });
     if (!ok) return;
     dispatch({ type: "task/delete", id: task.id });
-    notify("Task deleted");
+    notify(noun === "assignment" ? "Assignment deleted" : "Task deleted");
     onClose();
   };
 
@@ -291,6 +298,13 @@ function TaskEditor({ task, defaults, closing, onClose }: TaskEditorProps) {
         {error ? (
           <p className="form-error" role="alert">
             {error}
+          </p>
+        ) : null}
+        {source ? (
+          <p className="task-source-line">
+            <Icon name={source.type === "canvas" ? "book" : "calendar"} size={13} />
+            Imported from {source.type === "canvas" ? "Canvas" : "a calendar"}
+            {source.calendarName ? ` · ${source.calendarName}` : ""}
           </p>
         ) : null}
         <div className="quick-date-row">

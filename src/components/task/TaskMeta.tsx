@@ -17,7 +17,7 @@ interface TaskMetaProps {
 export function TaskMeta({ task, showList, showPriority = true, hideDate, listName, listColor, compact }: TaskMetaProps) {
   const overdue = isOverdue(task);
   const isToday = task.dueDate === todayKey();
-  const late = !!task.dueDate && task.dueDate < todayKey();
+  const late = task.status !== "done" && !!task.dueDate && task.dueDate < todayKey();
 
   return (
     <div className="task-meta">
@@ -42,6 +42,12 @@ export function TaskMeta({ task, showList, showPriority = true, hideDate, listNa
         <span className="meta-chip is-assignment">
           <Icon name="book" size={12} />
           Assignment
+        </span>
+      ) : null}
+      {task.source ? (
+        <span className="meta-chip is-source" title={`Imported from ${task.source.calendarName ?? task.source.type}`}>
+          <Icon name={task.source.type === "canvas" ? "book" : "calendar"} size={12} />
+          {task.source.type === "canvas" ? "Canvas" : task.source.type === "google" ? "Google Calendar" : "Calendar"}
         </span>
       ) : null}
       {task.repeat ? (

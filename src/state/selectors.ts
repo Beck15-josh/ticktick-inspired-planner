@@ -6,6 +6,14 @@ export function activeTasks(tasks: Task[]): Task[] {
   return tasks.filter((task) => task.status !== "done");
 }
 
+export type TaskSort = "due" | "priority" | "recent";
+
+export const TASK_SORTS: { id: TaskSort; label: string }[] = [
+  { id: "due", label: "Due date" },
+  { id: "priority", label: "Priority" },
+  { id: "recent", label: "Recently added" },
+];
+
 export function sortTasks(tasks: Task[]): Task[] {
   return [...tasks].sort((a, b) => {
     if (a.status === "done" && b.status !== "done") return 1;
@@ -20,6 +28,26 @@ export function sortTasks(tasks: Task[]): Task[] {
     }
     return a.createdAt.localeCompare(b.createdAt);
   });
+}
+
+export function sortTasksBy(tasks: Task[], sort: TaskSort): Task[] {
+  if (sort === "recent") {
+    return [...tasks].sort((a, b) => {
+      if (a.status === "done" && b.status !== "done") return 1;
+      if (b.status === "done" && a.status !== "done") return -1;
+      return b.createdAt.localeCompare(a.createdAt);
+    });
+  }
+  if (sort === "priority") {
+    return sortTasks(tasks).sort((a, b) => {
+      if (a.status === "done" && b.status !== "done") return 1;
+      if (b.status === "done" && a.status !== "done") return -1;
+      if (a.status === "done" || b.status === "done") return 0;
+      const rank = { high: 0, medium: 1, low: 2, none: 3 };
+      return rank[a.priority] - rank[b.priority];
+    });
+  }
+  return sortTasks(tasks);
 }
 
 export function todayTasks(state: AppState): Task[] {

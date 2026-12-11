@@ -19,7 +19,7 @@ export function ListsPage() {
       <PageHeader
         eyebrow="Organize"
         title="Lists"
-        subtitle="Give every kind of work a home. Tasks stay in sync across all five views."
+        subtitle="Group tasks by project, subject, or part of life. Every view shows the same tasks."
         actions={
           <button type="button" className="btn btn-primary" onClick={() => setDialog("new")}>
             <Icon name="plus" size={16} /> New list

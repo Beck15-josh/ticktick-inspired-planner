@@ -10,6 +10,8 @@ import { SwipeRow } from "./SwipeRow";
 import { Icon } from "../Icon";
 import { cx } from "../../lib/utils";
 import { todayKey } from "../../lib/date";
+import { sortTasksBy, type TaskSort } from "../../state/selectors";
+import { completionMessage } from "../../lib/taskText";
 
 const COLUMNS: { status: TaskStatus; label: string; hint: string }[] = [
   { status: "todo", label: "To do", hint: "Queued up" },
@@ -34,9 +36,7 @@ const BoardCard = memo(function BoardCard({ task, list, lists, showList, onMove 
   const toggle = () => {
     dispatch({ type: "task/toggle", id: task.id });
     if (task.status !== "done") {
-      notify(task.repeat ? "Done — recurring task moved to its next date" : "Task completed", {
-        tone: "success",
-      });
+      notify(completionMessage(task), { tone: "success" });
     }
   };
 
@@ -113,9 +113,10 @@ interface BoardViewProps {
   lists: TaskList[];
   showList?: boolean;
   listId?: string;
+  sort?: TaskSort;
 }
 
-export function BoardView({ tasks, lists, showList, listId }: BoardViewProps) {
+export function BoardView({ tasks, lists, showList, listId, sort = "due" }: BoardViewProps) {
   const { dispatch } = useApp();
   const { notify } = useToast();
   const { openNew } = useTaskDialog();
@@ -127,9 +128,7 @@ export function BoardView({ tasks, lists, showList, listId }: BoardViewProps) {
       if (task.status === status) return;
       dispatch({ type: "task/status", id: task.id, status });
       if (status === "done") {
-        notify(task.repeat ? "Done — recurring task moved to its next date" : "Task completed", {
-          tone: "success",
-        });
+        notify(completionMessage(task), { tone: "success" });
       }
     },
     [dispatch, notify],
@@ -138,13 +137,10 @@ export function BoardView({ tasks, lists, showList, listId }: BoardViewProps) {
   return (
     <div className="board">
       {COLUMNS.map((column) => {
-        const columnTasks = tasks
-          .filter((task) => task.status === column.status)
-          .sort((a, b) => {
-            const priority = { high: 0, medium: 1, low: 2, none: 3 };
-            const byPriority = priority[a.priority] - priority[b.priority];
-            return byPriority !== 0 ? byPriority : a.createdAt.localeCompare(b.createdAt);
-          });
+        const columnTasks = sortTasksBy(
+          tasks.filter((task) => task.status === column.status),
+          sort,
+        );
         return (
           <section
             key={column.status}

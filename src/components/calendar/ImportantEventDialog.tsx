@@ -25,6 +25,7 @@ export function ImportantEventDialog({ event, defaultDate, onClose }: ImportantE
   const [error, setError] = useState("");
   const [closing, setClosing] = useState(false);
   const closeTimer = useRef<number | null>(null);
+  const submittedRef = useRef(false);
 
   useEffect(
     () => () => {
@@ -44,15 +45,17 @@ export function ImportantEventDialog({ event, defaultDate, onClose }: ImportantE
 
   const submit = (submitEvent: FormEvent) => {
     submitEvent.preventDefault();
+    if (submittedRef.current) return;
     const clean = title.trim();
     if (!clean) {
-      setError("Give this date a name first.");
+      setError("Enter a name for this date.");
       return;
     }
     if (!date) {
       setError("Choose a date.");
       return;
     }
+    submittedRef.current = true;
     const stamp = new Date().toISOString();
     if (event) {
       dispatch({

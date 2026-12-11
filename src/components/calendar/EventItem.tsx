@@ -70,8 +70,12 @@ export function EventItem({
             className={cx("event-action-btn", converted && "is-converted")}
             onClick={() => onConvert(event)}
             disabled={converted}
-            aria-label={converted ? "Already added to tasks" : `Add ${event.title} as a task`}
-            title={converted ? "Already added to tasks" : "Add as task"}
+            aria-label={
+              converted
+                ? "Already added to tasks"
+                : `Add ${event.title} as ${event.isCanvas ? "an assignment" : "a task"}`
+            }
+            title={converted ? "Already added to tasks" : event.isCanvas ? "Add as assignment" : "Add as task"}
           >
             <Icon name={converted ? "check" : "plus"} size={15} />
           </button>

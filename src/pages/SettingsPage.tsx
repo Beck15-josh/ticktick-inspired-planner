@@ -108,16 +108,16 @@ export function SettingsPage() {
 
   const reset = async (sample: boolean) => {
     const ok = await confirm({
-      title: sample ? "Restore the sample planner?" : "Clear everything?",
+      title: sample ? "Load the sample planner?" : "Clear all data?",
       message: sample
-        ? "Your current tasks, lists, habits and sessions will be replaced with the starter content."
-        : "Tasks, lists, habits and focus sessions on this device will be removed. Export a backup first if you need one.",
-      confirmLabel: sample ? "Restore sample data" : "Clear all data",
+        ? "This replaces your current tasks, lists, habits and focus sessions with sample content."
+        : "This removes all tasks, lists, habits and focus sessions on this device. Export a backup first if you need one.",
+      confirmLabel: sample ? "Load sample" : "Clear all data",
       danger: !sample,
     });
     if (!ok) return;
     dispatch({ type: "state/reset", sample });
-    notify(sample ? "Sample planner restored" : "All data cleared");
+    notify(sample ? "Sample planner loaded" : "All data cleared");
   };
 
   return (
@@ -261,7 +261,7 @@ export function SettingsPage() {
               <Icon name="list" size={18} />
             </span>
             <div>
-              <h2>Tasks & views</h2>
+              <h2>Tasks and views</h2>
               <p>How your planner behaves.</p>
             </div>
           </header>
@@ -511,12 +511,15 @@ export function SettingsPage() {
           </div>
           <div className="settings-actions">
             <button type="button" className="btn btn-ghost" onClick={() => reset(true)}>
-              Restore sample data
+              Load sample planner
             </button>
             <button type="button" className="btn btn-danger-ghost" onClick={() => reset(false)}>
               <Icon name="trash" size={15} /> Clear all data
             </button>
           </div>
+          <p className="settings-footnote">
+            New planners start empty. Load the sample only if you want to explore Tempo first.
+          </p>
         </section>
 
         <section className="settings-card">
@@ -557,7 +560,7 @@ export function SettingsPage() {
           <div className="about-list">
             <div>
               <span>Tempo</span>
-              <span>Version 1.0</span>
+              <span>Version 1.1</span>
             </div>
             <div>
               <span>Storage</span>

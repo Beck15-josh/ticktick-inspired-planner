@@ -49,6 +49,18 @@ function pickTasks(value: unknown): Task[] {
     status: item.status === "done" || item.status === "doing" ? item.status : "todo",
     priority: item.priority ?? "none",
     kind: item.kind === "assignment" ? "assignment" : "task",
+    source:
+      isObject(item.source) &&
+      (item.source.type === "canvas" || item.source.type === "google" || item.source.type === "calendar")
+        ? {
+            type: item.source.type,
+            eventId: typeof item.source.eventId === "string" ? item.source.eventId.slice(0, 500) : undefined,
+            calendarName:
+              typeof item.source.calendarName === "string"
+                ? item.source.calendarName.slice(0, 300)
+                : undefined,
+          }
+        : undefined,
     dueDate: item.dueDate ?? null,
     dueTime: item.dueTime ?? null,
     reminder: item.reminder ?? null,

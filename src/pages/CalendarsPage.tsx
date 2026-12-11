@@ -97,7 +97,7 @@ export function CalendarsPage() {
   const copyOrigin = async () => {
     try {
       await navigator.clipboard.writeText(origin);
-      notify("Website address copied", { tone: "success" });
+      notify("Site address copied", { tone: "success" });
     } catch {
       notify(`Add this address in Google Cloud: ${origin}`);
     }
@@ -199,7 +199,7 @@ export function CalendarsPage() {
             </span>
             <div className="calendars-card-title">
               <h2>Google Calendar</h2>
-              <p>Choose calendars, and decide whether Tempo tasks also get Google copies.</p>
+              <p>Choose calendars and decide if Tempo tasks also get Google copies.</p>
             </div>
             <span className={cx("status-pill", connected && "is-on", status === "expired" && "is-warn")}>
               {statusLabel}
@@ -208,14 +208,14 @@ export function CalendarsPage() {
 
           {!configured ? (
             <div className="setup-box">
-              <p className="settings-label">First, connect a Google OAuth client</p>
+              <p className="settings-label">First, add a Google OAuth client ID</p>
               <p className="settings-hint">
                 Tempo has no server, so it needs your own Google OAuth client ID. This ID is public. Do
                 not paste a client secret.
               </p>
               <div className="setup-steps">
                 <span><b>1</b> Open Google Cloud Console and create or choose a project.</span>
-                <span><b>2</b> Turn on the Google Calendar API.</span>
+                <span><b>2</b> Enable the Google Calendar API.</span>
                 <span><b>3</b> Create an OAuth client of type “Web application”.</span>
                 <span>
                   <b>4</b> Add this exact authorized JavaScript origin:
@@ -310,7 +310,7 @@ export function CalendarsPage() {
                 <div>
                   <p className="settings-label">Calendars to show</p>
                   <p className="settings-hint">
-                    Canvas subscriptions often appear as a separate calendar with “Canvas” in its name.
+                    Canvas usually appears as a separate calendar with “Canvas” in its name.
                   </p>
                 </div>
                 <span className="selected-count">
@@ -358,8 +358,8 @@ export function CalendarsPage() {
                 <div>
                   <p className="settings-label">Add dated tasks to Google Calendar</p>
                   <p className="settings-hint">
-                    One-way copy. Open tasks with a date are added once and updated when you change them.
-                    Completion and edits in Google do not change Tempo.
+                    One-way copy. Dated open tasks are added once and updated when you change them.
+                    Changes in Google do not affect Tempo.
                   </p>
                 </div>
                 <button
@@ -436,8 +436,8 @@ export function CalendarsPage() {
 
           <p className="settings-hint calendar-copy">
             A browser cannot read your Apple Calendar directly. Export a calendar from Apple Calendar,
-            choose the .ics file here, and its events appear in Tempo. Public .ics links can be refreshed.
-            A private iCloud calendar usually cannot be read by a web app.
+            choose the .ics file here, and its events appear in Tempo. Public .ics links can refresh on
+            their own. A private iCloud calendar usually cannot be read by a web app.
           </p>
 
           <div className="settings-actions">
@@ -479,9 +479,9 @@ export function CalendarsPage() {
             </button>
           </form>
           <p className="settings-footnote">
-            Paste the calendar's own .ics link. If the calendar blocks browser reads, Tempo asks this
-            site's server to read it instead. The link stays on your device. If Tempo still says the link cannot be read,
-            download the .ics file instead.
+            Paste the calendar's own .ics link. If the calendar blocks browser reads, Tempo asks its
+            own server to read it instead. The link stays on your device. If Tempo still cannot read the
+            link, download the .ics file instead.
           </p>
 
           {settings.icsSources.length > 0 ? (
@@ -558,7 +558,7 @@ export function CalendarsPage() {
             <li>
               <span>1</span>
               <p>
-                In Canvas, open Calendar and click <b>Calendar Feed</b> at the bottom right. Copy that
+                In Canvas, open Calendar and choose <b>Calendar Feed</b> at the bottom right. Copy that
                 link, not the address bar link.
               </p>
             </li>
@@ -573,7 +573,7 @@ export function CalendarsPage() {
             <li>
               <span>4</span>
               <p>
-                Canvas assignments appear in your task list on their due date. Edit, complete, or delete
+                Canvas assignments appear in your tasks on their due date. Edit, complete, or delete
                 them like any other task.
               </p>
             </li>

@@ -115,6 +115,10 @@ h3 {
   font-weight: 650;
 }
 
+.filter-chip {
+  font-weight: 580;
+}
+
 /* ---------------------------------------------
    Close buttons: bigger, clearer, same everywhere
 ---------------------------------------------- */
@@ -467,6 +471,155 @@ h3 {
 [data-theme="dark"] .meta-chip.is-assignment {
   background: #2a2138;
   color: #c5a7ef;
+}
+
+.meta-chip.is-source {
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--surface-3);
+  color: var(--ink-2);
+  font-weight: 600;
+}
+
+.meta-chip.is-source svg {
+  color: var(--ink-2);
+}
+
+/* ---------------------------------------------
+   Filters and sort: one compact row above the views
+---------------------------------------------- */
+.task-filters {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0 0 12px;
+}
+
+.filter-chips {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.filter-chips::-webkit-scrollbar {
+  display: none;
+}
+
+.filter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex: none;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 560;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.filter-chip:hover {
+  color: var(--ink);
+  background: var(--surface-2);
+}
+
+.filter-chip.is-active {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--surface);
+}
+
+[data-theme="dark"] .filter-chip.is-active {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #fff;
+}
+
+.filter-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--danger);
+}
+
+.sort-picker {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex: none;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.sort-picker select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding: 5px 18px 5px 2px;
+  border: none;
+  background: transparent;
+  color: var(--ink-2);
+  font: inherit;
+  font-weight: 580;
+  cursor: pointer;
+}
+
+.sort-picker svg {
+  position: absolute;
+  right: 0;
+  pointer-events: none;
+  color: var(--faint);
+}
+
+.views-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 30px 16px;
+  border: 1px dashed var(--line);
+  border-radius: 14px;
+  color: var(--muted);
+  font-size: 13px;
+  text-align: center;
+}
+
+.task-source-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: -4px 0 10px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.task-source-line svg {
+  color: #7b4fb5;
+}
+
+@media (max-width: 700px) {
+  .task-filters {
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+  }
+
+  .filter-chips {
+    order: 2;
+    width: 100%;
+    padding-bottom: 2px;
+  }
+
+  .sort-picker {
+    margin-left: auto;
+  }
 }
 
 .board-card.is-assignment,

@@ -89,7 +89,7 @@ export function TodayPage() {
             tasks={tasks}
             showList
             emptyTitle="Today is clear"
-            emptyHint="Nothing is due. Capture a thought, or take a real break."
+            emptyHint="Nothing is due today. Add a task or an assignment, or take a break."
             addDefaults={{ dueDate: today }}
           />
         </div>

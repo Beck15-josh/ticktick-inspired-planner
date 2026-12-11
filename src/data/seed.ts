@@ -27,6 +27,7 @@ export function makeTask(draft: TaskDraft, fallbackListId = INBOX_ID): Task {
     notes: draft.notes ?? "",
     listId: draft.listId ?? fallbackListId,
     kind: draft.kind ?? "task",
+    source: draft.source,
     tags: [],
     dueDate: draft.dueDate ?? null,
     dueTime: draft.dueTime ?? null,
@@ -45,7 +46,30 @@ export function makeList(name: string, color: string, emoji: string, icon = "lis
   return { id: uid("list"), name: name.trim(), color, emoji, icon, createdAt: new Date().toISOString() };
 }
 
-/** Demo content so the first launch feels alive. Replaced by real user data on save. */
+/** A clean first launch: one Inbox, no sample work to delete. */
+export function makeEmptyState(): AppState {
+  return {
+    version: 1,
+    tasks: [],
+    lists: [
+      {
+        id: INBOX_ID,
+        name: "Inbox",
+        color: "#1f7a55",
+        emoji: "📥",
+        icon: "inbox",
+        createdAt: new Date().toISOString(),
+      },
+    ],
+    habits: [],
+    events: [],
+    completions: [],
+    sessions: [],
+    settings: { ...DEFAULT_SETTINGS },
+  };
+}
+
+/** Optional sample planner, loaded only when the user asks for it. */
 export function makeSeedState(): AppState {
   const today = todayKey();
   const now = new Date();

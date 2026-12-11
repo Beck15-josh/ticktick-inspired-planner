@@ -1,7 +1,7 @@
 {
   "name": "tempo",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.1.0",
   "type": "module",
   "description": "Tempo — a calm, fast personal planner.",
   "scripts": {

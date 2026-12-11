@@ -47,7 +47,7 @@ export function HabitsPage() {
       <PageHeader
         eyebrow="Small, repeated"
         title="Habits"
-        subtitle="Check in each day. The chain is the reward."
+        subtitle="Check in every day. Keep the chain going."
         actions={
           <button type="button" className="btn btn-primary" onClick={() => setDialog("new")}>
             <Icon name="plus" size={16} /> New habit
@@ -65,20 +65,23 @@ export function HabitsPage() {
         <div className="habit-summary-copy">
           <p className="aside-eyebrow">{formatDate(today)}</p>
           <h2>
-            {doneToday} of {state.habits.length || 0} habits checked in
+            {doneToday} of {state.habits.length || 0}{" "}
+            {state.habits.length === 1 ? "habit" : "habits"} checked in
           </h2>
           <p>
             {state.habits.length === 0
-              ? "Start with one habit you can keep tomorrow, too."
+              ? "Start with one habit you can repeat tomorrow."
               : doneToday === state.habits.length
-                ? "Every habit is done. That is a full day of keeping your word."
+                ? "All habits are done for today. Keep it up."
                 : "One check at a time. A short streak still counts."}
           </p>
         </div>
         <div className="habit-summary-stats">
           <div>
             <span>Best streak</span>
-            <strong>{bestStreak} days</strong>
+            <strong>
+              {bestStreak} {bestStreak === 1 ? "day" : "days"}
+            </strong>
           </div>
           <div>
             <span>This week</span>
@@ -97,7 +100,7 @@ export function HabitsPage() {
             </span>
           </div>
           <h3>Plant a small habit</h3>
-          <p>Ten pages, a walk, a glass of water. Choose one and show up tomorrow.</p>
+          <p>Try ten pages, a walk, or a glass of water. Choose one and repeat it tomorrow.</p>
           <button type="button" className="btn btn-primary" onClick={() => setDialog("new")}>
             <Icon name="plus" size={15} /> Create your first habit
           </button>
@@ -131,7 +134,7 @@ export function HabitsPage() {
                   <div>
                     <h3>{habit.name}</h3>
                     <p>
-                      {streak > 0 ? `${streak} day streak` : "No streak yet"} · {weekDone.length}/7 this week
+                      {streak > 0 ? `${streak} ${streak === 1 ? "day" : "days"} streak` : "No streak yet"} · {weekDone.length}/7 this week
                     </p>
                   </div>
                 </div>
@@ -197,6 +200,7 @@ function HabitDialog({ habit, onClose }: { habit?: Habit; onClose: () => void })
   const [error, setError] = useState("");
   const [closing, setClosing] = useState(false);
   const closeTimer = useRef<number | null>(null);
+  const submittedRef = useRef(false);
 
   useEffect(
     () => () => {
@@ -216,11 +220,13 @@ function HabitDialog({ habit, onClose }: { habit?: Habit; onClose: () => void })
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
+    if (submittedRef.current) return;
     const clean = name.trim();
     if (!clean) {
-      setError("Give the habit a name.");
+      setError("Enter a habit name.");
       return;
     }
+    submittedRef.current = true;
     if (habit) {
       dispatch({ type: "habit/update", id: habit.id, patch: { name: clean, icon, color } });
       notify("Habit updated", { tone: "success" });
@@ -287,7 +293,7 @@ function HabitDialog({ habit, onClose }: { habit?: Habit; onClose: () => void })
                 className={cx("icon-option", icon === item && "is-active")}
                 onClick={() => setIcon(item)}
                 aria-pressed={icon === item}
-                aria-label={`Use ${item} icon`}
+                aria-label={`Choose the ${item} icon`}
               >
                 <Icon name={item} size={19} />
               </button>
@@ -295,7 +301,7 @@ function HabitDialog({ habit, onClose }: { habit?: Habit; onClose: () => void })
           </div>
         </div>
         <div className="form-section">
-          <p className="field-label">Colour</p>
+          <p className="field-label">Color</p>
           <div className="color-row">
             {LIST_COLORS.map((item) => (
               <button
@@ -305,7 +311,7 @@ function HabitDialog({ habit, onClose }: { habit?: Habit; onClose: () => void })
                 style={{ background: item }}
                 onClick={() => setColor(item)}
                 aria-pressed={color === item}
-                aria-label={`Use colour ${item}`}
+                aria-label={`Choose color ${item}`}
               >
                 <Icon name="check" size={14} />
               </button>
@@ -318,7 +324,10 @@ function HabitDialog({ habit, onClose }: { habit?: Habit; onClose: () => void })
           </span>
           <div>
             <strong>{name.trim() || "Your new habit"}</strong>
-            <span>{state.habits.length + (habit ? 0 : 1)} habits tracked</span>
+            <span>
+              {state.habits.length + (habit ? 0 : 1)}{" "}
+              {state.habits.length + (habit ? 0 : 1) === 1 ? "habit" : "habits"} tracked
+            </span>
           </div>
         </div>
       </form>

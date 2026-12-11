@@ -1,6 +1,6 @@
 import type {
   CalendarSettings,
-  CanvasTaskLink,
+  EventTaskLink,
   ExternalEvent,
   GoogleCalendarInfo,
   GoogleTaskLink,
@@ -22,7 +22,7 @@ export const DEFAULT_CALENDAR_SETTINGS: CalendarSettings = {
   googleAddTasks: false,
   convertedEventIds: [],
   canvasAutoTasks: true,
-  canvasTaskLinks: {},
+  eventTaskLinks: {},
   canvasDismissed: [],
 };
 
@@ -99,11 +99,13 @@ function pickSource(value: unknown): IcsSource | null {
   };
 }
 
-function pickCanvasLink(value: unknown): CanvasTaskLink | null {
+function pickEventTaskLink(value: unknown): EventTaskLink | null {
   if (!isObject(value) || !text(value.taskId) || !text(value.signature)) return null;
   return {
     taskId: text(value.taskId, 200),
     signature: text(value.signature, 600),
+    matchKey: optionalText(value.matchKey, 800),
+    origin: value.origin === "calendar" ? "calendar" : "canvas",
     createdAt: optionalText(value.createdAt, 80) ?? new Date().toISOString(),
   };
 }
@@ -150,13 +152,17 @@ export function normalizeCalendarSettings(raw: unknown): CalendarSettings {
       if (link && taskId) taskLinks[taskId.slice(0, 200)] = link;
     });
   }
-  const canvasTaskLinks: Record<string, CanvasTaskLink> = {};
-  if (isObject(raw.canvasTaskLinks)) {
-    Object.entries(raw.canvasTaskLinks).forEach(([eventId, value]) => {
-      const link = pickCanvasLink(value);
-      if (link && eventId) canvasTaskLinks[eventId.slice(0, 500)] = link;
-    });
-  }
+  const eventTaskLinks: Record<string, EventTaskLink> = {};
+  // Older saves used canvasTaskLinks. Read both so links survive the update.
+  const rawLinks = isObject(raw.eventTaskLinks)
+    ? raw.eventTaskLinks
+    : isObject(raw.canvasTaskLinks)
+      ? raw.canvasTaskLinks
+      : {};
+  Object.entries(rawLinks).forEach(([eventId, value]) => {
+    const link = pickEventTaskLink(value);
+    if (link && eventId) eventTaskLinks[eventId.slice(0, 500)] = link;
+  });
   return {
     googleClientId: text(raw.googleClientId, 300).trim(),
     googleCalendars,
@@ -174,7 +180,7 @@ export function normalizeCalendarSettings(raw: unknown): CalendarSettings {
     // Older saves have no value. Default to on, so Canvas assignments arrive
     // without the user turning anything on.
     canvasAutoTasks: raw.canvasAutoTasks !== false,
-    canvasTaskLinks,
+    eventTaskLinks,
     canvasDismissed: Array.isArray(raw.canvasDismissed)
       ? raw.canvasDismissed
           .filter((id): id is string => typeof id === "string")

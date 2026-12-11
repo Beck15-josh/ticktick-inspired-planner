@@ -52,11 +52,16 @@ export interface GoogleTaskLink {
   taskUpdatedAt?: string;
 }
 
-/** A Tempo task created from a Canvas event. The key is the event id. */
-export interface CanvasTaskLink {
+/** A Tempo task made from a calendar event. The key is the event id. */
+export interface EventTaskLink {
   taskId: string;
   /** Title + due date, used to avoid a second copy if an event id changes. */
   signature: string;
+  /** Exact title, date and time. Missing on links saved before this version. */
+  matchKey?: string;
+  /** Canvas links may change an imported task's labels and notes. A manual
+   *  link from any other calendar never does. Missing means Canvas. */
+  origin?: "canvas" | "calendar";
   createdAt: string;
 }
 
@@ -73,7 +78,8 @@ export interface CalendarSettings {
   googleAddTasks: boolean;
   convertedEventIds: string[];
   canvasAutoTasks: boolean;
-  canvasTaskLinks: Record<string, CanvasTaskLink>;
+  /** Every calendar event that already has a Tempo task, keyed by event id. */
+  eventTaskLinks: Record<string, EventTaskLink>;
   /** Event ids the user deleted from Tempo. They stay out of future syncs. */
   canvasDismissed: string[];
 }

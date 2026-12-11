@@ -17,7 +17,7 @@ export function InboxPage() {
       <PageHeader
         eyebrow="Capture"
         title="Inbox"
-        subtitle={open ? `${open} thought${open === 1 ? "" : "s"} waiting to be sorted.` : "A quiet place for new thoughts."}
+        subtitle={open ? `${open} item${open === 1 ? "" : "s"} waiting to be sorted.` : "A quiet place for new items."}
         actions={
           <button type="button" className="btn btn-primary" onClick={() => openNew({ listId: INBOX_ID })}>
             <Icon name="plus" size={16} /> Add task
@@ -29,7 +29,7 @@ export function InboxPage() {
         tasks={tasks}
         listId={INBOX_ID}
         emptyTitle="Inbox zero"
-        emptyHint="Every thought has a home. Add one now, or leave it empty and take a breath."
+        emptyHint="Nothing is waiting. Add a task or an assignment."
         addDefaults={{ listId: INBOX_ID }}
       />
     </>

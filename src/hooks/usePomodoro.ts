@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useApp } from "../state/AppContext";
 import { useToast } from "../components/Toast";
+import { completionMessage } from "../lib/taskText";
 
 export type PomodoroMode = "focus" | "short" | "long";
 
@@ -170,7 +171,14 @@ export function usePomodoro() {
       const task = state.tasks.find((item) => item.id === taskId);
       if (!task) return;
       dispatch({ type: "task/toggle", id: taskId });
-      notify(task.status === "done" ? "Task reopened" : "Task completed", { tone: "success" });
+      notify(
+        task.status === "done"
+          ? task.kind === "assignment"
+            ? "Assignment reopened"
+            : "Task reopened"
+          : completionMessage(task),
+        { tone: "success" },
+      );
       setLinkedTaskId(null);
     },
     [dispatch, notify, state.tasks],

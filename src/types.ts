@@ -19,6 +19,13 @@ export interface Subtask {
   done: boolean;
 }
 
+/** Where an imported task came from. The task stays a normal Tempo record. */
+export interface TaskSource {
+  type: "canvas" | "google" | "calendar";
+  eventId?: string;
+  calendarName?: string;
+}
+
 export interface Task {
   id: string;
   title: string;
@@ -26,6 +33,8 @@ export interface Task {
   listId: string;
   /** "assignment" marks schoolwork. Older saved tasks have no value. */
   kind?: TaskKind;
+  /** Set only when a task was imported from a calendar event. */
+  source?: TaskSource;
   /** Legacy field kept so old saves still load. Tags are no longer shown. */
   tags: string[];
   dueDate: string | null;
@@ -118,6 +127,7 @@ export interface TaskDraft {
   notes?: string;
   listId?: string;
   kind?: TaskKind;
+  source?: TaskSource;
   dueDate?: string | null;
   dueTime?: string | null;
   reminder?: number | null;

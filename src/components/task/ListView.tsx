@@ -6,22 +6,26 @@ import { useApp } from "../../state/AppContext";
 import { useTaskDialog } from "../TaskDialog";
 import { Icon } from "../Icon";
 import { cx } from "../../lib/utils";
+import type { TaskSort } from "../../state/selectors";
 
 interface ListViewProps {
   tasks: Task[];
   lists: TaskList[];
   showList?: boolean;
   showCompleted: boolean;
+  /** Open the completed group at once, used by the Completed filter. */
+  openCompleted?: boolean;
+  sort?: TaskSort;
   group?: boolean;
 }
 
-export function ListView({ tasks, lists, showList, showCompleted, group = true }: ListViewProps) {
+export function ListView({ tasks, lists, showList, showCompleted, openCompleted, sort, group = true }: ListViewProps) {
   const { dispatch } = useApp();
   const { openNew } = useTaskDialog();
   const listMap = new Map(lists.map((list) => [list.id, list]));
   const open = tasks.filter((task) => task.status !== "done");
   const done = showCompleted ? completedTasks(tasks) : [];
-  const [showDone, setShowDone] = useState(false);
+  const [showDone, setShowDone] = useState(openCompleted === true);
 
   if (!group) {
     return (
@@ -61,7 +65,7 @@ export function ListView({ tasks, lists, showList, showCompleted, group = true }
     );
   }
 
-  const groups = openTaskGroups(tasks);
+  const groups = openTaskGroups(tasks, sort);
 
   return (
     <div className="task-groups">

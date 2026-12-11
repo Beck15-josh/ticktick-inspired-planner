@@ -7,6 +7,7 @@ import { useConfirm } from "../Confirm";
 import { useTaskDialog } from "../TaskDialog";
 import { Icon } from "../Icon";
 import { cx } from "../../lib/utils";
+import { completionMessage, taskNoun } from "../../lib/taskText";
 
 const STATUS_OPTIONS: { value: TaskStatus; label: string }[] = [
   { value: "todo", label: "To do" },
@@ -38,6 +39,7 @@ export function TaskMenu({
   const wrapRef = useRef<HTMLDivElement>(null);
   const googleCalendarId = calendarSettings.googleWriteCalendarId;
   const linked = isTaskLinked(task.id);
+  const noun = taskNoun(task);
 
   useEffect(() => {
     if (!open) return;
@@ -58,9 +60,7 @@ export function TaskMenu({
   const setStatus = (status: TaskStatus) => {
     dispatch({ type: "task/status", id: task.id, status });
     if (status === "done") {
-      notify(task.repeat ? "Done — recurring task moved to its next date" : "Task completed", {
-        tone: "success",
-      });
+      notify(completionMessage(task), { tone: "success" });
     }
     setOpen(false);
   };
@@ -74,14 +74,14 @@ export function TaskMenu({
   const remove = async () => {
     setOpen(false);
     const ok = await confirm({
-      title: "Delete this task?",
+      title: `Delete this ${noun}?`,
       message: `“${task.title}” will be removed from every view. This cannot be undone.`,
-      confirmLabel: "Delete task",
+      confirmLabel: `Delete ${noun}`,
       danger: true,
     });
     if (!ok) return;
     dispatch({ type: "task/delete", id: task.id });
-    notify("Task deleted");
+    notify(noun === "assignment" ? "Assignment deleted" : "Task deleted");
   };
 
   const sendToGoogle = async () => {
@@ -133,7 +133,7 @@ export function TaskMenu({
       {open ? (
         <div className={cx("task-menu", align === "left" && "align-left")} role="menu" onClick={(event) => event.stopPropagation()}>
           <button type="button" role="menuitem" onClick={() => { setOpen(false); openTask(task); }}>
-            <Icon name="edit" size={15} /> Edit task
+            <Icon name="edit" size={15} /> Edit {noun}
           </button>
           <div className="menu-divider" />
           <p className="menu-label">Status</p>
@@ -175,7 +175,7 @@ export function TaskMenu({
           <button type="button" role="menuitem" onClick={duplicate}>
             <Icon name="plus" size={15} /> Duplicate
           </button>
-          {googleCalendarId ? (
+          {googleCalendarId && !task.source ? (
             <>
               <div className="menu-divider" />
               <button

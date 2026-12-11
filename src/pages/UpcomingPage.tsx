@@ -22,7 +22,7 @@ export function UpcomingPage() {
       <PageHeader
         eyebrow="Look ahead"
         title="Upcoming"
-        subtitle={open ? `${open} task${open === 1 ? "" : "s"} on the horizon.` : "Nothing scheduled yet. Space to think."}
+        subtitle={open ? `${open} item${open === 1 ? "" : "s"} on the horizon.` : "Nothing scheduled yet. Space to think."}
         actions={
           <button type="button" className="btn btn-primary" onClick={() => openNew({ dueDate: tomorrow })}>
             <Icon name="plus" size={16} /> Add task
@@ -35,7 +35,7 @@ export function UpcomingPage() {
         tasks={tasks}
         showList
         emptyTitle="A clear horizon"
-        emptyHint="No future tasks yet. When something comes up, schedule it here."
+        emptyHint="Nothing is scheduled yet. Add a task or an assignment."
         addDefaults={{ dueDate: tomorrow }}
       />
     </>

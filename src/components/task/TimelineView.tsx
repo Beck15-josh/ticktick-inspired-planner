@@ -11,6 +11,7 @@ import { TaskMeta } from "./TaskMeta";
 import { SwipeRow } from "./SwipeRow";
 import { Icon } from "../Icon";
 import { cx } from "../../lib/utils";
+import { completionMessage } from "../../lib/taskText";
 
 interface TimelineViewProps {
   tasks: Task[];
@@ -28,9 +29,7 @@ export function TimelineView({ tasks, lists, showList, listId }: TimelineViewPro
   const toggle = (task: Task) => {
     dispatch({ type: "task/toggle", id: task.id });
     if (task.status !== "done") {
-      notify(task.repeat ? "Done — recurring task moved to its next date" : "Task completed", {
-        tone: "success",
-      });
+      notify(completionMessage(task), { tone: "success" });
     }
   };
 

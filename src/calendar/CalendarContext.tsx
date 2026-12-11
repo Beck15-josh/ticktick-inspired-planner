@@ -11,7 +11,7 @@ import {
 import type { Task } from "../types";
 import type {
   CalendarSettings,
-  CanvasTaskLink,
+  EventTaskLink,
   ExternalEvent,
   GoogleCalendarInfo,
   GoogleConnectionStatus,
@@ -30,6 +30,7 @@ import {
   type GoogleToken,
 } from "./google";
 import { addDays, fromKey, todayKey } from "../lib/date";
+import { plainText } from "../lib/utils";
 import { makeTask } from "../data/seed";
 import { useApp } from "../state/AppContext";
 import { useToast } from "../components/Toast";
@@ -46,6 +47,10 @@ interface CalendarContextValue {
   settings: CalendarSettings;
   status: GoogleConnectionStatus;
   events: ExternalEvent[];
+  /** Events that do not already have a Tempo task. */
+  visibleEvents: ExternalEvent[];
+  /** The one task that represents an event, if one exists. */
+  taskForEvent: (eventId: string) => Task | undefined;
   error: string | null;
   busy: "connect" | "sync" | "ics" | null;
   taskBusyId: string | null;
@@ -123,7 +128,7 @@ function isCanvasCalendar(calendar: GoogleCalendarInfo): boolean {
  *  The page link can never import, so say so before the request is made. */
 function calendarPageHint(url: URL): string | null {
   if (/(^|\.)instructure\.com$/i.test(url.hostname) && !url.pathname.startsWith("/feeds/")) {
-    return "That is the Canvas calendar page, not its feed. In Canvas, open Calendar and click Calendar Feed at the bottom right. Copy that link.";
+    return "That is the Canvas calendar page, not its feed. In Canvas, open Calendar and choose Calendar Feed at the bottom right. Copy that link.";
   }
   return null;
 }
@@ -188,11 +193,24 @@ function hashKey(value: string): string {
   return (result >>> 0).toString(36);
 }
 
+function normalizeTitle(value: string): string {
+  return value.trim().toLowerCase().replace(/\s+/g, " ");
+}
+
 /** Two events with the same title on the same day are the same assignment, even
  *  after a calendar refresh gives the event a new id. */
 function canvasSignature(event: ExternalEvent): string {
-  const title = event.title.trim().toLowerCase().replace(/\s+/g, " ");
-  return `${title}|${event.startDate}`;
+  return `${normalizeTitle(event.title)}|${event.startDate}`;
+}
+
+/** Exact match used to find a task that already represents an event. Similar
+ *  titles are not enough: the title, date and time must all agree. */
+function eventTaskKey(event: ExternalEvent): string {
+  return `${normalizeTitle(event.title)}|${event.startDate}|${event.allDay ? "" : event.startTime ?? ""}`;
+}
+
+function taskKey(task: Task): string {
+  return `${normalizeTitle(task.title)}|${task.dueDate ?? ""}|${task.dueTime ?? ""}`;
 }
 
 function chooseWriteCalendar(
@@ -243,6 +261,9 @@ export function CalendarProvider({ children }: { children: ReactNode }) {
   const icsSyncingRef = useRef(false);
   // Guards against a second copy while React runs an effect twice in development.
   const canvasCreatingRef = useRef<Set<string>>(new Set());
+  const canvasCreatedKeysRef = useRef<Set<string>>(new Set());
+  // A fast double tap on "Add as task" must not make two tasks.
+  const convertingRef = useRef<Set<string>>(new Set());
   settingsRef.current = settings;
   tokenRef.current = token;
   tasksRef.current = state.tasks;
@@ -732,6 +753,9 @@ export function CalendarProvider({ children }: { children: ReactNode }) {
         throw new Error("Reconnect Google Calendar before sending tasks.");
       }
       if (!task.dueDate) throw new Error("Add a date to the task first.");
+      if (task.source) {
+        throw new Error("This task came from a calendar. Tempo does not copy it back.");
+      }
       const calendarId = current.googleWriteCalendarId;
       if (!calendarId) throw new Error("Choose a Google calendar for tasks first.");
       setTaskBusyId(task.id);
@@ -792,52 +816,128 @@ export function CalendarProvider({ children }: { children: ReactNode }) {
     [settings.taskLinks],
   );
 
+  // One permanent task per event. Explicit links win. A task can also carry the
+  // event id in its own source, or match the exact title, date and time. Events
+  // with a task are hidden from calendar lists, so nothing appears twice.
+  const { taskByEvent, visibleEvents } = useMemo(() => {
+    const tasksById = new Map<string, Task>();
+    const bySourceEvent = new Map<string, Task>();
+    const byKey = new Map<string, Task[]>();
+    state.tasks.forEach((task) => {
+      tasksById.set(task.id, task);
+      if (task.source?.eventId) bySourceEvent.set(task.source.eventId, task);
+      if (!task.dueDate) return;
+      const key = taskKey(task);
+      const bucket = byKey.get(key);
+      if (bucket) bucket.push(task);
+      else byKey.set(key, [task]);
+    });
+    const byLinkSignature = new Map<string, Task>();
+    Object.values(settings.eventTaskLinks).forEach((link) => {
+      const task = tasksById.get(link.taskId);
+      if (!task) return;
+      byLinkSignature.set(link.matchKey ?? link.signature, task);
+    });
+    const converted = new Set(settings.convertedEventIds);
+    const map = new Map<string, Task>();
+    settings.events.forEach((event) => {
+      const link = settings.eventTaskLinks[event.id];
+      const linked = link ? tasksById.get(link.taskId) : undefined;
+      const byId = linked ?? bySourceEvent.get(event.id);
+      if (byId) {
+        map.set(event.id, byId);
+        return;
+      }
+      // Only a task that is known to come from a calendar can stand in for an
+      // event. This keeps a normal task with a similar name separate.
+      const candidates = byKey.get(eventTaskKey(event)) ?? [];
+      const exact = candidates.find(
+        (task) => Boolean(task.source) || task.kind === "assignment" || converted.has(event.id),
+      );
+      if (exact) {
+        map.set(event.id, exact);
+        return;
+      }
+      const refreshed =
+        byLinkSignature.get(eventTaskKey(event)) ?? byLinkSignature.get(canvasSignature(event));
+      if (refreshed) map.set(event.id, refreshed);
+    });
+    return {
+      taskByEvent: map,
+      visibleEvents: settings.events.filter((event) => !map.has(event.id)),
+    };
+  }, [settings.events, settings.eventTaskLinks, settings.convertedEventIds, state.tasks]);
+
+  const taskForEvent = useCallback(
+    (eventId: string) => taskByEvent.get(eventId),
+    [taskByEvent],
+  );
+
   const convertEventToTask = useCallback(
     (event: ExternalEvent) => {
-      const current = settingsRef.current;
-      // An auto-added Canvas assignment already has a Tempo task.
-      if (current.convertedEventIds.includes(event.id) || current.canvasTaskLinks[event.id]) return;
+      // The event already has a task. Do not make a twin.
+      if (taskByEvent.get(event.id) || convertingRef.current.has(event.id)) {
+        notify("This event is already in your tasks.");
+        return;
+      }
+      convertingRef.current.add(event.id);
       const task = makeTask({
         title: event.title,
-        notes: event.notes ?? "",
+        notes: plainText(event.notes ?? ""),
         dueDate: event.startDate,
         dueTime: event.allDay ? null : event.startTime,
         kind: event.isCanvas ? "assignment" : "task",
+        source: {
+          type: event.isCanvas ? "canvas" : event.source === "google" ? "google" : "calendar",
+          eventId: event.id,
+          calendarName: event.calendarName,
+        },
       });
       dispatch({ type: "task/add", task });
       setSettings((previous) => ({
         ...previous,
         convertedEventIds: [event.id, ...previous.convertedEventIds].slice(0, 5000),
+        eventTaskLinks: {
+          ...previous.eventTaskLinks,
+          [event.id]: {
+            taskId: task.id,
+            signature: canvasSignature(event),
+            matchKey: eventTaskKey(event),
+            origin: "calendar",
+            createdAt: new Date().toISOString(),
+          },
+        },
       }));
-      notify("Event added to your tasks", { tone: "success" });
+      notify(event.isCanvas ? "Assignment added to your tasks" : "Event added to your tasks", {
+        tone: "success",
+      });
     },
-    [dispatch, notify],
+    [dispatch, notify, taskByEvent],
   );
 
   const isEventConverted = useCallback(
-    (eventId: string) =>
-      settings.convertedEventIds.includes(eventId) || Boolean(settings.canvasTaskLinks[eventId]),
-    [settings.convertedEventIds, settings.canvasTaskLinks],
+    (eventId: string) => taskByEvent.has(eventId),
+    [taskByEvent],
   );
 
   const eventsOnDate = useCallback(
     (date: string) =>
-      settings.events
+      visibleEvents
         .filter((event) => event.startDate <= date && event.endDate >= date)
         .sort(compareEvents),
-    [settings.events],
+    [visibleEvents],
   );
 
   const upcomingEvents = useCallback(
     (days = 30, limit = 12) => {
       const start = todayKey();
       const end = addDays(start, days);
-      return settings.events
+      return visibleEvents
         .filter((event) => event.endDate >= start && event.startDate <= end)
         .sort(compareEvents)
         .slice(0, limit);
     },
-    [settings.events],
+    [visibleEvents],
   );
 
   // Optional one-way copy. It runs only after the user turns it on, and it
@@ -853,15 +953,16 @@ export function CalendarProvider({ children }: { children: ReactNode }) {
     }
     const writeCalendarId = settings.googleWriteCalendarId;
     const links = settings.taskLinks;
-    // Canvas assignments already exist as Google events. Never copy them back.
-    const canvasTaskIds = new Set(
-      Object.values(settings.canvasTaskLinks).map((link) => link.taskId),
+    // An imported task already exists as a calendar event. Never copy it back.
+    const linkedTaskIds = new Set(
+      Object.values(settings.eventTaskLinks).map((link) => link.taskId),
     );
     const pending = state.tasks.filter(
       (task) =>
         task.status !== "done" &&
         Boolean(task.dueDate) &&
-        !canvasTaskIds.has(task.id) &&
+        !task.source &&
+        !linkedTaskIds.has(task.id) &&
         links[task.id]?.taskUpdatedAt !== task.updatedAt,
     );
     if (pending.length === 0) return;
@@ -896,7 +997,7 @@ export function CalendarProvider({ children }: { children: ReactNode }) {
   }, [
     settings.googleAddTasks,
     settings.googleWriteCalendarId,
-    settings.canvasTaskLinks,
+    settings.eventTaskLinks,
     status,
     token,
     state.tasks,
@@ -907,13 +1008,15 @@ export function CalendarProvider({ children }: { children: ReactNode }) {
   // every calendar change, so a refresh never makes a second copy.
   useEffect(() => {
     const current = settings;
-    const linkedEntries = Object.entries(current.canvasTaskLinks);
+    const linkedEntries = Object.entries(current.eventTaskLinks);
     if (current.events.length === 0 && linkedEntries.length === 0) return;
 
     const tasksById = new Map(state.tasks.map((task) => [task.id, task]));
+    const eventById = new Map(current.events.map((event) => [event.id, event]));
     const dismissed = new Set(current.canvasDismissed);
-    const nextLinks: Record<string, CanvasTaskLink> = {};
+    const nextLinks: Record<string, EventTaskLink> = {};
     const newlyDismissed: string[] = [];
+    const removedLinks: string[] = [];
     let dirty = false;
 
     // A linked task that is gone was deleted here. Remember that choice.
@@ -921,10 +1024,39 @@ export function CalendarProvider({ children }: { children: ReactNode }) {
       const linkedTask = tasksById.get(link.taskId);
       if (linkedTask) {
         nextLinks[eventId] = link;
-        // Tasks imported before assignments existed get the new label once.
+        if (link.origin === "calendar") return;
+        const linkedEvent = eventById.get(eventId);
+        // Older imports have no label, notes, or source yet. Fill them once.
         if (linkedTask.kind !== "assignment") {
           dispatch({ type: "task/update", id: linkedTask.id, patch: { kind: "assignment" } });
         }
+        if (!linkedTask.source) {
+          dispatch({
+            type: "task/update",
+            id: linkedTask.id,
+            patch: {
+              source: {
+                type: "canvas",
+                eventId,
+                calendarName: linkedEvent?.calendarName,
+              },
+            },
+          });
+        }
+        if (!linkedTask.notes && linkedEvent?.notes) {
+          dispatch({
+            type: "task/update",
+            id: linkedTask.id,
+            patch: { notes: plainText(linkedEvent.notes) },
+          });
+        }
+        return;
+      }
+      // A deleted manually linked task only loses its link. The calendar event
+      // stays a normal event and is never blocked from view or import.
+      if (link.origin === "calendar") {
+        removedLinks.push(eventId);
+        dirty = true;
         return;
       }
       const created = new Date(link.createdAt).getTime();
@@ -942,16 +1074,19 @@ export function CalendarProvider({ children }: { children: ReactNode }) {
       dirty = true;
     });
 
-    const commit = (createdLinks: Record<string, CanvasTaskLink>) => {
+    const commit = (createdLinks: Record<string, EventTaskLink>) => {
       setSettings((previous) => {
-        const links = { ...previous.canvasTaskLinks };
+        const links = { ...previous.eventTaskLinks };
         newlyDismissed.forEach((eventId) => {
+          delete links[eventId];
+        });
+        removedLinks.forEach((eventId) => {
           delete links[eventId];
         });
         Object.assign(links, createdLinks);
         return {
           ...previous,
-          canvasTaskLinks: links,
+          eventTaskLinks: links,
           canvasDismissed: [...new Set([...previous.canvasDismissed, ...newlyDismissed])].slice(-5000),
         };
       });
@@ -962,18 +1097,20 @@ export function CalendarProvider({ children }: { children: ReactNode }) {
       return;
     }
 
-    const signatures = new Set(Object.values(nextLinks).map((link) => link.signature));
+    const linkEntries = Object.values(nextLinks);
+    // Matching now includes the time, so two different assignments with the
+    // same title on the same day do not block each other.
+    const signatures = new Set(linkEntries.map((link) => link.matchKey ?? link.signature));
+    const legacySignatures = new Set(
+      linkEntries.filter((link) => !link.matchKey).map((link) => link.signature),
+    );
     // A task made with "Add as task" before this feature existed must not get a twin.
-    const existingSignatures = new Set(
-      state.tasks
-        .filter((task) => task.dueDate)
-        .map((task) =>
-          `${task.title.trim().toLowerCase().replace(/\s+/g, " ")}|${task.dueDate}`,
-        ),
+    const existingKeys = new Set(
+      state.tasks.filter((task) => task.dueDate).map((task) => taskKey(task)),
     );
     const converted = new Set(current.convertedEventIds);
     const created: Task[] = [];
-    const createdLinks: Record<string, CanvasTaskLink> = {};
+    const createdLinks: Record<string, EventTaskLink> = {};
 
     // Only today and later. A Canvas feed holds past terms too, and importing
     // those would bury today's list in old assignments.
@@ -989,23 +1126,39 @@ export function CalendarProvider({ children }: { children: ReactNode }) {
       ) {
         return;
       }
-      if (signatures.has(signature) || existingSignatures.has(signature)) return;
+      if (
+        signatures.has(eventTaskKey(event)) ||
+        legacySignatures.has(signature) ||
+        existingKeys.has(eventTaskKey(event)) ||
+        canvasCreatedKeysRef.current.has(eventTaskKey(event))
+      ) {
+        return;
+      }
       if (canvasCreatingRef.current.has(event.id)) return;
       canvasCreatingRef.current.add(event.id);
       const task = makeTask({
         title: event.title,
+        notes: plainText(event.notes ?? ""),
         dueDate: event.startDate,
         dueTime: event.allDay ? null : event.startTime,
         listId: state.lists[0]?.id,
         kind: "assignment",
+        source: {
+          type: "canvas",
+          eventId: event.id,
+          calendarName: event.calendarName,
+        },
       });
       created.push(task);
       createdLinks[event.id] = {
         taskId: task.id,
         signature,
+        matchKey: eventTaskKey(event),
+        origin: "canvas",
         createdAt: new Date().toISOString(),
       };
-      signatures.add(signature);
+      signatures.add(eventTaskKey(event));
+      canvasCreatedKeysRef.current.add(eventTaskKey(event));
     });
 
     if (created.length === 0 && !dirty) return;
@@ -1040,6 +1193,8 @@ export function CalendarProvider({ children }: { children: ReactNode }) {
     settings,
     status,
     events: settings.events,
+    visibleEvents,
+    taskForEvent,
     error,
     busy,
     taskBusyId,
@@ -1069,6 +1224,8 @@ export function CalendarProvider({ children }: { children: ReactNode }) {
     [
       settings,
       status,
+      visibleEvents,
+      taskForEvent,
       error,
       busy,
       taskBusyId,

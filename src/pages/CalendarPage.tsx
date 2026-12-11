@@ -54,7 +54,7 @@ function monthAbbrev(key: string): string {
 export function CalendarPage() {
   const { state } = useApp();
   const { openNew, openTask } = useTaskDialog();
-  const { events, convertEventToTask, isEventConverted } = useCalendar();
+  const { visibleEvents: events, convertEventToTask, isEventConverted } = useCalendar();
   const [mode, setMode] = useState<CalendarMode>("month");
   const [anchor, setAnchor] = useState(todayKey());
   const [selected, setSelected] = useState(todayKey());

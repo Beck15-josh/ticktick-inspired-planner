@@ -135,7 +135,7 @@ export function SearchPalette({ open, onClose }: { open: boolean; onClose: () =>
           ) : null}
 
           {normalized && tasks.length === 0 && pages.length === 0 ? (
-            <p className="search-empty">No results for “{query.trim()}”. Try a different word or a list name.</p>
+            <p className="search-empty">No results for “{query.trim()}”. Try a different word.</p>
           ) : null}
         </div>
       </div>

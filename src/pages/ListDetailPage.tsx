@@ -42,7 +42,7 @@ export function ListDetailPage() {
         eyebrow={
           <span className="eyebrow-inline">
             <span className="list-dot" style={{ background: list.color }} />
-            {list.id === INBOX_ID ? "Inbox list" : "Custom list"}
+            {list.id === INBOX_ID ? "Inbox" : "List"}
           </span>
         }
         title={

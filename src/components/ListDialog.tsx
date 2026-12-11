@@ -65,6 +65,11 @@ export function ListDialog({ list, onClose }: ListDialogProps) {
       title={list ? "Edit list" : "New list"}
       eyebrow={list ? "Organize" : "Make a home for it"}
       size="sm"
+      headerAside={
+        <button type="submit" form="list-form" className="text-btn modal-save">
+          {list ? "Save" : "Create"}
+        </button>
+      }
       footer={
         <>
           {list && list.id !== INBOX_ID ? (

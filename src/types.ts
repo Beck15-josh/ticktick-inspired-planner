@@ -1,5 +1,5 @@
 export type Theme = "light" | "dark" | "system";
-export type Accent = "forest" | "indigo" | "clay" | "plum";
+export type Accent = string;
 export type Priority = "none" | "low" | "medium" | "high";
 export type TaskStatus = "todo" | "doing" | "done";
 export type ViewMode = "list" | "board" | "calendar" | "timeline" | "grid";
@@ -143,15 +143,28 @@ export const REMINDER_META: { label: string; value: number | null }[] = [
   { label: "1 day before", value: 1440 },
 ];
 
+export const ACCENT_PRESETS: { id: string; label: string; color: string }[] = [
+  { id: "tickblue", label: "Blue", color: "#3b66e8" },
+  { id: "forest", label: "Forest", color: "#1f7a55" },
+  { id: "emerald", label: "Emerald", color: "#087a55" },
+  { id: "purple", label: "Purple", color: "#7146c8" },
+  { id: "lavender", label: "Lavender", color: "#7465b0" },
+  { id: "red", label: "Red", color: "#cc4242" },
+  { id: "orange", label: "Orange", color: "#b85a13" },
+  { id: "pink", label: "Pink", color: "#c23d76" },
+  { id: "teal", label: "Teal", color: "#0b7f81" },
+  { id: "gray", label: "Gray", color: "#5c636e" },
+];
+
 export const LIST_COLORS = [
-  "#1f6f4f",
-  "#3b6ea5",
-  "#a35a3c",
-  "#7a5aa6",
-  "#b0742a",
-  "#4a7d7c",
-  "#a04a6b",
-  "#5a6b3e",
+  "#3b66e8",
+  "#1f7a55",
+  "#c9651c",
+  "#7146c8",
+  "#c1841f",
+  "#0b7f81",
+  "#c23d76",
+  "#5c636e",
 ];
 
 export const HABIT_EMOJI = ["🌱", "💧", "📖", "🏃", "🧘", "☀️", "🌙", "💪", "🎸", "🧠", "🥗", "✍️"];

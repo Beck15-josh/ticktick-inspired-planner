@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useMemo, useReducer, type ReactNo
 import type { AppState } from "../types";
 import { repository } from "../data/repository";
 import { appReducer, loadInitialState, type AppAction } from "./reducer";
+import { applyAccent } from "../lib/accent";
 
 interface AppContextValue {
   state: AppState;
@@ -30,27 +31,24 @@ export function AppProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const root = document.documentElement;
     const apply = () => {
-      root.dataset.theme = resolveTheme(state.settings.theme);
+      const resolved = resolveTheme(state.settings.theme);
+      root.dataset.theme = resolved;
+      applyAccent(root, state.settings.accent, resolved);
+
+      // Keep Safari's toolbar and standalone status bar in sync, including system changes.
+      document.querySelectorAll('meta[name="theme-color"]').forEach((meta) => {
+        meta.setAttribute("content", resolved === "dark" ? "#0c0d0f" : "#f4f5f7");
+      });
+      document
+        .querySelector('meta[name="apple-mobile-web-app-status-bar-style"]')
+        ?.setAttribute("content", resolved === "dark" ? "black-translucent" : "default");
     };
     apply();
-    root.dataset.accent = state.settings.accent;
 
     const media = window.matchMedia("(prefers-color-scheme: dark)");
     media.addEventListener("change", apply);
     return () => media.removeEventListener("change", apply);
   }, [state.settings.theme, state.settings.accent]);
-
-  // Keep Safari's toolbar and standalone status bar in sync with the theme.
-  useEffect(() => {
-    const dark = resolveTheme(state.settings.theme) === "dark";
-    const metas = document.querySelectorAll('meta[name="theme-color"]');
-    metas.forEach((meta) => {
-      meta.setAttribute("content", dark ? "#0f1311" : "#f4f2ec");
-    });
-    document
-      .querySelector('meta[name="apple-mobile-web-app-status-bar-style"]')
-      ?.setAttribute("content", dark ? "black-translucent" : "default");
-  }, [state.settings.theme]);
 
   // Drop deleted lists' selections and keep the Inbox in place.
   const value = useMemo(() => ({ state, dispatch }), [state]);

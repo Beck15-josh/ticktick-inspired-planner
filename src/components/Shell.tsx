@@ -29,10 +29,12 @@ const PRIMARY_NAV = [
 
 const BOTTOM_NAV = [
   { to: "/today", label: "Today", icon: "sun" },
-  { to: "/inbox", label: "Inbox", icon: "inbox" },
   { to: "/calendar", label: "Calendar", icon: "calendar" },
-  { to: "/focus", label: "Focus", icon: "timer" },
+  { to: "/lists", label: "Lists", icon: "folder" },
+  { to: "/habits", label: "Habits", icon: "leaf" },
 ];
+
+const MORE_PATHS = ["/inbox", "/upcoming", "/focus", "/settings"];
 
 export function Shell() {
   const { state, dispatch } = useApp();
@@ -79,8 +81,14 @@ export function Shell() {
     ? activeList.name
     : location.pathname === "/lists"
       ? "Lists"
-      : PRIMARY_NAV.find((item) => item.to === location.pathname)?.label ??
-        (location.pathname.startsWith("/tag/") ? `#${decodeURIComponent(location.pathname.slice(5))}` : "Tempo");
+      : location.pathname === "/settings"
+        ? "Settings"
+        : PRIMARY_NAV.find((item) => item.to === location.pathname)?.label ??
+          (location.pathname.startsWith("/tag/") ? `#${decodeURIComponent(location.pathname.slice(5))}` : "Tempo");
+  const moreActive =
+    navOpen ||
+    MORE_PATHS.some((path) => location.pathname.startsWith(path)) ||
+    location.pathname.startsWith("/tag/");
 
   const cycleTheme = () => {
     const next = theme === "light" ? "dark" : theme === "dark" ? "system" : "light";
@@ -137,7 +145,7 @@ export function Shell() {
         ))}
         <button
           type="button"
-          className={cx("bottom-nav-item", navOpen && "is-active")}
+          className={cx("bottom-nav-item", moreActive && "is-active")}
           onClick={() => setNavOpen(true)}
           aria-label="More sections"
         >

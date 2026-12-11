@@ -75,7 +75,9 @@ export function SearchPalette({ open, onClose }: { open: boolean; onClose: () =>
             placeholder="Search tasks, tags, or pages…"
             aria-label="Search"
           />
-          <kbd>Esc</kbd>
+          <button type="button" className="search-cancel" onClick={onClose}>
+            Cancel
+          </button>
         </div>
         <div className="search-results">
           {tasks.length > 0 ? (

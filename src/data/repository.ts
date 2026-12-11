@@ -1,5 +1,6 @@
 import type { AppState, FocusSession, Habit, Task, TaskList } from "../types";
 import { DEFAULT_SETTINGS } from "./seed";
+import { normalizeAccent } from "../lib/accent";
 
 const STORAGE_KEY = "tempo.state.v1";
 
@@ -65,7 +66,7 @@ function pickHabits(value: unknown): Habit[] {
   ).map((item) => ({
     ...item,
     emoji: item.emoji || "🌱",
-    color: item.color || "#1f6f4f",
+    color: item.color || "#1f7a55",
     log: Array.isArray(item.log) ? item.log.filter((d): d is string => typeof d === "string") : [],
     createdAt: item.createdAt || new Date().toISOString(),
   }));
@@ -101,10 +102,7 @@ function normalize(raw: unknown): AppState | null {
       ...DEFAULT_SETTINGS,
       ...settings,
       theme: settings.theme === "dark" || settings.theme === "system" ? settings.theme : "light",
-      accent:
-        settings.accent === "indigo" || settings.accent === "clay" || settings.accent === "plum"
-          ? settings.accent
-          : "forest",
+      accent: normalizeAccent(settings.accent),
     },
   } as AppState;
 }

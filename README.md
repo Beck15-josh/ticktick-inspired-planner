@@ -2,8 +2,8 @@
 
 Tempo is a polished, offline-first personal productivity PWA: tasks, custom lists,
 tags, a three-scale calendar, habit tracking, and a Pomodoro focus timer in one
-quiet interface. It is built as a complete v1 foundation — every control works,
-and the data model is ready for a Cloudflare backend later.
+clean iPhone-first interface. It is built as a complete v1 foundation — every
+control works, and the data model is ready for a Cloudflare backend later.
 
 ## Highlights
 
@@ -20,13 +20,16 @@ and the data model is ready for a Cloudflare backend later.
 - **Habits** with per-day check-ins, streaks, weekly progress, and a daily summary.
 - **Focus timer** with focus/short break/long break modes, configurable lengths,
   a linked task, session history, and a running countdown in the tab title.
-- **Light, dark, and system themes**, four accents, comfortable/compact grid
-  density, Monday/Sunday week start, and a completed-task visibility toggle.
+- **Light, dark, and system themes**, ten accent presets plus a custom color
+  picker, comfortable/compact grid density, Monday/Sunday week start, and a
+  completed-task visibility toggle.
 - **PWA**: manifest, maskable icons, install prompt, and an offline app shell.
 - **Portable data**: export the whole planner as JSON, import it back, restore the
   sample planner, or clear everything.
-- Responsive from iPhone Safari to a wide desktop, with a sidebar on desktop and
-  a sticky top bar plus bottom navigation (and a full drawer) on mobile.
+- **iPhone-first navigation** with Today, Calendar, Lists, Habits, and More in a
+  compact bottom tab bar; a sidebar replaces it on wide screens.
+- Clipboard-clean typography uses the device sans-serif, with neutral surfaces,
+  hairline separators, compact task rows, and small consistent corner radii.
 
 ## Run it
 
@@ -72,7 +75,7 @@ src/
     Icon.tsx              inline SVG icon set
   hooks/                  Pomodoro, reminders, install prompt, media query
   lib/                    date helpers, recurrence, utilities
-  styles/                 tokens + shell + components + views + pages
+  styles/                 tokens + base styles + iOS layer + screen styles
 public/
   manifest.webmanifest    PWA manifest
   sw.js                   offline app-shell service worker

@@ -127,7 +127,6 @@ export function HabitsPage() {
                         type="button"
                         key={day}
                         className={cx("habit-day", checked && "is-checked", day === today && "is-today", future && "is-future")}
-                        style={checked ? { background: habit.color, borderColor: habit.color } : undefined}
                         disabled={future}
                         aria-pressed={checked}
                         aria-label={`${formatWeekday(day)} ${formatDate(day)}${checked ? ", done" : ", not done"}`}
@@ -144,7 +143,6 @@ export function HabitsPage() {
                   <button
                     type="button"
                     className={cx("btn habit-check-btn", checkedToday && "is-checked")}
-                    style={checkedToday ? { background: habit.color, borderColor: habit.color } : undefined}
                     onClick={() => {
                       dispatch({ type: "habit/toggle", id: habit.id, date: today });
                       if (!checkedToday) notify(`${habit.name} checked in`, { tone: "success" });
@@ -205,6 +203,11 @@ function HabitDialog({ habit, onClose }: { habit?: Habit; onClose: () => void })
       title={habit ? "Edit habit" : "New habit"}
       eyebrow="A daily promise"
       size="sm"
+      headerAside={
+        <button type="submit" form="habit-form" className="text-btn modal-save">
+          {habit ? "Save" : "Create"}
+        </button>
+      }
       footer={
         <>
           <span />

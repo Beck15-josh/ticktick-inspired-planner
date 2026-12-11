@@ -8,8 +8,8 @@
   "scope": "./",
   "display": "standalone",
   "display_override": ["standalone", "minimal-ui"],
-  "background_color": "#f4f2ec",
-  "theme_color": "#f4f2ec",
+  "background_color": "#f4f5f7",
+  "theme_color": "#f4f5f7",
   "categories": ["productivity", "lifestyle"],
   "icons": [
     {

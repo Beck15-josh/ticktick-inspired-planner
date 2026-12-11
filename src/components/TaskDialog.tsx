@@ -216,6 +216,11 @@ function TaskEditor({ task, defaults, onClose }: TaskEditorProps) {
       title={isNew ? "New task" : "Edit task"}
       eyebrow={isNew ? "Capture it" : "Details"}
       size="lg"
+      headerAside={
+        <button type="submit" form="task-form" className="text-btn modal-save">
+          {isNew ? "Add" : "Save"}
+        </button>
+      }
       footer={
         <>
           {!isNew ? (
@@ -247,7 +252,7 @@ function TaskEditor({ task, defaults, onClose }: TaskEditorProps) {
           placeholder="What needs doing?"
           aria-label="Task title"
           maxLength={180}
-          data-autofocus
+          {...(isNew ? { "data-autofocus": true } : {})}
         />
         {error ? (
           <p className="form-error" role="alert">
@@ -331,7 +336,7 @@ function TaskEditor({ task, defaults, onClose }: TaskEditorProps) {
               ))}
             </select>
           </label>
-          <label className="field">
+          <label className="field field-wide">
             <span className="field-label">
               <Icon name="repeat" size={14} /> Repeat
             </span>

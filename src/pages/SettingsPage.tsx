@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
-import type { Accent, Theme, ViewMode } from "../types";
-import { VIEW_META } from "../types";
+import type { Theme, ViewMode } from "../types";
+import { ACCENT_PRESETS, VIEW_META } from "../types";
+import { isHexColor } from "../lib/accent";
 import { PageHeader } from "../components/PageHeader";
 import { Icon } from "../components/Icon";
 import { useApp } from "../state/AppContext";
@@ -13,24 +14,10 @@ import { cx } from "../lib/utils";
 import { Link } from "react-router-dom";
 
 const THEMES: { value: Theme; label: string; hint: string }[] = [
-  { value: "light", label: "Light", hint: "Paper and ink" },
+  { value: "light", label: "Light", hint: "Daylight" },
   { value: "dark", label: "Dark", hint: "Low light" },
   { value: "system", label: "System", hint: "Follow device" },
 ];
-
-const ACCENTS: { value: Accent; label: string }[] = [
-  { value: "forest", label: "Forest" },
-  { value: "indigo", label: "Indigo" },
-  { value: "clay", label: "Clay" },
-  { value: "plum", label: "Plum" },
-];
-
-const ACCENT_COLORS: Record<Accent, string> = {
-  forest: "#1f6f4f",
-  indigo: "#3d5a9e",
-  clay: "#a3552f",
-  plum: "#6f4b8f",
-};
 
 export function SettingsPage() {
   const { state, dispatch } = useApp();
@@ -43,6 +30,8 @@ export function SettingsPage() {
   );
   const settings = state.settings;
   const isAppleMobile = /iPad|iPhone|iPod/.test(navigator.userAgent);
+  const customAccent = isHexColor(settings.accent) ? settings.accent : "#3b66e8";
+  const accentName = ACCENT_PRESETS.find((preset) => preset.id === settings.accent)?.label;
 
   const update = (patch: Partial<typeof settings>) => dispatch({ type: "settings/update", patch });
 
@@ -145,7 +134,7 @@ export function SettingsPage() {
             </span>
             <div>
               <h2>Appearance</h2>
-              <p>Theme and accent colour.</p>
+              <p>Theme and accent color.</p>
             </div>
           </header>
 
@@ -175,27 +164,51 @@ export function SettingsPage() {
             ))}
           </div>
 
-          <div className="settings-row">
+          <div className="settings-row accent-heading">
             <div>
-              <p className="settings-label">Accent</p>
-              <p className="settings-hint">Used for buttons, links and completion.</p>
+              <p className="settings-label">Accent color</p>
+              <p className="settings-hint">Buttons, checks, links and active tabs.</p>
             </div>
-            <div className="color-row">
-              {ACCENTS.map((accent) => (
-                <button
-                  key={accent.value}
-                  type="button"
-                  className={cx("color-swatch", settings.accent === accent.value && "is-active")}
-                  style={{ background: ACCENT_COLORS[accent.value] }}
-                  onClick={() => update({ accent: accent.value })}
-                  aria-label={`${accent.label} accent`}
-                  aria-pressed={settings.accent === accent.value}
-                >
-                  <Icon name="check" size={14} />
-                </button>
-              ))}
-            </div>
+            <span
+              className="accent-current"
+              style={{ background: isHexColor(settings.accent) ? settings.accent : "var(--accent)" }}
+              aria-hidden="true"
+            />
           </div>
+
+          <div className="accent-picker" role="group" aria-label="Accent color">
+            {ACCENT_PRESETS.map((preset) => (
+              <button
+                key={preset.id}
+                type="button"
+                className={cx("accent-swatch", settings.accent === preset.id && "is-active")}
+                style={{ background: preset.color }}
+                onClick={() => update({ accent: preset.id })}
+                aria-label={`${preset.label} accent`}
+                aria-pressed={settings.accent === preset.id}
+              >
+                <Icon name="check" size={15} />
+              </button>
+            ))}
+            <label
+              className={cx("accent-swatch", "accent-custom", isHexColor(settings.accent) && "is-active")}
+              style={isHexColor(settings.accent) ? { background: settings.accent } : undefined}
+              title="Custom color"
+            >
+              <input
+                type="color"
+                value={customAccent}
+                onChange={(event) => update({ accent: event.target.value })}
+                aria-label="Choose a custom accent color"
+              />
+              <Icon name="plus" size={15} />
+            </label>
+          </div>
+          <p className="accent-note">
+            {isHexColor(settings.accent)
+              ? `Custom color ${settings.accent.toUpperCase()}`
+              : `${accentName ?? "Forest"} accent`}
+          </p>
         </section>
 
         <section className="settings-card">

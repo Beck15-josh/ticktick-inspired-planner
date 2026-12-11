@@ -1,3 +1,4 @@
+import { useState } from "react";
 import type { Task, TaskList } from "../../types";
 import { completedTasks, openTaskGroups } from "./listGroups";
 import { TaskRow } from "./TaskRow";
@@ -20,6 +21,7 @@ export function ListView({ tasks, lists, showList, showCompleted, group = true }
   const listMap = new Map(lists.map((list) => [list.id, list]));
   const open = tasks.filter((task) => task.status !== "done");
   const done = showCompleted ? completedTasks(tasks) : [];
+  const [showDone, setShowDone] = useState(false);
 
   if (!group) {
     return (
@@ -33,16 +35,26 @@ export function ListView({ tasks, lists, showList, showCompleted, group = true }
           })}
         </ul>
         {done.length > 0 ? (
-          <section className="task-group completed-group">
+          <section className={cx("task-group completed-group", showDone && "is-open")}>
             <header className="group-head">
-              <h3>Completed</h3>
-              <span className="group-count">{done.length}</span>
+              <button
+                type="button"
+                className="completed-toggle"
+                aria-expanded={showDone}
+                onClick={() => setShowDone((value) => !value)}
+              >
+                <Icon name="chevronRight" size={14} />
+                <h3>Completed</h3>
+                <span className="group-count">{done.length}</span>
+              </button>
             </header>
-            <ul className="task-list">
-              {done.map((task) => (
-                <TaskRow key={task.id} task={task} showList={showList} listName={listMap.get(task.listId)?.name} listColor={listMap.get(task.listId)?.color} />
-              ))}
-            </ul>
+            {showDone ? (
+              <ul className="task-list">
+                {done.map((task) => (
+                  <TaskRow key={task.id} task={task} showList={showList} listName={listMap.get(task.listId)?.name} listColor={listMap.get(task.listId)?.color} />
+                ))}
+              </ul>
+            ) : null}
           </section>
         ) : null}
       </div>
@@ -89,28 +101,38 @@ export function ListView({ tasks, lists, showList, showCompleted, group = true }
       ))}
 
       {done.length > 0 ? (
-        <section className="task-group completed-group">
+        <section className={cx("task-group completed-group", showDone && "is-open")}>
           <header className="group-head">
-            <div className="group-title">
-              <h3>Completed</h3>
-              <span className="group-count">{done.length}</span>
-            </div>
             <button
               type="button"
-              className="text-btn muted"
-              onClick={() => dispatch({ type: "task/clearCompleted" })}
+              className="completed-toggle"
+              aria-expanded={showDone}
+              onClick={() => setShowDone((value) => !value)}
             >
-              Clear
+              <Icon name="chevronRight" size={14} />
+              <h3>Completed</h3>
+              <span className="group-count">{done.length}</span>
             </button>
+            {showDone ? (
+              <button
+                type="button"
+                className="text-btn muted"
+                onClick={() => dispatch({ type: "task/clearCompleted" })}
+              >
+                Clear
+              </button>
+            ) : null}
           </header>
-          <ul className="task-list">
-            {done.map((task) => {
-              const list = listMap.get(task.listId);
-              return (
-                <TaskRow key={task.id} task={task} showList={showList} listName={list?.name} listColor={list?.color} />
-              );
-            })}
-          </ul>
+          {showDone ? (
+            <ul className="task-list">
+              {done.map((task) => {
+                const list = listMap.get(task.listId);
+                return (
+                  <TaskRow key={task.id} task={task} showList={showList} listName={list?.name} listColor={list?.color} />
+                );
+              })}
+            </ul>
+          ) : null}
         </section>
       ) : null}
     </div>

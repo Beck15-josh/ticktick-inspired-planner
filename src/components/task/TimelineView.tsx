@@ -49,7 +49,9 @@ export function TimelineView({ tasks, lists, showList, listId }: TimelineViewPro
           <div className="timeline-body">
             <header className="timeline-head">
               <h3>{relativeDay(group.date)}</h3>
-              <span className="timeline-sub">{formatDate(group.date)}</span>
+              {relativeDay(group.date) !== formatDate(group.date) ? (
+                <span className="timeline-sub">{formatDate(group.date)}</span>
+              ) : null}
               <button
                 type="button"
                 className="icon-btn tiny"

@@ -1,7 +1,6 @@
 import { Link } from "react-router-dom";
 import { PageHeader } from "../components/PageHeader";
 import { QuickAdd } from "../components/QuickAdd";
-import { StatCard } from "../components/StatCard";
 import { TaskViews } from "../components/task/TaskViews";
 import { Ring } from "../components/Ring";
 import { Icon } from "../components/Icon";
@@ -22,7 +21,7 @@ import { cx } from "../lib/utils";
 export function TodayPage() {
   const today = todayKey();
   const { state, dispatch } = useApp();
-  const { openNew, openTask } = useTaskDialog();
+  const { openTask } = useTaskDialog();
   const { notify } = useToast();
 
   const dueToday = state.tasks.filter((task) => task.dueDate === today);
@@ -37,45 +36,40 @@ export function TodayPage() {
   const keptStreak = state.habits.length
     ? Math.max(...state.habits.map((habit) => (habit.log.includes(today) ? 1 : 0)))
     : 0;
+  const doneDueToday = dueToday.length - openDueToday.length;
+  const progress = dueToday.length ? Math.round((doneDueToday / dueToday.length) * 100) : 0;
 
   return (
     <>
       <PageHeader
         eyebrow={formatLongDate(today)}
         title={`${greeting()}.`}
-        subtitle="A steady plan beats a busy day. Start with what matters."
-        actions={
-          <>
-            <Link to="/focus" className="btn btn-ghost hide-mobile">
-              <Icon name="timer" size={16} /> Start focus
-            </Link>
-            <button type="button" className="btn btn-primary" onClick={() => openNew({ dueDate: today })}>
-              <Icon name="plus" size={16} /> Add task
-            </button>
-          </>
+        subtitle={
+          overdue.length
+            ? `${overdue.length} overdue · ${openDueToday.length} due today`
+            : `${openDueToday.length} due today · ${doneToday} completed`
         }
       />
 
-      <div className="stat-grid">
-        <StatCard
-          label="Due today"
-          value={openDueToday.length}
-          hint={`${dueToday.length - openDueToday.length} done`}
-          icon="sun"
-          tone="accent"
-        />
-        <StatCard label="Completed" value={doneToday} hint="today" icon="check" />
-        <StatCard
-          label="Overdue"
-          value={overdue.length}
-          hint={overdue.length ? "needs a look" : "all clear"}
-          icon="clock"
-          tone={overdue.length ? "danger" : "muted"}
-        />
-        <StatCard label="Focus" value={`${focus}m`} hint="logged today" icon="timer" />
-      </div>
-
       <QuickAdd dueDate={today} placeholder="Add something for today…" />
+
+      <div className="today-meter" aria-label={`${doneDueToday} of ${dueToday.length} due today completed`}>
+        <div className="today-meter-copy">
+          <span>
+            <strong>{openDueToday.length}</strong> left
+          </span>
+          {overdue.length ? <span className="is-overdue">{overdue.length} overdue</span> : <span>On track</span>}
+          <span>{doneToday} done</span>
+          {focus > 0 ? (
+            <span className="today-meter-focus">
+              <Icon name="timer" size={12} /> {focus}m
+            </span>
+          ) : null}
+        </div>
+        <div className="today-meter-track" aria-hidden="true">
+          <span style={{ width: `${progress}%` }} />
+        </div>
+      </div>
 
       <div
         className={cx(
@@ -118,7 +112,6 @@ export function TodayPage() {
                       <button
                         type="button"
                         className="habit-mini-check"
-                        style={done ? { background: habit.color, borderColor: habit.color } : undefined}
                         onClick={() => {
                           dispatch({ type: "habit/toggle", id: habit.id, date: today });
                           if (!done) notify(`${habit.name} done today`, { tone: "success" });
@@ -179,16 +172,16 @@ export function TodayPage() {
             </Link>
           </section>
 
-          <section className="aside-card focus-cta">
+          <Link to="/focus" className="aside-card focus-cta">
             <span className="focus-cta-mark">
-              <Icon name="timer" size={20} />
+              <Icon name="timer" size={18} />
             </span>
-            <h2>One thing at a time</h2>
-            <p>Start a calm {state.settings.focusMinutes}-minute session and let the rest wait.</p>
-            <Link to="/focus" className="btn btn-soft">
-              Open focus timer <Icon name="arrowRight" size={15} />
-            </Link>
-          </section>
+            <span className="focus-cta-copy">
+              <strong>Focus for {state.settings.focusMinutes} minutes</strong>
+              <span>One task. No tabs.</span>
+            </span>
+            <Icon name="chevronRight" size={15} />
+          </Link>
         </aside>
       </div>
     </>

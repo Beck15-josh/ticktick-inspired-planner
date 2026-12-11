@@ -1,11 +1,11 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import type { TaskList } from "../types";
 import { PageHeader } from "../components/PageHeader";
 import { ListDialog } from "../components/ListDialog";
 import { Icon } from "../components/Icon";
+import { ListIcon } from "../components/EntityIcon";
 import { useApp } from "../state/AppContext";
-import { tagCounts } from "../state/selectors";
 import { INBOX_ID } from "../data/seed";
 import { plural } from "../lib/utils";
 
@@ -13,7 +13,6 @@ export function ListsPage() {
   const { state } = useApp();
   const navigate = useNavigate();
   const [dialog, setDialog] = useState<TaskList | "new" | null>(null);
-  const tags = tagCounts(state);
 
   return (
     <>
@@ -50,7 +49,7 @@ export function ListsPage() {
             >
               <header className="list-card-head">
                 <span className="list-card-emoji" style={{ background: `${list.color}1a`, color: list.color }}>
-                  {list.emoji}
+                  <ListIcon list={list} size={18} />
                 </span>
                 <div className="list-card-title">
                   <h2>{list.name}</h2>
@@ -94,26 +93,6 @@ export function ListsPage() {
           <span>Group a project, a place, or a part of life.</span>
         </button>
       </div>
-
-      {tags.length > 0 ? (
-        <section className="tag-overview">
-          <header className="tag-overview-head">
-            <div>
-              <p className="aside-eyebrow">Across lists</p>
-              <h2>Tags</h2>
-            </div>
-            <p>Tags connect tasks in different lists.</p>
-          </header>
-          <div className="tag-cloud">
-            {tags.map((tag) => (
-              <Link to={`/tag/${encodeURIComponent(tag.tag)}`} key={tag.tag} className="tag-cloud-item">
-                <span>#{tag.tag}</span>
-                <span className="tag-cloud-count">{tag.count}</span>
-              </Link>
-            ))}
-          </div>
-        </section>
-      ) : null}
 
       {dialog ? (
         <ListDialog list={dialog === "new" ? undefined : dialog} onClose={() => setDialog(null)} />

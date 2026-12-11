@@ -83,21 +83,6 @@ export function listTasks(tasks: Task[], listId: string): Task[] {
   return sortTasks(tasks.filter((task) => task.listId === listId));
 }
 
-export function tagTasks(tasks: Task[], tag: string): Task[] {
-  return sortTasks(tasks.filter((task) => task.tags.includes(tag)));
-}
-
-export function tagCounts(state: AppState): { tag: string; count: number }[] {
-  const counts = new Map<string, number>();
-  state.tasks.forEach((task) => {
-    if (task.status === "done") return;
-    task.tags.forEach((tag) => counts.set(tag, (counts.get(tag) ?? 0) + 1));
-  });
-  return [...counts.entries()]
-    .map(([tag, count]) => ({ tag, count }))
-    .sort((a, b) => b.count - a.count || a.tag.localeCompare(b.tag));
-}
-
 export function listProgress(tasks: Task[], listId: string): { done: number; total: number } {
   const scoped = tasks.filter((task) => task.listId === listId);
   const done = scoped.filter((task) => task.status === "done").length;

@@ -1,10 +1,12 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { Habit } from "../types";
-import { HABIT_EMOJI, LIST_COLORS } from "../types";
+import { HABIT_ICONS, LIST_COLORS } from "../types";
+import { habitIconName } from "../lib/entityIcons";
 import { PageHeader } from "../components/PageHeader";
 import { Ring } from "../components/Ring";
 import { Modal } from "../components/Modal";
 import { Icon } from "../components/Icon";
+import { SwipeRow } from "../components/task/SwipeRow";
 import { useConfirm } from "../components/Confirm";
 import { useToast } from "../components/Toast";
 import { useApp } from "../state/AppContext";
@@ -90,7 +92,9 @@ export function HabitsPage() {
           <div className="empty-mark" aria-hidden="true">
             <span className="empty-ring" />
             <span className="empty-ring inner" />
-            <span className="empty-glyph">🌱</span>
+            <span className="empty-glyph is-icon">
+              <Icon name="sprout" size={30} />
+            </span>
           </div>
           <h3>Plant a small habit</h3>
           <p>Ten pages, a walk, a glass of water. Choose one and show up tomorrow.</p>
@@ -104,11 +108,25 @@ export function HabitsPage() {
             const streak = habitStreak(habit.log);
             const weekDone = week.filter((day) => habit.log.includes(day));
             const checkedToday = habit.log.includes(today);
+            const toggleToday = () => {
+              dispatch({ type: "habit/toggle", id: habit.id, date: today });
+              if (!checkedToday) notify(`${habit.name} checked in`, { tone: "success" });
+            };
             return (
               <article className="habit-card" key={habit.id}>
+                <SwipeRow
+                  onComplete={toggleToday}
+                  completed={checkedToday}
+                  label="Check in"
+                  className="habit-card-swipe"
+                >
+                <div className="habit-card-grid">
                 <div className="habit-identity">
-                  <span className="habit-emoji" style={{ background: `${habit.color}1c`, borderColor: `${habit.color}33` }}>
-                    {habit.emoji}
+                  <span
+                    className="habit-emoji"
+                    style={{ background: `${habit.color}1c`, borderColor: `${habit.color}33`, color: habit.color }}
+                  >
+                    <Icon name={habitIconName(habit)} size={19} />
                   </span>
                   <div>
                     <h3>{habit.name}</h3>
@@ -143,10 +161,7 @@ export function HabitsPage() {
                   <button
                     type="button"
                     className={cx("btn habit-check-btn", checkedToday && "is-checked")}
-                    onClick={() => {
-                      dispatch({ type: "habit/toggle", id: habit.id, date: today });
-                      if (!checkedToday) notify(`${habit.name} checked in`, { tone: "success" });
-                    }}
+                    onClick={toggleToday}
                   >
                     <Icon name="check" size={15} />
                     {checkedToday ? "Done today" : "Check in"}
@@ -158,6 +173,8 @@ export function HabitsPage() {
                     <Icon name="trash" size={16} />
                   </button>
                 </div>
+                </div>
+                </SwipeRow>
               </article>
             );
           })}
@@ -175,9 +192,27 @@ function HabitDialog({ habit, onClose }: { habit?: Habit; onClose: () => void })
   const { state, dispatch } = useApp();
   const { notify } = useToast();
   const [name, setName] = useState(habit?.name ?? "");
-  const [emoji, setEmoji] = useState(habit?.emoji ?? HABIT_EMOJI[0]);
+  const [icon, setIcon] = useState(habit ? habitIconName(habit) : HABIT_ICONS[0]);
   const [color, setColor] = useState(habit?.color ?? LIST_COLORS[0]);
   const [error, setError] = useState("");
+  const [closing, setClosing] = useState(false);
+  const closeTimer = useRef<number | null>(null);
+
+  useEffect(
+    () => () => {
+      if (closeTimer.current !== null) window.clearTimeout(closeTimer.current);
+    },
+    [],
+  );
+
+  const close = () => {
+    if (closeTimer.current !== null) return;
+    setClosing(true);
+    closeTimer.current = window.setTimeout(() => {
+      closeTimer.current = null;
+      onClose();
+    }, 170);
+  };
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -187,19 +222,20 @@ function HabitDialog({ habit, onClose }: { habit?: Habit; onClose: () => void })
       return;
     }
     if (habit) {
-      dispatch({ type: "habit/update", id: habit.id, patch: { name: clean, emoji, color } });
+      dispatch({ type: "habit/update", id: habit.id, patch: { name: clean, icon, color } });
       notify("Habit updated", { tone: "success" });
     } else {
-      dispatch({ type: "habit/add", name: clean, emoji, color });
+      dispatch({ type: "habit/add", name: clean, emoji: "🌱", icon, color });
       notify("Habit created", { tone: "success" });
     }
-    onClose();
+    close();
   };
 
   return (
     <Modal
       open
-      onClose={onClose}
+      onClose={close}
+      closing={closing}
       title={habit ? "Edit habit" : "New habit"}
       eyebrow="A daily promise"
       size="sm"
@@ -212,7 +248,7 @@ function HabitDialog({ habit, onClose }: { habit?: Habit; onClose: () => void })
         <>
           <span />
           <div className="foot-actions">
-            <button type="button" className="btn btn-ghost" onClick={onClose}>
+            <button type="button" className="btn btn-ghost" onClick={close}>
               Cancel
             </button>
             <button type="submit" form="habit-form" className="btn btn-primary">
@@ -243,17 +279,17 @@ function HabitDialog({ habit, onClose }: { habit?: Habit; onClose: () => void })
         ) : null}
         <div className="form-section">
           <p className="field-label">Icon</p>
-          <div className="emoji-grid">
-            {HABIT_EMOJI.map((item) => (
+          <div className="icon-grid">
+            {HABIT_ICONS.map((item) => (
               <button
                 type="button"
                 key={item}
-                className={cx("emoji-option", emoji === item && "is-active")}
-                onClick={() => setEmoji(item)}
-                aria-pressed={emoji === item}
-                aria-label={`Use ${item}`}
+                className={cx("icon-option", icon === item && "is-active")}
+                onClick={() => setIcon(item)}
+                aria-pressed={icon === item}
+                aria-label={`Use ${item} icon`}
               >
-                {item}
+                <Icon name={item} size={19} />
               </button>
             ))}
           </div>
@@ -277,8 +313,8 @@ function HabitDialog({ habit, onClose }: { habit?: Habit; onClose: () => void })
           </div>
         </div>
         <div className="habit-preview">
-          <span className="habit-emoji" style={{ background: `${color}1c` }}>
-            {emoji}
+          <span className="habit-emoji" style={{ background: `${color}1c`, color }}>
+            <Icon name={icon} size={19} />
           </span>
           <div>
             <strong>{name.trim() || "Your new habit"}</strong>

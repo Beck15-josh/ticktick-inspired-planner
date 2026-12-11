@@ -1,10 +1,14 @@
-import { useMemo, useState } from "react";
-import type { CalendarMode, Task } from "../types";
+import { useEffect, useMemo, useState, type MouseEvent as ReactMouseEvent } from "react";
+import { Link } from "react-router-dom";
+import type { CalendarMode, ImportantEvent, Task } from "../types";
+import type { ExternalEvent } from "../calendar/types";
+import { useCalendar } from "../calendar/CalendarContext";
+import { EventItem, eventTimeLabel } from "../components/calendar/EventItem";
+import { EventDialog } from "../components/calendar/EventDialog";
+import { ImportantEventDialog } from "../components/calendar/ImportantEventDialog";
 import { PageHeader } from "../components/PageHeader";
 import { Icon } from "../components/Icon";
-import { TaskCheck } from "../components/TaskCheck";
-import { TaskMenu } from "../components/task/TaskMenu";
-import { TaskMeta } from "../components/task/TaskMeta";
+import { TaskRow } from "../components/task/TaskRow";
 import { useTaskDialog } from "../components/TaskDialog";
 import { useApp } from "../state/AppContext";
 import {
@@ -29,13 +33,33 @@ import { sortByTime } from "../lib/recurrence";
 import { cx } from "../lib/utils";
 
 const HOURS = Array.from({ length: 17 }, (_, index) => index + 6);
+const NO_EVENTS: ExternalEvent[] = [];
+const NO_IMPORTANT: ImportantEvent[] = [];
+
+function sortExternalEvents(a: ExternalEvent, b: ExternalEvent): number {
+  if (a.allDay !== b.allDay) return a.allDay ? -1 : 1;
+  return `${a.startTime ?? ""}${a.title}`.localeCompare(`${b.startTime ?? ""}${b.title}`);
+}
+
+function sortImportant(a: ImportantEvent, b: ImportantEvent): number {
+  return `${a.date}${a.time ?? ""}${a.title}`.localeCompare(`${b.date}${b.time ?? ""}${b.title}`);
+}
+
+function monthAbbrev(key: string): string {
+  return new Intl.DateTimeFormat(undefined, { month: "short" }).format(
+    new Date(Number(key.slice(0, 4)), Number(key.slice(5, 7)) - 1, Number(key.slice(8, 10))),
+  );
+}
 
 export function CalendarPage() {
-  const { state, dispatch } = useApp();
+  const { state } = useApp();
   const { openNew, openTask } = useTaskDialog();
+  const { events, convertEventToTask, isEventConverted } = useCalendar();
   const [mode, setMode] = useState<CalendarMode>("month");
   const [anchor, setAnchor] = useState(todayKey());
   const [selected, setSelected] = useState(todayKey());
+  const [eventDetail, setEventDetail] = useState<ExternalEvent | null>(null);
+  const [importantEditor, setImportantEditor] = useState<{ event?: ImportantEvent; date: string } | null>(null);
   const weekStartsOn = state.settings.weekStartsOn;
 
   const listMap = useMemo(() => new Map(state.lists.map((list) => [list.id, list])), [state.lists]);
@@ -51,11 +75,51 @@ export function CalendarPage() {
     return map;
   }, [state.tasks]);
 
+  // One pass over the calendars builds a day index. The month grid then does
+  // simple lookups instead of filtering every event for each of its 42 cells.
+  const eventsByDate = useMemo(() => {
+    const map = new Map<string, ExternalEvent[]>();
+    events.forEach((event) => {
+      let key = event.startDate;
+      let guard = 0;
+      while (key <= event.endDate && guard < 400) {
+        const bucket = map.get(key);
+        if (bucket) bucket.push(event);
+        else map.set(key, [event]);
+        key = addDays(key, 1);
+        guard += 1;
+      }
+    });
+    map.forEach((list) => list.sort(sortExternalEvents));
+    return map;
+  }, [events]);
+
+  const importantByDate = useMemo(() => {
+    const map = new Map<string, ImportantEvent[]>();
+    state.events.forEach((item) => {
+      const bucket = map.get(item.date);
+      if (bucket) bucket.push(item);
+      else map.set(item.date, [item]);
+    });
+    map.forEach((list) => list.sort(sortImportant));
+    return map;
+  }, [state.events]);
+
+  const upcomingImportant = useMemo(() => {
+    const today = todayKey();
+    return state.events.filter((item) => item.date >= today).sort(sortImportant);
+  }, [state.events]);
+
   const monthCells = monthMatrix(startOfMonth(anchor), weekStartsOn);
   const week = weekDays(anchor, weekStartsOn);
   const headerDays = weekDays(todayKey(), weekStartsOn);
   const selectedTasks = byDate.get(selected) ?? [];
+  const selectedEvents = eventsByDate.get(selected) ?? NO_EVENTS;
+  const selectedImportant = importantByDate.get(selected) ?? NO_IMPORTANT;
   const untimed = (byDate.get(anchor) ?? []).filter((task) => !task.dueTime);
+  const anchorEvents = eventsByDate.get(anchor) ?? NO_EVENTS;
+  const anchorImportant = importantByDate.get(anchor) ?? NO_IMPORTANT;
+  const allDayEvents = anchorEvents.filter((event) => event.allDay);
   const dateForNew = mode === "month" ? selected : anchor;
 
   const shift = (direction: number) => {
@@ -70,6 +134,20 @@ export function CalendarPage() {
     setSelected(today);
   };
 
+  const closeAddMenu = (event: ReactMouseEvent<HTMLButtonElement>) => {
+    event.currentTarget.closest("details")?.removeAttribute("open");
+  };
+
+  useEffect(() => {
+    const onPointerDown = (event: PointerEvent) => {
+      document.querySelectorAll("details.add-menu-wrap[open]").forEach((node) => {
+        if (!node.contains(event.target as Node)) node.removeAttribute("open");
+      });
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    return () => document.removeEventListener("pointerdown", onPointerDown);
+  }, []);
+
   const label =
     mode === "month"
       ? formatMonth(anchor)
@@ -82,11 +160,16 @@ export function CalendarPage() {
       <PageHeader
         eyebrow="Plan your time"
         title="Calendar"
-        subtitle="See the shape of your month, week, and day — all from the same task list."
+        subtitle="Your calendars and tasks, together."
         actions={
-          <button type="button" className="btn btn-primary" onClick={() => openNew({ dueDate: dateForNew })}>
-            <Icon name="plus" size={16} /> Add task
-          </button>
+          <>
+            <Link to="/calendars" className="btn btn-ghost">
+              <Icon name="link" size={15} /> Calendars
+            </Link>
+            <button type="button" className="btn btn-primary" onClick={() => openNew({ dueDate: dateForNew })}>
+              <Icon name="plus" size={16} /> Add task
+            </button>
+          </>
         }
       />
 
@@ -137,11 +220,24 @@ export function CalendarPage() {
             <div className="month-cal-grid">
               {monthCells.map((key) => {
                 const dayTasks = byDate.get(key) ?? [];
+                const dayEvents = eventsByDate.get(key) ?? NO_EVENTS;
+                const dayImportant = importantByDate.get(key) ?? NO_IMPORTANT;
                 const completed = dayTasks.filter((task) => task.status === "done").length;
+                const shownImportant = dayImportant.slice(0, 1);
+                const shownEvents = dayEvents.slice(0, 1);
+                const shownTasks = dayTasks.slice(0, 2);
+                const extra =
+                  dayImportant.length +
+                  dayEvents.length +
+                  dayTasks.length -
+                  shownImportant.length -
+                  shownEvents.length -
+                  shownTasks.length;
                 return (
                   <div
                     key={key}
                     role="gridcell"
+                    aria-selected={key === selected}
                     className={cx(
                       "month-cell",
                       !isSameMonth(key, anchor) && "is-outside",
@@ -158,10 +254,8 @@ export function CalendarPage() {
                         onClick={(event) => {
                           event.stopPropagation();
                           setSelected(key);
-                          setAnchor(key);
-                          setMode("day");
                         }}
-                        aria-label={`Open ${formatDate(key)}`}
+                        aria-label={`Select ${formatDate(key)}`}
                       >
                         {dayNumber(key)}
                       </button>
@@ -172,7 +266,44 @@ export function CalendarPage() {
                       ) : null}
                     </div>
                     <div className="month-cell-tasks">
-                      {dayTasks.slice(0, 3).map((task) => (
+                      {shownImportant.map((item) => (
+                        <button
+                          type="button"
+                          key={item.id}
+                          className="month-important"
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            setImportantEditor({ event: item, date: key });
+                          }}
+                          title={item.title}
+                        >
+                          <span className="month-important-icon" aria-hidden="true">
+                            <Icon name="flag" size={9} />
+                          </span>
+                          <span className="month-chip-title">{item.title}</span>
+                        </button>
+                      ))}
+                      {shownEvents.map((calendarEvent) => (
+                        <button
+                          type="button"
+                          key={calendarEvent.id}
+                          className={cx("month-event", calendarEvent.isCanvas && "is-canvas")}
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            setEventDetail(calendarEvent);
+                          }}
+                          title={`${eventTimeLabel(calendarEvent)} · ${calendarEvent.title}`}
+                        >
+                          <span className="month-event-icon" aria-hidden="true">
+                            <Icon name="calendar" size={9} />
+                          </span>
+                          {calendarEvent.startTime ? (
+                            <span className="month-chip-time">{formatTime(calendarEvent.startTime)}</span>
+                          ) : null}
+                          <span className="month-chip-title">{calendarEvent.title}</span>
+                        </button>
+                      ))}
+                      {shownTasks.map((task) => (
                         <button
                           type="button"
                           key={task.id}
@@ -190,7 +321,7 @@ export function CalendarPage() {
                           <span className="month-chip-title">{task.title}</span>
                         </button>
                       ))}
-                      {dayTasks.length > 3 ? (
+                      {extra > 0 ? (
                         <button
                           type="button"
                           className="month-more"
@@ -199,7 +330,7 @@ export function CalendarPage() {
                             setSelected(key);
                           }}
                         >
-                          +{dayTasks.length - 3} more
+                          +{extra} more
                         </button>
                       ) : null}
                     </div>
@@ -216,45 +347,159 @@ export function CalendarPage() {
                 <h2>{formatLongDate(selected)}</h2>
               </div>
               <div className="agenda-actions">
-                <button
-                  type="button"
-                  className="btn btn-ghost btn-sm"
-                  onClick={() => {
-                    setAnchor(selected);
-                    setMode("day");
-                  }}
-                >
-                  Open day
-                </button>
-                <button type="button" className="btn btn-soft btn-sm" onClick={() => openNew({ dueDate: selected })}>
-                  <Icon name="plus" size={14} /> Add
-                </button>
+                <details className="add-menu-wrap">
+                  <summary className="btn btn-soft btn-sm">
+                    <Icon name="plus" size={14} /> Add
+                  </summary>
+                  <div className="add-menu" role="menu">
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={(event) => {
+                        closeAddMenu(event);
+                        openNew({ dueDate: selected });
+                      }}
+                    >
+                      <Icon name="check" size={15} /> Task
+                    </button>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={(event) => {
+                        closeAddMenu(event);
+                        openNew({ dueDate: selected, kind: "assignment" });
+                      }}
+                    >
+                      <Icon name="book" size={15} /> Assignment
+                    </button>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={(event) => {
+                        closeAddMenu(event);
+                        setImportantEditor({ date: selected });
+                      }}
+                    >
+                      <Icon name="flag" size={15} /> Important date
+                    </button>
+                  </div>
+                </details>
               </div>
             </header>
-            {selectedTasks.length ? (
-              <ul className="task-list">
-                {selectedTasks.map((task) => {
-                  const list = listMap.get(task.listId);
-                  return (
-                    <li key={task.id} className={cx("task-row compact", task.status === "done" && "is-done", `prio-${task.priority}`)}>
-                      <TaskCheck
-                        task={task}
-                        size="sm"
-                        onToggle={() => dispatch({ type: "task/toggle", id: task.id })}
-                      />
-                      <div className="task-body">
-                        <button type="button" className="task-title-btn" onClick={() => openTask(task)}>
-                          <span className="task-title">{task.title}</span>
+            <div className="agenda-body" key={selected}>
+              <div className="agenda-scroll">
+                {selectedImportant.length ? (
+                  <div className="agenda-events">
+                    <p className="agenda-subhead">Important</p>
+                    <div className="event-stack">
+                      {selectedImportant.map((item) => (
+                        <button
+                          type="button"
+                          key={item.id}
+                          className="important-item"
+                          onClick={() => setImportantEditor({ event: item, date: selected })}
+                        >
+                          <span className="important-item-icon" aria-hidden="true">
+                            <Icon name="flag" size={15} />
+                          </span>
+                          <span className="important-item-body">
+                            <span className="important-item-title">{item.title}</span>
+                            <span className="important-item-meta">
+                              {item.time ? formatTime(item.time) : "All day"}
+                              {item.notes ? ` · ${item.notes}` : ""}
+                            </span>
+                          </span>
+                          <Icon name="chevronRight" size={14} />
                         </button>
-                        <TaskMeta task={task} showList hideDate listName={list?.name} listColor={list?.color} />
-                      </div>
-                      <TaskMenu task={task} />
-                    </li>
-                  );
-                })}
+                      ))}
+                    </div>
+                  </div>
+                ) : null}
+                {selectedEvents.length ? (
+                  <div className="agenda-events">
+                    <p className="agenda-subhead">Calendar</p>
+                    <div className="event-stack">
+                      {selectedEvents.map((calendarEvent) => (
+                        <EventItem
+                          key={calendarEvent.id}
+                          event={calendarEvent}
+                          compact
+                          onOpen={setEventDetail}
+                          onConvert={convertEventToTask}
+                          converted={isEventConverted(calendarEvent.id)}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                ) : null}
+                {selectedTasks.length ? (
+                  <>
+                    <p className="agenda-subhead">Tasks</p>
+                    <ul className="task-list agenda-task-list">
+                      {selectedTasks.map((task) => (
+                        <TaskRow
+                          key={task.id}
+                          task={task}
+                          showList
+                          compactMeta
+                          listName={listMap.get(task.listId)?.name}
+                          listColor={listMap.get(task.listId)?.color}
+                        />
+                      ))}
+                    </ul>
+                  </>
+                ) : null}
+                {!selectedEvents.length && !selectedTasks.length && !selectedImportant.length ? (
+                  <p className="agenda-empty">A free day. Add a task, assignment, or important date.</p>
+                ) : (selectedEvents.length || selectedImportant.length) && !selectedTasks.length ? (
+                  <p className="agenda-empty small">No tasks on this day.</p>
+                ) : null}
+              </div>
+            </div>
+          </section>
+
+          <section className="important-panel" aria-label="Important dates">
+            <header className="important-head">
+              <div>
+                <p className="page-eyebrow">Tests, exams, appointments</p>
+                <h2>Important dates</h2>
+              </div>
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm"
+                onClick={() => setImportantEditor({ date: selected })}
+              >
+                <Icon name="plus" size={14} /> New
+              </button>
+            </header>
+            {upcomingImportant.length ? (
+              <ul className="important-list">
+                {upcomingImportant.map((item) => (
+                  <li key={item.id}>
+                    <button
+                      type="button"
+                      className="important-row"
+                      onClick={() => setImportantEditor({ event: item, date: item.date })}
+                    >
+                      <span className="important-date">
+                        <strong>{dayNumber(item.date)}</strong>
+                        <span>{monthAbbrev(item.date)}</span>
+                      </span>
+                      <span className="important-copy">
+                        <strong>{item.title}</strong>
+                        <span>
+                          {formatDate(item.date)}
+                          {item.time ? ` · ${formatTime(item.time)}` : ""}
+                          {item.notes ? ` · ${item.notes}` : ""}
+                        </span>
+                      </span>
+                      <Icon name="chevronRight" size={14} />
+                    </button>
+                  </li>
+                ))}
               </ul>
             ) : (
-              <p className="agenda-empty">A free day. Add a task if something belongs here.</p>
+              <p className="agenda-empty">No important dates yet. Add a test, exam, or appointment.</p>
             )}
           </section>
         </>
@@ -264,6 +509,8 @@ export function CalendarPage() {
         <div className="week-cal">
           {week.map((key) => {
             const dayTasks = byDate.get(key) ?? [];
+            const dayEvents = eventsByDate.get(key) ?? NO_EVENTS;
+            const dayImportant = importantByDate.get(key) ?? NO_IMPORTANT;
             return (
               <section
                 key={key}
@@ -282,6 +529,31 @@ export function CalendarPage() {
                   <strong>{dayNumber(key)}</strong>
                 </button>
                 <div className="week-col-tasks">
+                  {dayImportant.map((item) => (
+                    <button
+                      type="button"
+                      key={item.id}
+                      className="week-event is-important"
+                      onClick={() => setImportantEditor({ event: item, date: key })}
+                      title={item.title}
+                    >
+                      <span className="week-event-time">{item.time ? formatTime(item.time) : "All day"}</span>
+                      <span className="week-event-title">{item.title}</span>
+                    </button>
+                  ))}
+                  {dayEvents.map((calendarEvent) => (
+                    <button
+                      type="button"
+                      key={calendarEvent.id}
+                      className={cx("week-event", calendarEvent.isCanvas && "is-canvas")}
+                      onClick={() => setEventDetail(calendarEvent)}
+                      title={`${calendarEvent.title} · ${calendarEvent.calendarName}`}
+                    >
+                      <span className="week-event-time">{eventTimeLabel(calendarEvent)}</span>
+                      <span className="week-event-title">{calendarEvent.title}</span>
+                      {calendarEvent.isCanvas ? <span className="week-event-canvas">Canvas</span> : null}
+                    </button>
+                  ))}
                   {dayTasks.map((task) => (
                     <button
                       type="button"
@@ -318,24 +590,49 @@ export function CalendarPage() {
           <div className="day-section">
             <span className="day-section-label">All day</span>
             <div className="day-untimed">
-              {untimed.length ? (
-                untimed.map((task) => (
-                  <button
-                    type="button"
-                    key={task.id}
-                    className={cx("day-task", task.status === "done" && "is-done", `prio-${task.priority}`)}
-                    onClick={() => openTask(task)}
-                  >
-                    <span className="day-task-dot" />
-                    <span className="day-task-title">{task.title}</span>
-                    <span className="day-task-list">{listMap.get(task.listId)?.name}</span>
-                  </button>
-                ))
-              ) : (
+              {anchorImportant.map((item) => (
+                <button
+                  type="button"
+                  key={item.id}
+                  className="day-task day-important"
+                  onClick={() => setImportantEditor({ event: item, date: anchor })}
+                >
+                  <span className="day-important-dot" />
+                  <span className="day-task-time">{item.time ? formatTime(item.time) : "All day"}</span>
+                  <span className="day-task-title">{item.title}</span>
+                  <span className="day-task-list">Important</span>
+                </button>
+              ))}
+              {allDayEvents.map((calendarEvent) => (
+                <button
+                  type="button"
+                  key={calendarEvent.id}
+                  className={cx("day-task day-event", calendarEvent.isCanvas && "is-canvas")}
+                  onClick={() => setEventDetail(calendarEvent)}
+                >
+                  <span className="day-event-dot" />
+                  <span className="day-task-title">{calendarEvent.title}</span>
+                  {calendarEvent.isCanvas ? <span className="day-event-canvas">Canvas</span> : null}
+                  <span className="day-task-list">{calendarEvent.calendarName}</span>
+                </button>
+              ))}
+              {untimed.map((task) => (
+                <button
+                  type="button"
+                  key={task.id}
+                  className={cx("day-task", task.status === "done" && "is-done", `prio-${task.priority}`)}
+                  onClick={() => openTask(task)}
+                >
+                  <span className="day-task-dot" />
+                  <span className="day-task-title">{task.title}</span>
+                  <span className="day-task-list">{listMap.get(task.listId)?.name}</span>
+                </button>
+              ))}
+              {!allDayEvents.length && !untimed.length && !anchorImportant.length ? (
                 <button type="button" className="day-slot-add" onClick={() => openNew({ dueDate: anchor })}>
                   <Icon name="plus" size={13} /> Add an all-day task
                 </button>
-              )}
+              ) : null}
             </div>
           </div>
 
@@ -348,6 +645,13 @@ export function CalendarPage() {
                 if (hour === HOURS[HOURS.length - 1]) return taskHour >= HOURS[HOURS.length - 1];
                 return taskHour === hour;
               });
+              const hourEvents = anchorEvents.filter((calendarEvent) => {
+                if (calendarEvent.allDay || !calendarEvent.startTime) return false;
+                const eventHour = Math.floor(timeToMinutes(calendarEvent.startTime) / 60);
+                if (hour === HOURS[0]) return eventHour <= HOURS[0];
+                if (hour === HOURS[HOURS.length - 1]) return eventHour >= HOURS[HOURS.length - 1];
+                return eventHour === hour;
+              });
               const isNow = anchor === todayKey() && new Date().getHours() === hour;
               return (
                 <div className={cx("day-hour", isNow && "is-now")} key={hour}>
@@ -357,6 +661,20 @@ export function CalendarPage() {
                     )}
                   </span>
                   <div className="day-hour-slot">
+                    {hourEvents.map((calendarEvent) => (
+                      <button
+                        type="button"
+                        key={calendarEvent.id}
+                        className={cx("day-task day-event", calendarEvent.isCanvas && "is-canvas")}
+                        onClick={() => setEventDetail(calendarEvent)}
+                      >
+                        <span className="day-event-dot" />
+                        <span className="day-task-time">{formatTime(calendarEvent.startTime)}</span>
+                        <span className="day-task-title">{calendarEvent.title}</span>
+                        {calendarEvent.isCanvas ? <span className="day-event-canvas">Canvas</span> : null}
+                        <span className="day-task-list">{calendarEvent.calendarName}</span>
+                      </button>
+                    ))}
                     {hourTasks.map((task) => (
                       <button
                         type="button"
@@ -384,6 +702,15 @@ export function CalendarPage() {
             })}
           </div>
         </div>
+      ) : null}
+
+      {eventDetail ? <EventDialog event={eventDetail} onClose={() => setEventDetail(null)} /> : null}
+      {importantEditor ? (
+        <ImportantEventDialog
+          event={importantEditor.event}
+          defaultDate={importantEditor.date}
+          onClose={() => setImportantEditor(null)}
+        />
       ) : null}
     </>
   );

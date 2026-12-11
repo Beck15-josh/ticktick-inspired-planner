@@ -2,6 +2,7 @@ export type Theme = "light" | "dark" | "system";
 export type Accent = string;
 export type Priority = "none" | "low" | "medium" | "high";
 export type TaskStatus = "todo" | "doing" | "done";
+export type TaskKind = "task" | "assignment";
 export type ViewMode = "list" | "board" | "calendar" | "timeline" | "grid";
 export type RepeatFreq = "daily" | "weekdays" | "weekly" | "monthly" | "yearly";
 export type CalendarMode = "month" | "week" | "day";
@@ -23,6 +24,9 @@ export interface Task {
   title: string;
   notes: string;
   listId: string;
+  /** "assignment" marks schoolwork. Older saved tasks have no value. */
+  kind?: TaskKind;
+  /** Legacy field kept so old saves still load. Tags are no longer shown. */
   tags: string[];
   dueDate: string | null;
   dueTime: string | null;
@@ -40,17 +44,31 @@ export interface TaskList {
   id: string;
   name: string;
   color: string;
+  /** Legacy field kept so existing saved lists still load. */
   emoji: string;
+  icon?: string;
   createdAt: string;
 }
 
 export interface Habit {
   id: string;
   name: string;
+  /** Legacy field kept so existing saved habits still load. */
   emoji: string;
+  icon?: string;
   color: string;
   createdAt: string;
   log: string[];
+}
+
+export interface ImportantEvent {
+  id: string;
+  title: string;
+  date: string;
+  time: string | null;
+  notes: string;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface Completion {
@@ -90,6 +108,8 @@ export interface AppState {
   habits: Habit[];
   completions: Completion[];
   sessions: FocusSession[];
+  /** Local tests, exams, appointments and other dates to remember. */
+  events: ImportantEvent[];
   settings: Settings;
 }
 
@@ -97,7 +117,7 @@ export interface TaskDraft {
   title: string;
   notes?: string;
   listId?: string;
-  tags?: string[];
+  kind?: TaskKind;
   dueDate?: string | null;
   dueTime?: string | null;
   reminder?: number | null;
@@ -167,5 +187,5 @@ export const LIST_COLORS = [
   "#5c636e",
 ];
 
-export const HABIT_EMOJI = ["🌱", "💧", "📖", "🏃", "🧘", "☀️", "🌙", "💪", "🎸", "🧠", "🥗", "✍️"];
-export const LIST_EMOJI = ["📥", "🏠", "💼", "🎯", "📚", "🛒", "🌿", "🎨", "✈️", "🧩", "💡", "🎧"];
+export const HABIT_ICONS = ["sprout", "droplet", "book", "run", "lotus", "sun", "moon", "dumbbell", "guitar", "brain", "salad", "pen"];
+export const LIST_ICONS = ["inbox", "home", "briefcase", "target", "book", "cart", "leaf", "palette", "plane", "puzzle", "bulb", "headphones"];

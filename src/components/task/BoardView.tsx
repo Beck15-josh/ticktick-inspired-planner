@@ -101,7 +101,12 @@ export function BoardView({ tasks, lists, showList, listId }: BoardViewProps) {
                 return (
                   <article
                     key={task.id}
-                    className={cx("board-card", `prio-${task.priority}`, task.status === "done" && "is-done")}
+                    className={cx(
+                      "board-card",
+                      `prio-${task.priority}`,
+                      task.status === "done" && "is-done",
+                      task.kind === "assignment" && "is-assignment",
+                    )}
                     draggable
                     onDragStart={(event) => {
                       setDragId(task.id);

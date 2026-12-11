@@ -13,9 +13,10 @@ interface ModalProps {
   size?: "sm" | "md" | "lg";
   sheet?: boolean;
   headerAside?: ReactNode;
+  closing?: boolean;
 }
 
-export function Modal({ open, onClose, title, eyebrow, children, footer, size = "md", headerAside }: ModalProps) {
+export function Modal({ open, onClose, title, eyebrow, children, footer, size = "md", headerAside, closing }: ModalProps) {
   const panelRef = useRef<HTMLDivElement>(null);
   const lastFocused = useRef<HTMLElement | null>(null);
 
@@ -64,7 +65,7 @@ export function Modal({ open, onClose, title, eyebrow, children, footer, size = 
   if (!open) return null;
 
   return createPortal(
-    <div className={cx("modal-layer", `modal-${size}`)} role="presentation">
+    <div className={cx("modal-layer", `modal-${size}`, closing && "is-closing")} role="presentation">
       <div className="modal-backdrop" onClick={onClose} aria-hidden="true" />
       <div className="modal-panel" role="dialog" aria-modal="true" aria-labelledby="modal-title" ref={panelRef}>
         <header className="modal-head">
@@ -74,8 +75,8 @@ export function Modal({ open, onClose, title, eyebrow, children, footer, size = 
           </div>
           <div className="modal-head-actions">
             {headerAside}
-            <button type="button" className="icon-btn" onClick={onClose} aria-label="Close dialog">
-              <Icon name="close" size={18} />
+            <button type="button" className="icon-btn close-btn" onClick={onClose} aria-label="Close dialog">
+              <Icon name="close" size={19} />
             </button>
           </div>
         </header>

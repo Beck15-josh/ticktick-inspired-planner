@@ -38,12 +38,12 @@ export function TaskMeta({ task, showList, showPriority = true, hideDate, listNa
           {listName}
         </span>
       ) : null}
-      {!compact &&
-        task.tags.map((tag) => (
-          <span className="meta-tag" key={tag}>
-            #{tag}
-          </span>
-        ))}
+      {task.kind === "assignment" ? (
+        <span className="meta-chip is-assignment">
+          <Icon name="book" size={12} />
+          Assignment
+        </span>
+      ) : null}
       {task.repeat ? (
         <span className="meta-chip" title={repeatLabel(task.repeat)}>
           <Icon name="repeat" size={12} />

@@ -55,7 +55,12 @@ export function GridView({ tasks, lists, listId }: GridViewProps) {
           return (
             <article
               key={task.id}
-              className={cx("task-card", task.status === "done" && "is-done", `prio-${task.priority}`)}
+              className={cx(
+                "task-card",
+                task.status === "done" && "is-done",
+                task.kind === "assignment" && "is-assignment",
+                `prio-${task.priority}`,
+              )}
               onClick={() => openTask(task)}
             >
               <div className="task-card-top">

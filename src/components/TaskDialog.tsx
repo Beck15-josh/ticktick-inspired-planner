@@ -3,14 +3,12 @@ import {
   useCallback,
   useContext,
   useEffect,
-  useMemo,
   useRef,
   useState,
   type FormEvent,
-  type KeyboardEvent,
   type ReactNode,
 } from "react";
-import type { Priority, RepeatRule, Subtask, Task, TaskDraft } from "../types";
+import type { Priority, RepeatRule, Subtask, Task, TaskDraft, TaskKind } from "../types";
 import { PRIORITY_META, REMINDER_META, REPEAT_META } from "../types";
 import { addDays, todayKey } from "../lib/date";
 import { repeatFromKey, repeatLabel, repeatToKey } from "../lib/recurrence";
@@ -38,28 +36,66 @@ interface ActiveDialog {
 
 export function TaskDialogProvider({ children }: { children: ReactNode }) {
   const [active, setActive] = useState<ActiveDialog | null>(null);
+  const [closing, setClosing] = useState(false);
+  const closeTimer = useRef<number | null>(null);
   const { state } = useApp();
 
-  const openNew = useCallback((defaults: Partial<TaskDraft> = {}) => {
-    setActive({ key: Date.now(), mode: "new", defaults });
+  const clearCloseTimer = useCallback(() => {
+    if (closeTimer.current !== null) {
+      window.clearTimeout(closeTimer.current);
+      closeTimer.current = null;
+    }
   }, []);
 
-  const openTask = useCallback((task: Task | string, defaults: Partial<TaskDraft> = {}) => {
-    const id = typeof task === "string" ? task : task.id;
-    setActive({ key: Date.now(), mode: "edit", taskId: id, defaults });
+  const openNew = useCallback(
+    (defaults: Partial<TaskDraft> = {}) => {
+      clearCloseTimer();
+      setClosing(false);
+      setActive({ key: Date.now(), mode: "new", defaults });
+    },
+    [clearCloseTimer],
+  );
+
+  const openTask = useCallback(
+    (task: Task | string, defaults: Partial<TaskDraft> = {}) => {
+      clearCloseTimer();
+      setClosing(false);
+      const id = typeof task === "string" ? task : task.id;
+      setActive({ key: Date.now(), mode: "edit", taskId: id, defaults });
+    },
+    [clearCloseTimer],
+  );
+
+  const close = useCallback(() => {
+    if (closeTimer.current !== null) return;
+    setClosing(true);
+    closeTimer.current = window.setTimeout(() => {
+      closeTimer.current = null;
+      setActive(null);
+      setClosing(false);
+    }, 170);
   }, []);
+
+  useEffect(
+    () => () => {
+      clearCloseTimer();
+    },
+    [clearCloseTimer],
+  );
 
   const task = active?.mode === "edit" ? state.tasks.find((item) => item.id === active.taskId) : undefined;
+  const showEditor = Boolean(active && (active.mode === "new" || task));
 
   return (
     <TaskDialogContext.Provider value={{ openNew, openTask }}>
       {children}
-      {active ? (
+      {showEditor ? (
         <TaskEditor
-          key={active.key}
+          key={active!.key}
           task={task}
-          defaults={active.defaults}
-          onClose={() => setActive(null)}
+          defaults={active!.defaults}
+          closing={closing}
+          onClose={close}
         />
       ) : null}
     </TaskDialogContext.Provider>
@@ -75,10 +111,11 @@ export function useTaskDialog(): TaskDialogContextValue {
 interface TaskEditorProps {
   task?: Task;
   defaults: Partial<TaskDraft>;
+  closing?: boolean;
   onClose: () => void;
 }
 
-function TaskEditor({ task, defaults, onClose }: TaskEditorProps) {
+function TaskEditor({ task, defaults, closing, onClose }: TaskEditorProps) {
   const { state, dispatch } = useApp();
   const { notify } = useToast();
   const confirm = useConfirm();
@@ -95,38 +132,23 @@ function TaskEditor({ task, defaults, onClose }: TaskEditorProps) {
   );
   const [priority, setPriority] = useState<Priority>(task?.priority ?? defaults.priority ?? "none");
   const [repeatKey, setRepeatKey] = useState(repeatToKey(task?.repeat ?? defaults.repeat ?? null));
-  const [tags, setTags] = useState<string[]>(task?.tags ?? defaults.tags ?? []);
-  const [tagInput, setTagInput] = useState("");
+  const kind: TaskKind = task?.kind === "assignment" ? "assignment" : defaults.kind === "assignment" ? "assignment" : "task";
   const [subtasks, setSubtasks] = useState<Subtask[]>(task?.subtasks ?? defaults.subtasks ?? []);
   const [subtaskInput, setSubtaskInput] = useState("");
   const [error, setError] = useState("");
-  const tagRef = useRef<HTMLInputElement>(null);
-
-  const suggestionTags = useMemo(() => {
-    const all = new Set<string>();
-    state.tasks.forEach((item) => item.tags.forEach((tag) => all.add(tag)));
-    return [...all].filter((tag) => !tags.includes(tag)).slice(0, 6);
-  }, [state.tasks, tags]);
-
+  const [advancedOpen, setAdvancedOpen] = useState(
+    Boolean(
+      task &&
+        (task.notes ||
+          task.subtasks.length > 0 ||
+          task.reminder !== null ||
+          task.repeat ||
+          task.priority !== "none"),
+    ),
+  );
   useEffect(() => {
     if (!dueDate && reminder) setReminder("");
   }, [dueDate, reminder]);
-
-  const addTag = (raw: string) => {
-    const value = raw.replace(/^#/, "").trim().toLowerCase();
-    if (!value) return;
-    setTags((current) => (current.includes(value) ? current : [...current, value]));
-    setTagInput("");
-  };
-
-  const handleTagKey = (event: KeyboardEvent<HTMLInputElement>) => {
-    if (event.key === "Enter" || event.key === ",") {
-      event.preventDefault();
-      addTag(tagInput);
-    } else if (event.key === "Backspace" && !tagInput && tags.length > 0) {
-      setTags((current) => current.slice(0, -1));
-    }
-  };
 
   const addSubtask = () => {
     const value = subtaskInput.trim();
@@ -159,11 +181,10 @@ function TaskEditor({ task, defaults, onClose }: TaskEditorProps) {
           reminder: finalDue && dueTime ? reminderValue : finalDue ? reminderValue : null,
           priority,
           repeat,
-          tags,
           subtasks: subtasks.filter((sub) => sub.title.trim().length > 0),
         },
       });
-      notify("Task updated", { tone: "success" });
+      notify(kind === "assignment" ? "Assignment updated" : "Task updated", { tone: "success" });
     } else {
       dispatch({
         type: "task/add",
@@ -176,11 +197,11 @@ function TaskEditor({ task, defaults, onClose }: TaskEditorProps) {
           reminder: finalDue ? reminderValue : null,
           priority,
           repeat,
-          tags,
+          kind,
           subtasks: subtasks.filter((sub) => sub.title.trim().length > 0),
         }),
       });
-      notify("Task added", { tone: "success" });
+      notify(kind === "assignment" ? "Assignment added" : "Task added", { tone: "success" });
     }
     onClose();
   };
@@ -213,8 +234,17 @@ function TaskEditor({ task, defaults, onClose }: TaskEditorProps) {
     <Modal
       open
       onClose={onClose}
-      title={isNew ? "New task" : "Edit task"}
-      eyebrow={isNew ? "Capture it" : "Details"}
+      closing={closing}
+      title={
+        kind === "assignment"
+          ? isNew
+            ? "New assignment"
+            : "Edit assignment"
+          : isNew
+            ? "New task"
+            : "Edit task"
+      }
+      eyebrow={kind === "assignment" ? "Schoolwork" : isNew ? "Capture it" : "Details"}
       size="lg"
       headerAside={
         <button type="submit" form="task-form" className="text-btn modal-save">
@@ -235,7 +265,7 @@ function TaskEditor({ task, defaults, onClose }: TaskEditorProps) {
               Cancel
             </button>
             <button type="submit" form="task-form" className="btn btn-primary">
-              {isNew ? "Add task" : "Save changes"}
+              {isNew ? (kind === "assignment" ? "Add assignment" : "Add task") : "Save changes"}
             </button>
           </div>
         </>
@@ -259,15 +289,6 @@ function TaskEditor({ task, defaults, onClose }: TaskEditorProps) {
             {error}
           </p>
         ) : null}
-        <textarea
-          className="task-notes-input"
-          value={notes}
-          onChange={(event) => setNotes(event.target.value)}
-          placeholder="Add a description, links, or context…"
-          rows={3}
-          aria-label="Task description"
-        />
-
         <div className="quick-date-row">
           <span className="quick-date-label">Due</span>
           <button type="button" className={cx("chip-btn", dueDate === todayKey() && "is-active")} onClick={() => quickDate(todayKey())}>
@@ -294,19 +315,7 @@ function TaskEditor({ task, defaults, onClose }: TaskEditorProps) {
           ) : null}
         </div>
 
-        <div className="field-grid">
-          <label className="field">
-            <span className="field-label">
-              <Icon name="folder" size={14} /> List
-            </span>
-            <select value={listId} onChange={(event) => setListId(event.target.value)}>
-              {state.lists.map((list) => (
-                <option key={list.id} value={list.id}>
-                  {list.emoji} {list.name}
-                </option>
-              ))}
-            </select>
-          </label>
+        <div className="field-grid due-fields">
           <label className="field">
             <span className="field-label">
               <Icon name="calendar" size={14} /> Due date
@@ -315,7 +324,7 @@ function TaskEditor({ task, defaults, onClose }: TaskEditorProps) {
           </label>
           <label className="field">
             <span className="field-label">
-              <Icon name="clock" size={14} /> Time
+              <Icon name="clock" size={14} /> Due time
             </span>
             <input
               type="time"
@@ -324,31 +333,67 @@ function TaskEditor({ task, defaults, onClose }: TaskEditorProps) {
               disabled={!dueDate}
             />
           </label>
-          <label className="field">
-            <span className="field-label">
-              <Icon name="bell" size={14} /> Reminder
-            </span>
-            <select value={reminder} onChange={(event) => setReminder(event.target.value)} disabled={!dueDate}>
-              {REMINDER_META.map((item) => (
-                <option key={item.label} value={item.value === null ? "" : item.value}>
-                  {item.label}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="field field-wide">
-            <span className="field-label">
-              <Icon name="repeat" size={14} /> Repeat
-            </span>
-            <select value={repeatKey} onChange={(event) => setRepeatKey(event.target.value)}>
-              {REPEAT_META.map((item) => (
-                <option key={item.value} value={item.value}>
-                  {item.label}
-                </option>
-              ))}
-            </select>
-          </label>
         </div>
+
+        <details
+          className="task-advanced"
+          open={advancedOpen}
+          onToggle={(event) => setAdvancedOpen((event.currentTarget as HTMLDetailsElement).open)}
+        >
+          <summary className="task-advanced-summary">
+            <span>
+              <Icon name="sliders" size={15} /> More options
+            </span>
+            <Icon name="chevronDown" size={15} />
+          </summary>
+          <div className="task-advanced-body">
+            <textarea
+              className="task-notes-input"
+              value={notes}
+              onChange={(event) => setNotes(event.target.value)}
+              placeholder="Add a note, link, or context…"
+              rows={3}
+              aria-label="Task notes"
+            />
+
+            <div className="field-grid">
+              <label className="field">
+                <span className="field-label">
+                  <Icon name="folder" size={14} /> List
+                </span>
+                <select value={listId} onChange={(event) => setListId(event.target.value)}>
+                  {state.lists.map((list) => (
+                    <option key={list.id} value={list.id}>
+                      {list.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="field">
+                <span className="field-label">
+                  <Icon name="bell" size={14} /> Reminder
+                </span>
+                <select value={reminder} onChange={(event) => setReminder(event.target.value)} disabled={!dueDate}>
+                  {REMINDER_META.map((item) => (
+                    <option key={item.label} value={item.value === null ? "" : item.value}>
+                      {item.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="field field-wide">
+                <span className="field-label">
+                  <Icon name="repeat" size={14} /> Repeat
+                </span>
+                <select value={repeatKey} onChange={(event) => setRepeatKey(event.target.value)}>
+                  {REPEAT_META.map((item) => (
+                    <option key={item.value} value={item.value}>
+                      {item.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
         {repeatSummary ? (
           <p className="field-hint">
             <Icon name="repeat" size={13} /> {repeatLabel(repeatSummary)} — completing it moves the due date forward.
@@ -371,47 +416,6 @@ function TaskEditor({ task, defaults, onClose }: TaskEditorProps) {
               </button>
             ))}
           </div>
-        </div>
-
-        <div className="form-section">
-          <p className="field-label">
-            <Icon name="tag" size={14} /> Tags
-          </p>
-          <div className="tag-editor" onClick={() => tagRef.current?.focus()}>
-            {tags.map((tag) => (
-              <span className="tag-pill" key={tag}>
-                #{tag}
-                <button
-                  type="button"
-                  aria-label={`Remove ${tag}`}
-                  onClick={(event) => {
-                    event.stopPropagation();
-                    setTags((current) => current.filter((item) => item !== tag));
-                  }}
-                >
-                  <Icon name="close" size={10} />
-                </button>
-              </span>
-            ))}
-            <input
-              ref={tagRef}
-              value={tagInput}
-              onChange={(event) => setTagInput(event.target.value)}
-              onKeyDown={handleTagKey}
-              onBlur={() => tagInput && addTag(tagInput)}
-              placeholder={tags.length ? "Add tag" : "design, admin, health…"}
-              aria-label="Add a tag"
-            />
-          </div>
-          {suggestionTags.length > 0 ? (
-            <div className="tag-suggestions">
-              {suggestionTags.map((tag) => (
-                <button type="button" key={tag} className="chip-btn" onClick={() => addTag(tag)}>
-                  #{tag}
-                </button>
-              ))}
-            </div>
-          ) : null}
         </div>
 
         <div className="form-section">
@@ -482,6 +486,8 @@ function TaskEditor({ task, defaults, onClose }: TaskEditorProps) {
             ) : null}
           </div>
         </div>
+          </div>
+        </details>
       </form>
     </Modal>
   );

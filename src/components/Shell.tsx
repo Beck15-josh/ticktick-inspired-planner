@@ -5,7 +5,6 @@ import {
   completedToday,
   focusMinutesToday,
   habitDoneToday,
-  tagCounts,
   todayTasks,
 } from "../state/selectors";
 import { LIST_COLORS } from "../types";
@@ -15,6 +14,7 @@ import { cx } from "../lib/utils";
 import { useToast } from "./Toast";
 import { useTaskDialog } from "./TaskDialog";
 import { Icon } from "./Icon";
+import { ListIcon } from "./EntityIcon";
 import { SearchPalette } from "./SearchPalette";
 import { useReminderEngine } from "../hooks/useReminders";
 
@@ -23,6 +23,7 @@ const PRIMARY_NAV = [
   { to: "/inbox", label: "Inbox", icon: "inbox" },
   { to: "/upcoming", label: "Upcoming", icon: "calendarDays" },
   { to: "/calendar", label: "Calendar", icon: "calendar" },
+  { to: "/calendars", label: "Calendars", icon: "link" },
   { to: "/habits", label: "Habits", icon: "leaf" },
   { to: "/focus", label: "Focus", icon: "timer" },
 ];
@@ -34,7 +35,7 @@ const BOTTOM_NAV = [
   { to: "/habits", label: "Habits", icon: "leaf" },
 ];
 
-const MORE_PATHS = ["/inbox", "/upcoming", "/focus", "/settings"];
+const MORE_PATHS = ["/inbox", "/upcoming", "/focus", "/settings", "/calendars"];
 
 export function Shell() {
   const { state, dispatch } = useApp();
@@ -47,7 +48,8 @@ export function Shell() {
 
   useEffect(() => {
     setNavOpen(false);
-    window.scrollTo(0, 0);
+    // Jump to the top at once. Smooth scrolling here makes a page change feel slow.
+    window.scrollTo({ top: 0, left: 0, behavior: "instant" as ScrollBehavior });
   }, [location.pathname]);
 
   useEffect(() => {
@@ -69,7 +71,6 @@ export function Shell() {
   const inboxCount = state.tasks.filter((task) => task.listId === INBOX_ID && task.status !== "done").length;
   const todayCount = todayTasks(state).length;
   const counts: Record<string, number> = { "/today": todayCount, "/inbox": inboxCount };
-  const tags = tagCounts(state).slice(0, 5);
   const habits = habitDoneToday(state);
   const doneCount = completedToday(state);
   const focusMinutes = focusMinutesToday(state);
@@ -83,12 +84,8 @@ export function Shell() {
       ? "Lists"
       : location.pathname === "/settings"
         ? "Settings"
-        : PRIMARY_NAV.find((item) => item.to === location.pathname)?.label ??
-          (location.pathname.startsWith("/tag/") ? `#${decodeURIComponent(location.pathname.slice(5))}` : "Tempo");
-  const moreActive =
-    navOpen ||
-    MORE_PATHS.some((path) => location.pathname.startsWith(path)) ||
-    location.pathname.startsWith("/tag/");
+        : (PRIMARY_NAV.find((item) => item.to === location.pathname)?.label ?? "Tempo");
+  const moreActive = navOpen || MORE_PATHS.some((path) => location.pathname.startsWith(path));
 
   const cycleTheme = () => {
     const next = theme === "light" ? "dark" : theme === "dark" ? "system" : "light";
@@ -100,12 +97,7 @@ export function Shell() {
   return (
     <div className="app-shell">
       <aside className="sidebar" aria-label="Main navigation">
-        <SidebarContent
-          counts={counts}
-          tags={tags}
-          onSearch={() => setSearchOpen(true)}
-          onNavigate={undefined}
-        />
+        <SidebarContent counts={counts} onSearch={() => setSearchOpen(true)} onNavigate={undefined} />
       </aside>
 
       <div className="app-main">
@@ -166,14 +158,13 @@ export function Shell() {
               </span>
               <span className="brand-name">Tempo</span>
             </div>
-            <button type="button" className="icon-btn" onClick={closeNav} aria-label="Close navigation">
+            <button type="button" className="icon-btn close-btn" onClick={closeNav} aria-label="Close navigation">
               <Icon name="close" size={20} />
             </button>
           </div>
           <div className="drawer-body">
             <SidebarContent
               counts={counts}
-              tags={tags}
               onSearch={() => {
                 setNavOpen(false);
                 setSearchOpen(true);
@@ -219,12 +210,11 @@ export function Shell() {
 
 interface SidebarContentProps {
   counts: Record<string, number>;
-  tags: { tag: string; count: number }[];
   onSearch: () => void;
   onNavigate?: () => void;
 }
 
-function SidebarContent({ counts, tags, onSearch, onNavigate }: SidebarContentProps) {
+function SidebarContent({ counts, onSearch, onNavigate }: SidebarContentProps) {
   const { state, dispatch } = useApp();
   const { notify } = useToast();
   const navigate = useNavigate();
@@ -249,6 +239,7 @@ function SidebarContent({ counts, tags, onSearch, onNavigate }: SidebarContentPr
       name,
       color: LIST_COLORS[state.lists.length % LIST_COLORS.length],
       emoji: "📋",
+      icon: "list",
     });
     setListName("");
     setNewListOpen(false);
@@ -336,7 +327,9 @@ function SidebarContent({ counts, tags, onSearch, onNavigate }: SidebarContentPr
                 className={({ isActive }) => cx("side-list-link", isActive && "is-active")}
               >
                 <span className="list-dot" style={{ background: list.color }} />
-                <span className="side-list-emoji">{list.emoji}</span>
+                <span className="side-list-emoji">
+                  <ListIcon list={list} size={14} />
+                </span>
                 <span className="side-list-name">{list.name}</span>
                 {count ? <span className="side-count">{count}</span> : null}
               </NavLink>
@@ -347,25 +340,6 @@ function SidebarContent({ counts, tags, onSearch, onNavigate }: SidebarContentPr
           All lists <Icon name="arrowRight" size={13} />
         </NavLink>
       </div>
-
-      {tags.length > 0 ? (
-        <div className="side-tags">
-          <p className="side-heading">Tags</p>
-          <div className="side-tag-row">
-            {tags.map((tag) => (
-              <NavLink
-                key={tag.tag}
-                to={`/tag/${encodeURIComponent(tag.tag)}`}
-                onClick={onNavigate}
-                className={({ isActive }) => cx("side-tag", isActive && "is-active")}
-              >
-                #{tag.tag}
-                <span>{tag.count}</span>
-              </NavLink>
-            ))}
-          </div>
-        </div>
-      ) : null}
 
       <div className="side-foot">
         <div className="pulse-card">

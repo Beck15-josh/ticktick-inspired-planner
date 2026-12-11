@@ -1,6 +1,7 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { TaskList } from "../types";
-import { LIST_COLORS, LIST_EMOJI } from "../types";
+import { LIST_COLORS, LIST_ICONS } from "../types";
+import { listIconName } from "../lib/entityIcons";
 import { INBOX_ID } from "../data/seed";
 import { useApp } from "../state/AppContext";
 import { useToast } from "./Toast";
@@ -19,10 +20,28 @@ export function ListDialog({ list, onClose }: ListDialogProps) {
   const { notify } = useToast();
   const confirm = useConfirm();
   const [name, setName] = useState(list?.name ?? "");
-  const [emoji, setEmoji] = useState(list?.emoji ?? "📋");
+  const [icon, setIcon] = useState(list ? listIconName(list) : "inbox");
   const [color, setColor] = useState(list?.color ?? LIST_COLORS[state.lists.length % LIST_COLORS.length]);
   const [error, setError] = useState("");
+  const [closing, setClosing] = useState(false);
+  const closeTimer = useRef<number | null>(null);
   const count = list ? state.tasks.filter((task) => task.listId === list.id).length : 0;
+
+  useEffect(
+    () => () => {
+      if (closeTimer.current !== null) window.clearTimeout(closeTimer.current);
+    },
+    [],
+  );
+
+  const close = () => {
+    if (closeTimer.current !== null) return;
+    setClosing(true);
+    closeTimer.current = window.setTimeout(() => {
+      closeTimer.current = null;
+      onClose();
+    }, 170);
+  };
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -32,13 +51,13 @@ export function ListDialog({ list, onClose }: ListDialogProps) {
       return;
     }
     if (list) {
-      dispatch({ type: "list/update", id: list.id, patch: { name: clean, emoji, color } });
+      dispatch({ type: "list/update", id: list.id, patch: { name: clean, icon, color } });
       notify("List updated", { tone: "success" });
     } else {
-      dispatch({ type: "list/add", name: clean, emoji, color });
+      dispatch({ type: "list/add", name: clean, emoji: "📋", icon, color });
       notify("List created", { tone: "success" });
     }
-    onClose();
+    close();
   };
 
   const remove = async () => {
@@ -55,13 +74,14 @@ export function ListDialog({ list, onClose }: ListDialogProps) {
     if (!ok) return;
     dispatch({ type: "list/delete", id: list.id });
     notify("List deleted — tasks moved to Inbox");
-    onClose();
+    close();
   };
 
   return (
     <Modal
       open
-      onClose={onClose}
+      onClose={close}
+      closing={closing}
       title={list ? "Edit list" : "New list"}
       eyebrow={list ? "Organize" : "Make a home for it"}
       size="sm"
@@ -80,7 +100,7 @@ export function ListDialog({ list, onClose }: ListDialogProps) {
             <span />
           )}
           <div className="foot-actions">
-            <button type="button" className="btn btn-ghost" onClick={onClose}>
+            <button type="button" className="btn btn-ghost" onClick={close}>
               Cancel
             </button>
             <button type="submit" form="list-form" className="btn btn-primary">
@@ -111,17 +131,17 @@ export function ListDialog({ list, onClose }: ListDialogProps) {
         ) : null}
         <div className="form-section">
           <p className="field-label">Icon</p>
-          <div className="emoji-grid">
-            {LIST_EMOJI.map((item) => (
+          <div className="icon-grid">
+            {LIST_ICONS.map((item) => (
               <button
                 type="button"
                 key={item}
-                className={cx("emoji-option", emoji === item && "is-active")}
-                onClick={() => setEmoji(item)}
-                aria-label={`Use ${item}`}
-                aria-pressed={emoji === item}
+                className={cx("icon-option", icon === item && "is-active")}
+                onClick={() => setIcon(item)}
+                aria-label={`Use ${item} icon`}
+                aria-pressed={icon === item}
               >
-                {item}
+                <Icon name={item} size={19} />
               </button>
             ))}
           </div>
@@ -145,8 +165,8 @@ export function ListDialog({ list, onClose }: ListDialogProps) {
           </div>
         </div>
         <div className="list-preview">
-          <span className="list-emoji" style={{ background: `${color}1a` }}>
-            {emoji}
+          <span className="list-emoji" style={{ background: `${color}1a`, color }}>
+            <Icon name={icon} size={19} />
           </span>
           <div>
             <strong>{name.trim() || "Your list"}</strong>

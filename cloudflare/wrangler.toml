@@ -1,0 +1,11 @@
+name = "tempo-ics-proxy"
+main = "ics-proxy.js"
+compatibility_date = "2026-12-01"
+
+# Free plan: 100,000 requests a day, no card.
+# Keep the secret .ics link in a secret, not in the file:
+#   npx wrangler secret put ICS_URL --config cloudflare/wrangler.toml
+#
+# Optional: allow only your site origin instead of every origin.
+# [vars]
+# ALLOWED_ORIGIN = "https://your-site.example"

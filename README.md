@@ -1,22 +1,36 @@
 # Tempo — a calm personal planner
 
 Tempo is a polished, offline-first personal productivity PWA: tasks, custom lists,
-tags, a three-scale calendar, habit tracking, and a Pomodoro focus timer in one
-clean iPhone-first interface. It is built as a complete v1 foundation — every
+one unified calendar for tasks, assignments and important dates, habit tracking,
+and a Pomodoro focus timer in one clean iPhone-first interface. It is built as a complete v1 foundation — every
 control works, and the data model is ready for a Cloudflare backend later.
 
 ## Highlights
 
 - **One task system, five views.** List (default), Board, Calendar, Timeline, and
   Grid all read the same task array. Switching views never duplicates a task.
-- **Full task editing.** Notes, due date and time, reminder, priority, list, tags,
+- **Full task editing.** Notes, due date and time, reminder, priority, list,
   subtasks, repeat rules, status, duplicate, move, complete, and delete.
+- **Swipe to complete.** Swipe any task, assignment, or habit from right to left;
+  swipe a finished one back to reopen it. The checkbox still works.
 - **Recurring tasks** advance to their next due date on completion and keep a
   completion log.
-- **Inbox, Today, Upcoming, Calendar, Lists, tags, Habits, Focus, and Settings** —
+- **Inbox, Today, Upcoming, Calendar, Lists, Habits, Focus, and Settings** —
   every navigation item opens a real, working page.
-- **Calendar** with month, week, and day layouts; click a day to see its agenda and
-  add a task directly to that date.
+- **One calendar** with month, week, and day layouts. Pick a day, then add a task,
+  an assignment, or an important date without leaving the calendar. Tasks and
+  school assignments share the day but keep distinct styles.
+- **Important dates** for tests, exams, and appointments: name, date, optional
+  time and description, listed in their own section and shown on the calendar.
+- **Optional calendar connections.** Google Calendar events can sit beside tasks,
+  with per-calendar selection, a Canvas badge, optional one-way task copies, and
+  Canvas assignments added to your task list on their due date.
+  Apple Calendar works through .ics import/export and public feed links.
+- **A custom line-icon system** for lists, habits, navigation, calendar events, and
+  actions. No emoji are rendered in the interface; older saved emoji values still
+  map to icons.
+- **Calm motion** with one easing system, short page/view transitions, soft modal
+  and menu entrances, and full support for reduced motion.
 - **Habits** with per-day check-ins, streaks, weekly progress, and a daily summary.
 - **Focus timer** with focus/short break/long break modes, configurable lengths,
   a linked task, session history, and a running countdown in the tab title.
@@ -41,8 +55,9 @@ npm run build      # typecheck + production build into dist/
 npm run preview    # serve the production build locally
 ```
 
-No API keys, accounts, or paid services are needed. All data is stored locally in
-the browser.
+No account system, server, or paid service is needed. Tasks and settings stay in
+local browser storage. Google Calendar is optional and uses your own Google
+OAuth client ID; see below.
 
 ## Stack
 
@@ -72,10 +87,17 @@ src/
     QuickAdd.tsx          inline capture
     ListDialog.tsx        create/edit list
     task/                 the five views, rows, cards, menus, metadata
+    calendar/             event rows, detail sheet, Today/Upcoming sections
     Icon.tsx              inline SVG icon set
+  calendar/
+    types.ts              external events and connection types
+    google.ts             Google Identity Services + Calendar API client
+    ics.ts                .ics parser, recurrence expansion, task exporter
+    storage.ts            separate calendar LocalStorage record
+    CalendarContext.tsx   connection, sync, import, conversion state
   hooks/                  Pomodoro, reminders, install prompt, media query
-  lib/                    date helpers, recurrence, utilities
-  styles/                 tokens + base styles + iOS layer + screen styles
+  lib/                    date helpers, recurrence, icons, utilities
+  styles/                 tokens + base + iOS + screens + calendar/motion
 public/
   manifest.webmanifest    PWA manifest
   sw.js                   offline app-shell service worker
@@ -92,8 +114,84 @@ after changes. `AppRepository` in `src/data/repository.ts` is the only place tha
 touches storage, so an API-backed repository can replace it without changing the
 UI. Dates are local `YYYY-MM-DD` keys; times are `HH:mm` strings.
 
-`cloudflare/README.md` describes the intended Pages deployment and the Worker/D1
-sync design; `cloudflare/schema.sql` already matches the domain model.
+Calendar connection data is separate under `tempo.calendars.v1`: imported events,
+selected calendars, .ics sources, and task-copy links. It never contains a Google
+access token. Tokens live in `sessionStorage` only, expire in about an hour, and
+are cleared when the tab or PWA session ends. Disconnecting removes Google events
+and task links from Tempo; events already in Google Calendar stay there.
+
+`cloudflare/README.md` describes the intended Pages deployment, but Tempo does
+not use a database or account system. The calendar feature is browser-only.
+
+## Calendar setup
+
+### Google Calendar
+
+1. In Google Cloud Console, create a project and enable the **Google Calendar API**.
+2. Create an OAuth client of type **Web application**.
+3. Add the exact origin shown on the Calendars screen as an authorized JavaScript
+   origin (for example, the deployed site origin). No redirect URI is needed.
+4. Paste the public client ID into Tempo and choose **Connect Google**.
+
+Tempo asks Google for read access to calendars and permission to add events. It
+only writes when you enable task copies or choose **Add to Google Calendar** on a
+task. There is no client secret, no backend, and no refresh token. Because iOS can
+block the Google sign-in window inside a Home Screen app, connect in Safari first,
+then reopen the Home Screen app.
+
+Google access can expire. Tempo keeps the last imported events visible, marks the
+connection as expired, and offers **Reconnect Google**. Auto-refresh runs while
+the app is open (about every 15 minutes and when it becomes visible); iOS may pause
+this in the background.
+
+### Apple Calendar
+
+Browsers cannot read Apple Calendar directly. Tempo supports the practical path:
+
+- Export a calendar from Apple Calendar as `.ics` and import the file. Re-importing
+  the same file replaces that source instead of duplicating events.
+- Add a public `.ics` feed URL. Tempo refreshes link feeds on its own while it is
+  open: about every 30 minutes, and when you return to the app.
+- Many feeds (Google, Canvas) block browser reads. On the deployed site, Tempo
+  falls back to its own route `GET /api/ics?url=<feed>`, which reads the feed on
+  the server. Canvas also needs a browser user agent, so that route sends one.
+  `cloudflare/ics-proxy.js` is the same idea as a standalone Worker.
+- Private iCloud calendars usually cannot be read by a web app.
+- Export dated Tempo tasks as `.ics` and open the file on iPhone to add a one-time
+  copy to Apple Calendar.
+
+This is manual or feed-based sync, not full two-way sync. Changes made in Apple
+Calendar do not flow back into Tempo.
+
+### Canvas through Google Calendar
+
+Canvas is not connected directly. In Canvas, copy the calendar feed URL and add it
+to Google Calendar under **Other calendars → From URL**. In Tempo, connect Google,
+find the calendar named **Canvas**, and select it. Canvas events then appear in
+Tempo's Calendar, Today, and Upcoming views with a Canvas badge.
+
+Canvas assignments also become normal Tempo tasks on their due date. They are
+never marked complete just because the date passed, a calendar refresh never
+makes a second copy, and a task you delete in Tempo stays deleted. Deleting the
+task never changes the event in Google Calendar or Canvas. Assignments that were
+already due before you added the calendar are not imported. Turn the automatic
+import off on the Calendars screen.
+
+## Hosting
+
+Tempo is a static PWA. It needs no server of its own, and it does not need your
+computer or phone to stay on. Once the built site is published, the host serves it
+24/7 from its own network.
+
+This project is published with Freebuff Sites, which runs on Cloudflare Workers.
+The preview URL is a real deployment; the production URL stays unpublished until
+it is explicitly deployed. Publishing again replaces the files, and saved planner
+data stays in each visitor's browser.
+
+A separate Cloudflare account is optional. It gives you your own domain, direct
+control of the Worker, and Cloudflare's dashboard and analytics. The trade-off is
+more setup: build the site, create a Worker or Pages project, and manage deploys
+yourself. Nothing needs to migrate for Tempo to stay online.
 
 ## iPhone notes
 

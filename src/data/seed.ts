@@ -1,4 +1,4 @@
-import type { AppState, Habit, Settings, Task, TaskDraft, TaskList } from "../types";
+import type { AppState, Habit, ImportantEvent, Settings, Task, TaskDraft, TaskList } from "../types";
 import { addDays, isoDaysAgo, todayKey } from "../lib/date";
 import { uid } from "../lib/utils";
 
@@ -26,7 +26,8 @@ export function makeTask(draft: TaskDraft, fallbackListId = INBOX_ID): Task {
     title: draft.title.trim(),
     notes: draft.notes ?? "",
     listId: draft.listId ?? fallbackListId,
-    tags: draft.tags ?? [],
+    kind: draft.kind ?? "task",
+    tags: [],
     dueDate: draft.dueDate ?? null,
     dueTime: draft.dueTime ?? null,
     reminder: draft.reminder ?? null,
@@ -40,8 +41,8 @@ export function makeTask(draft: TaskDraft, fallbackListId = INBOX_ID): Task {
   };
 }
 
-export function makeList(name: string, color: string, emoji: string): TaskList {
-  return { id: uid("list"), name: name.trim(), color, emoji, createdAt: new Date().toISOString() };
+export function makeList(name: string, color: string, emoji: string, icon = "list"): TaskList {
+  return { id: uid("list"), name: name.trim(), color, emoji, icon, createdAt: new Date().toISOString() };
 }
 
 /** Demo content so the first launch feels alive. Replaced by real user data on save. */
@@ -56,6 +57,7 @@ export function makeSeedState(): AppState {
     name: "Inbox",
     color: "#1f7a55",
     emoji: "📥",
+    icon: "inbox",
     createdAt: stamp(9000),
   };
   const work: TaskList = {
@@ -63,6 +65,7 @@ export function makeSeedState(): AppState {
     name: "Work",
     color: "#3b66e8",
     emoji: "💼",
+    icon: "briefcase",
     createdAt: stamp(8000),
   };
   const personal: TaskList = {
@@ -70,6 +73,7 @@ export function makeSeedState(): AppState {
     name: "Personal",
     color: "#c9651c",
     emoji: "🌿",
+    icon: "leaf",
     createdAt: stamp(7000),
   };
 
@@ -86,7 +90,6 @@ export function makeSeedState(): AppState {
       notes: "Give the stats row a little more breathing room and check the empty state copy.",
       dueDate: today,
       priority: "medium",
-      tags: ["design"],
       subtasks: [
         { id: uid("sub"), title: "Tighten stat tiles", done: true },
         { id: uid("sub"), title: "Check narrow screens", done: false },
@@ -108,7 +111,6 @@ export function makeSeedState(): AppState {
       dueTime: "16:00",
       reminder: 30,
       priority: "high",
-      tags: ["launch"],
       subtasks: [
         { id: uid("sub"), title: "Five views synced", done: true },
         { id: uid("sub"), title: "Calendar month, week, day", done: true },
@@ -123,7 +125,6 @@ export function makeSeedState(): AppState {
       dueTime: "14:00",
       reminder: 10,
       priority: "medium",
-      tags: ["code"],
       createdAt: stamp(500),
     }),
     task({
@@ -131,7 +132,6 @@ export function makeSeedState(): AppState {
       listId: work.id,
       dueDate: addDays(today, -2),
       priority: "high",
-      tags: ["admin"],
       createdAt: stamp(3000),
     }),
     task({
@@ -139,7 +139,6 @@ export function makeSeedState(): AppState {
       listId: work.id,
       dueDate: addDays(today, 1),
       priority: "medium",
-      tags: ["writing", "launch"],
       createdAt: stamp(700),
     }),
     task({
@@ -149,7 +148,6 @@ export function makeSeedState(): AppState {
       dueTime: "09:30",
       repeat: { freq: "weekly", interval: 1 },
       priority: "low",
-      tags: ["ritual"],
       subtasks: [
         { id: uid("sub"), title: "Review last week", done: false },
         { id: uid("sub"), title: "Choose three priorities", done: false },
@@ -161,7 +159,6 @@ export function makeSeedState(): AppState {
       listId: work.id,
       dueDate: addDays(today, 6),
       priority: "high",
-      tags: ["strategy"],
       createdAt: stamp(1300),
     }),
     task({
@@ -178,7 +175,6 @@ export function makeSeedState(): AppState {
       dueDate: addDays(today, 1),
       dueTime: "18:00",
       reminder: 60,
-      tags: ["errands"],
       subtasks: [
         { id: uid("sub"), title: "Oat milk", done: false },
         { id: uid("sub"), title: "Lemons", done: false },
@@ -193,7 +189,6 @@ export function makeSeedState(): AppState {
       dueTime: "19:30",
       repeat: { freq: "weekly", interval: 1 },
       priority: "medium",
-      tags: ["family"],
       createdAt: stamp(1600),
     }),
     task({
@@ -202,7 +197,6 @@ export function makeSeedState(): AppState {
       dueDate: addDays(today, 2),
       dueTime: "07:30",
       repeat: { freq: "weekly", interval: 1 },
-      tags: ["health"],
       createdAt: stamp(2000),
     }),
     task({
@@ -223,6 +217,7 @@ export function makeSeedState(): AppState {
       id: uid("habit"),
       name: "Read 10 pages",
       emoji: "📖",
+      icon: "book",
       color: "#3b66e8",
       createdAt: stamp(2600),
       log: readLog,
@@ -231,6 +226,7 @@ export function makeSeedState(): AppState {
       id: uid("habit"),
       name: "Move for 20 minutes",
       emoji: "🏃",
+      icon: "run",
       color: "#1f7a55",
       createdAt: stamp(2700),
       log: movementLog,
@@ -239,18 +235,40 @@ export function makeSeedState(): AppState {
       id: uid("habit"),
       name: "No phone after 10pm",
       emoji: "🌙",
+      icon: "moon",
       color: "#7146c8",
       createdAt: stamp(2800),
       log: noPhoneLog,
     },
   ];
   const habitsWithUniqueLogs = habits.map((h) => ({ ...h, log: Array.from(new Set(h.log)) }));
+  const events: ImportantEvent[] = [
+    {
+      id: uid("event"),
+      title: "Biology midterm",
+      date: addDays(today, 4),
+      time: "09:00",
+      notes: "Unit 4 and 5. Bring a pencil and a calculator.",
+      createdAt: stamp(1800),
+      updatedAt: stamp(1800),
+    },
+    {
+      id: uid("event"),
+      title: "Dentist appointment",
+      date: addDays(today, 9),
+      time: "15:30",
+      notes: "",
+      createdAt: stamp(1900),
+      updatedAt: stamp(1900),
+    },
+  ];
 
   return {
     version: 1,
     tasks,
     lists: [inbox, work, personal],
     habits: habitsWithUniqueLogs,
+    events,
     completions: [
       { id: uid("comp"), taskId: tasks[8].id, title: tasks[8].title, listId: work.id, at: stamp(90) },
       { id: uid("comp"), taskId: "seed_past_1", title: "Clear inbox", listId: work.id, at: stamp(1500) },

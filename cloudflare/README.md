@@ -14,6 +14,48 @@ The code is arranged so a Worker + D1 backend can be added later without a rewri
 - Hash routing (`/#/today`) — static hosting needs no server rewrites.
 - Relative asset paths and a service worker in `public/sw.js`, ready for Pages.
 
+## Calendar feed proxy (optional, free)
+
+Google Calendar's secret `.ics` link does not send a CORS header, so the browser
+cannot read it. `cloudflare/ics-proxy.js` is a small Worker that fetches the feed
+and returns it with the header Tempo needs. It is read-only: it never writes to a
+calendar, stores nothing, and caches the file for 5 minutes.
+
+1. Log in once (opens a browser):
+   ```sh
+   npx wrangler login
+   ```
+2. Save the secret feed link as a secret, so it does not sit in the code:
+   ```sh
+   npx wrangler secret put ICS_URL --config cloudflare/wrangler.toml
+   ```
+3. Deploy:
+   ```sh
+   npx wrangler deploy --config cloudflare/wrangler.toml
+   ```
+4. Copy the printed `https://tempo-ics-proxy.<name>.workers.dev` address, add
+   `/calendar.ics`, and paste it into Tempo → Calendars → **Add link**.
+
+To proxy a different calendar, change the `ICS_URL` secret, or pass the link in
+the request: `/calendar.ics?url=<encoded .ics link>`. Only Google, Outlook,
+Canvas, and public iCloud feed hosts are allowed.
+
+### Apple / iCloud public calendar
+
+1. On iCloud.com, open Calendar and click the share symbol beside a calendar.
+2. Turn on **Public Calendar** and copy the link. It starts with `webcal://`.
+3. Change `webcal://` to `https://` and use that as `ICS_URL`.
+4. Paste the Worker address into Tempo as above.
+
+Only public iCloud calendars work this way. A private iCloud calendar has no
+public link; export it as an `.ics` file instead.
+
+The free Workers plan allows 100,000 requests a day and needs no card. The secret
+`.ics` link works like a password; use Google's Reset option if it leaks.
+
+This path is read-only and needs no sign-in. A live Google connection (OAuth) is
+still needed to copy Tempo tasks into Google Calendar.
+
 ## Planned deployment
 
 1. Create a Pages project from this repository.

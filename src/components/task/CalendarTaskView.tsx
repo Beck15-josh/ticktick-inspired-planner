@@ -14,6 +14,8 @@ import {
 } from "../../lib/date";
 import { sortByTime } from "../../lib/recurrence";
 import { useApp } from "../../state/AppContext";
+import { useCalendar } from "../../calendar/CalendarContext";
+import { EventItem } from "../calendar/EventItem";
 import { useTaskDialog } from "../TaskDialog";
 import { Icon } from "../Icon";
 import { TaskCheck } from "../TaskCheck";
@@ -30,6 +32,7 @@ interface CalendarTaskViewProps {
 
 export function CalendarTaskView({ tasks, lists, showList, listId }: CalendarTaskViewProps) {
   const { state, dispatch } = useApp();
+  const { eventsOnDate, convertEventToTask, isEventConverted } = useCalendar();
   const { openNew, openTask } = useTaskDialog();
   const [month, setMonth] = useState(startOfMonth(todayKey()));
   const [selected, setSelected] = useState<string | null>(todayKey());
@@ -50,6 +53,7 @@ export function CalendarTaskView({ tasks, lists, showList, listId }: CalendarTas
   const cells = monthMatrix(month, state.settings.weekStartsOn);
   const headerDays = weekDays(todayKey(), state.settings.weekStartsOn);
   const selectedTasks = selected ? byDate.get(selected) ?? [] : [];
+  const selectedEvents = selected ? eventsOnDate(selected) : [];
   const noDateTasks = tasks.filter((task) => !task.dueDate && task.status !== "done");
 
   const shiftMonth = (amount: number) => {
@@ -160,6 +164,19 @@ export function CalendarTaskView({ tasks, lists, showList, listId }: CalendarTas
               <Icon name="plus" size={14} /> Add task
             </button>
           </header>
+          {selectedEvents.length ? (
+            <div className="event-stack cal-view-events">
+              {selectedEvents.map((event) => (
+                <EventItem
+                  key={event.id}
+                  event={event}
+                  compact
+                  onConvert={convertEventToTask}
+                  converted={isEventConverted(event.id)}
+                />
+              ))}
+            </div>
+          ) : null}
           {selectedTasks.length ? (
             <ul className="task-list">
               {selectedTasks.map((task) => {
@@ -185,6 +202,8 @@ export function CalendarTaskView({ tasks, lists, showList, listId }: CalendarTas
                 );
               })}
             </ul>
+          ) : selectedEvents.length ? (
+            <p className="cal-day-empty">No tasks on this day. Calendar events are shown above.</p>
           ) : (
             <p className="cal-day-empty">Nothing scheduled. Keep the space, or add one small task.</p>
           )}

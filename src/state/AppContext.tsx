@@ -1,4 +1,12 @@
-import { createContext, useContext, useEffect, useMemo, useReducer, type ReactNode } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useMemo,
+  useReducer,
+  type Dispatch,
+  type ReactNode,
+} from "react";
 import type { AppState } from "../types";
 import { repository } from "../data/repository";
 import { appReducer, loadInitialState, type AppAction } from "./reducer";
@@ -10,6 +18,9 @@ interface AppContextValue {
 }
 
 const AppContext = createContext<AppContextValue | null>(null);
+/** A stable dispatch. Rows subscribe to this, not to the whole state, so one
+ *  task change does not re-render every other row. */
+const AppDispatchContext = createContext<Dispatch<AppAction> | null>(null);
 
 function resolveTheme(theme: AppState["settings"]["theme"]): "light" | "dark" {
   if (theme === "system") {
@@ -53,11 +64,21 @@ export function AppProvider({ children }: { children: ReactNode }) {
   // Drop deleted lists' selections and keep the Inbox in place.
   const value = useMemo(() => ({ state, dispatch }), [state]);
 
-  return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
+  return (
+    <AppContext.Provider value={value}>
+      <AppDispatchContext.Provider value={dispatch}>{children}</AppDispatchContext.Provider>
+    </AppContext.Provider>
+  );
 }
 
 export function useApp(): AppContextValue {
   const context = useContext(AppContext);
   if (!context) throw new Error("useApp must be used inside AppProvider");
+  return context;
+}
+
+export function useAppDispatch(): Dispatch<AppAction> {
+  const context = useContext(AppDispatchContext);
+  if (!context) throw new Error("useAppDispatch must be used inside AppProvider");
   return context;
 }

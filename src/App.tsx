@@ -1,5 +1,6 @@
 import { HashRouter, Navigate, Route, Routes, Link } from "react-router-dom";
 import { AppProvider } from "./state/AppContext";
+import { CalendarProvider } from "./calendar/CalendarContext";
 import { ToastProvider } from "./components/Toast";
 import { ConfirmProvider } from "./components/Confirm";
 import { TaskDialogProvider } from "./components/TaskDialog";
@@ -10,10 +11,10 @@ import { UpcomingPage } from "./pages/UpcomingPage";
 import { CalendarPage } from "./pages/CalendarPage";
 import { ListsPage } from "./pages/ListsPage";
 import { ListDetailPage } from "./pages/ListDetailPage";
-import { TagPage } from "./pages/TagPage";
 import { HabitsPage } from "./pages/HabitsPage";
 import { FocusPage } from "./pages/FocusPage";
 import { SettingsPage } from "./pages/SettingsPage";
+import { CalendarsPage } from "./pages/CalendarsPage";
 
 function NotFoundPage() {
   return (
@@ -32,28 +33,30 @@ export default function App() {
   return (
     <AppProvider>
       <ToastProvider>
-        <ConfirmProvider>
-          <TaskDialogProvider>
-            <HashRouter>
-              <Routes>
-                <Route element={<Shell />}>
-                  <Route index element={<Navigate to="/today" replace />} />
-                  <Route path="/today" element={<TodayPage />} />
-                  <Route path="/inbox" element={<InboxPage />} />
-                  <Route path="/upcoming" element={<UpcomingPage />} />
-                  <Route path="/calendar" element={<CalendarPage />} />
+        <CalendarProvider>
+          <ConfirmProvider>
+            <TaskDialogProvider>
+              <HashRouter>
+                <Routes>
+                  <Route element={<Shell />}>
+                    <Route index element={<Navigate to="/today" replace />} />
+                    <Route path="/today" element={<TodayPage />} />
+                    <Route path="/inbox" element={<InboxPage />} />
+                    <Route path="/upcoming" element={<UpcomingPage />} />
+                    <Route path="/calendar" element={<CalendarPage />} />
+                    <Route path="/calendars" element={<CalendarsPage />} />
                   <Route path="/lists" element={<ListsPage />} />
                   <Route path="/lists/:listId" element={<ListDetailPage />} />
-                  <Route path="/tag/:tag" element={<TagPage />} />
                   <Route path="/habits" element={<HabitsPage />} />
                   <Route path="/focus" element={<FocusPage />} />
-                  <Route path="/settings" element={<SettingsPage />} />
-                  <Route path="*" element={<NotFoundPage />} />
-                </Route>
-              </Routes>
-            </HashRouter>
-          </TaskDialogProvider>
-        </ConfirmProvider>
+                    <Route path="/settings" element={<SettingsPage />} />
+                    <Route path="*" element={<NotFoundPage />} />
+                  </Route>
+                </Routes>
+              </HashRouter>
+            </TaskDialogProvider>
+          </ConfirmProvider>
+        </CalendarProvider>
       </ToastProvider>
     </AppProvider>
   );

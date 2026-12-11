@@ -1,4 +1,4 @@
-import type { AppState, Settings, Task } from "../types";
+import type { AppState, ImportantEvent, Settings, Task } from "../types";
 import { todayKey } from "../lib/date";
 import { nextRepeatDate } from "../lib/recurrence";
 import { uid } from "../lib/utils";
@@ -14,13 +14,16 @@ export type AppAction =
   | { type: "task/duplicate"; id: string }
   | { type: "task/clearCompleted"; listId?: string }
   | { type: "subtask/toggle"; taskId: string; subtaskId: string }
-  | { type: "list/add"; name: string; color: string; emoji: string }
-  | { type: "list/update"; id: string; patch: Partial<Pick<AppState["lists"][number], "name" | "color" | "emoji">> }
+  | { type: "list/add"; name: string; color: string; emoji: string; icon?: string }
+  | { type: "list/update"; id: string; patch: Partial<Pick<AppState["lists"][number], "name" | "color" | "emoji" | "icon">> }
   | { type: "list/delete"; id: string }
-  | { type: "habit/add"; name: string; emoji: string; color: string }
-  | { type: "habit/update"; id: string; patch: Partial<Pick<AppState["habits"][number], "name" | "emoji" | "color">> }
+  | { type: "habit/add"; name: string; emoji: string; color: string; icon?: string }
+  | { type: "habit/update"; id: string; patch: Partial<Pick<AppState["habits"][number], "name" | "emoji" | "color" | "icon">> }
   | { type: "habit/toggle"; id: string; date: string }
   | { type: "habit/delete"; id: string }
+  | { type: "event/add"; event: ImportantEvent }
+  | { type: "event/update"; id: string; patch: Partial<Pick<ImportantEvent, "title" | "date" | "time" | "notes">> }
+  | { type: "event/delete"; id: string }
   | { type: "settings/update"; patch: Partial<Settings> }
   | { type: "session/add"; minutes: number; taskId: string | null }
   | { type: "state/import"; state: AppState }
@@ -181,6 +184,7 @@ export function appReducer(state: AppState, action: AppAction): AppState {
         name: action.name.trim(),
         color: action.color,
         emoji: action.emoji,
+        icon: action.icon,
         createdAt: new Date().toISOString(),
       };
       return { ...state, lists: [...state.lists, list] };
@@ -210,6 +214,7 @@ export function appReducer(state: AppState, action: AppAction): AppState {
         id: uid("habit"),
         name: action.name.trim(),
         emoji: action.emoji,
+        icon: action.icon,
         color: action.color,
         createdAt: new Date().toISOString(),
         log: [],
@@ -241,6 +246,22 @@ export function appReducer(state: AppState, action: AppAction): AppState {
     case "habit/delete":
       return { ...state, habits: state.habits.filter((habit) => habit.id !== action.id) };
 
+    case "event/add":
+      return { ...state, events: [...state.events, action.event] };
+
+    case "event/update":
+      return {
+        ...state,
+        events: state.events.map((event) =>
+          event.id === action.id
+            ? { ...event, ...action.patch, updatedAt: new Date().toISOString() }
+            : event,
+        ),
+      };
+
+    case "event/delete":
+      return { ...state, events: state.events.filter((event) => event.id !== action.id) };
+
     case "settings/update":
       return { ...state, settings: { ...state.settings, ...action.patch } };
 
@@ -258,7 +279,9 @@ export function appReducer(state: AppState, action: AppAction): AppState {
 
     case "state/reset": {
       repository.clear();
-      return action.sample ? makeSeedState() : { ...makeSeedState(), tasks: [], habits: [], completions: [], sessions: [] };
+      return action.sample
+        ? makeSeedState()
+        : { ...makeSeedState(), tasks: [], habits: [], events: [], completions: [], sessions: [] };
     }
 
     default:

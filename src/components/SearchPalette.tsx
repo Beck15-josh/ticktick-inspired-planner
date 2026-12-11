@@ -10,6 +10,7 @@ const PAGE_LINKS = [
   { to: "/inbox", label: "Inbox", icon: "inbox" },
   { to: "/upcoming", label: "Upcoming", icon: "calendarDays" },
   { to: "/calendar", label: "Calendar", icon: "calendar" },
+  { to: "/calendars", label: "Calendars", icon: "link" },
   { to: "/habits", label: "Habits", icon: "leaf" },
   { to: "/focus", label: "Focus", icon: "timer" },
   { to: "/lists", label: "Lists", icon: "folder" },
@@ -48,7 +49,7 @@ export function SearchPalette({ open, onClose }: { open: boolean; onClose: () =>
     if (!normalized) return [];
     return state.tasks
       .filter((task) => {
-        const haystack = `${task.title} ${task.notes} ${task.tags.join(" ")}`.toLowerCase();
+        const haystack = `${task.title} ${task.notes}`.toLowerCase();
         return haystack.includes(normalized);
       })
       .sort((a, b) => Number(a.status === "done") - Number(b.status === "done"))
@@ -72,7 +73,7 @@ export function SearchPalette({ open, onClose }: { open: boolean; onClose: () =>
             ref={inputRef}
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search tasks, tags, or pages…"
+            placeholder="Search tasks or pages…"
             aria-label="Search"
           />
           <button type="button" className="search-cancel" onClick={onClose}>
@@ -134,7 +135,7 @@ export function SearchPalette({ open, onClose }: { open: boolean; onClose: () =>
           ) : null}
 
           {normalized && tasks.length === 0 && pages.length === 0 ? (
-            <p className="search-empty">No results for “{query.trim()}”. Try a tag or a list name.</p>
+            <p className="search-empty">No results for “{query.trim()}”. Try a different word or a list name.</p>
           ) : null}
         </div>
       </div>

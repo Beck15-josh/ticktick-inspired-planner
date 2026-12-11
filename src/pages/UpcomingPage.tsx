@@ -6,6 +6,7 @@ import { useTaskDialog } from "../components/TaskDialog";
 import { useApp } from "../state/AppContext";
 import { sortTasks } from "../state/selectors";
 import { addDays, todayKey } from "../lib/date";
+import { UpcomingEvents } from "../components/calendar/EventSections";
 
 export function UpcomingPage() {
   const { state } = useApp();
@@ -29,6 +30,7 @@ export function UpcomingPage() {
         }
       />
       <QuickAdd dueDate={tomorrow} placeholder="Plan something ahead…" />
+      <UpcomingEvents />
       <TaskViews
         tasks={tasks}
         showList

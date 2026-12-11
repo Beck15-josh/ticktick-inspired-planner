@@ -4,6 +4,8 @@ import { QuickAdd } from "../components/QuickAdd";
 import { TaskViews } from "../components/task/TaskViews";
 import { Ring } from "../components/Ring";
 import { Icon } from "../components/Icon";
+import { HabitIcon } from "../components/EntityIcon";
+import { TodayEvents } from "../components/calendar/EventSections";
 import { useTaskDialog } from "../components/TaskDialog";
 import { useApp } from "../state/AppContext";
 import { useToast } from "../components/Toast";
@@ -71,6 +73,8 @@ export function TodayPage() {
         </div>
       </div>
 
+      <TodayEvents />
+
       <div
         className={cx(
           "today-layout",
@@ -121,7 +125,9 @@ export function TodayPage() {
                       >
                         <Icon name="check" size={12} />
                       </button>
-                      <span className="habit-mini-emoji">{habit.emoji}</span>
+                      <span className="habit-mini-emoji" style={{ color: habit.color }}>
+                        <HabitIcon habit={habit} size={14} />
+                      </span>
                       <span className="habit-mini-name">{habit.name}</span>
                     </li>
                   );

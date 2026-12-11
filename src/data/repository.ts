@@ -1,4 +1,4 @@
-import type { AppState, FocusSession, Habit, Task, TaskList } from "../types";
+import type { AppState, FocusSession, Habit, ImportantEvent, Task, TaskList } from "../types";
 import { DEFAULT_SETTINGS } from "./seed";
 import { normalizeAccent } from "../lib/accent";
 
@@ -48,6 +48,7 @@ function pickTasks(value: unknown): Task[] {
     subtasks: Array.isArray(item.subtasks) ? item.subtasks : [],
     status: item.status === "done" || item.status === "doing" ? item.status : "todo",
     priority: item.priority ?? "none",
+    kind: item.kind === "assignment" ? "assignment" : "task",
     dueDate: item.dueDate ?? null,
     dueTime: item.dueTime ?? null,
     reminder: item.reminder ?? null,
@@ -72,6 +73,28 @@ function pickHabits(value: unknown): Habit[] {
   }));
 }
 
+function pickEvents(value: unknown): ImportantEvent[] {
+  if (!Array.isArray(value)) return [];
+  return value
+    .filter(
+      (item): item is ImportantEvent =>
+        isObject(item) &&
+        typeof item.id === "string" &&
+        typeof item.title === "string" &&
+        typeof item.date === "string" &&
+        /^\d{4}-\d{2}-\d{2}$/.test(item.date),
+    )
+    .map((item) => ({
+      id: item.id,
+      title: item.title,
+      date: item.date,
+      time: typeof item.time === "string" && /^\d{2}:\d{2}$/.test(item.time) ? item.time : null,
+      notes: typeof item.notes === "string" ? item.notes : "",
+      createdAt: item.createdAt ?? new Date().toISOString(),
+      updatedAt: item.updatedAt ?? new Date().toISOString(),
+    }));
+}
+
 function pickSessions(value: unknown): FocusSession[] {
   if (!Array.isArray(value)) return [];
   return value.filter(
@@ -91,6 +114,7 @@ function normalize(raw: unknown): AppState | null {
     lists,
     tasks,
     habits: pickHabits(raw.habits),
+    events: pickEvents(raw.events),
     sessions: pickSessions(raw.sessions),
     completions: Array.isArray(raw.completions)
       ? raw.completions.filter(

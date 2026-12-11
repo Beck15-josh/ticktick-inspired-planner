@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { Task, TaskStatus } from "../../types";
 import { useApp } from "../../state/AppContext";
+import { useCalendar } from "../../calendar/CalendarContext";
 import { useToast } from "../Toast";
 import { useConfirm } from "../Confirm";
 import { useTaskDialog } from "../TaskDialog";
@@ -15,11 +16,20 @@ const STATUS_OPTIONS: { value: TaskStatus; label: string }[] = [
 
 export function TaskMenu({ task, align = "right" }: { task: Task; align?: "left" | "right" }) {
   const { state, dispatch } = useApp();
+  const {
+    settings: calendarSettings,
+    sendTaskToGoogle,
+    removeTaskFromGoogle,
+    isTaskLinked,
+  } = useCalendar();
   const { notify } = useToast();
   const confirm = useConfirm();
   const { openTask } = useTaskDialog();
   const [open, setOpen] = useState(false);
+  const [googleBusy, setGoogleBusy] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
+  const googleCalendarId = calendarSettings.googleWriteCalendarId;
+  const linked = isTaskLinked(task.id);
 
   useEffect(() => {
     if (!open) return;
@@ -64,6 +74,37 @@ export function TaskMenu({ task, align = "right" }: { task: Task; align?: "left"
     if (!ok) return;
     dispatch({ type: "task/delete", id: task.id });
     notify("Task deleted");
+  };
+
+  const sendToGoogle = async () => {
+    setOpen(false);
+    setGoogleBusy(true);
+    try {
+      await sendTaskToGoogle(task);
+    } catch (cause) {
+      notify(cause instanceof Error ? cause.message : "Could not send this task to Google Calendar.");
+    } finally {
+      setGoogleBusy(false);
+    }
+  };
+
+  const removeFromGoogle = async () => {
+    setOpen(false);
+    const ok = await confirm({
+      title: "Remove the Google Calendar copy?",
+      message: `The Tempo task stays. Only “${task.title}” is removed from Google Calendar.`,
+      confirmLabel: "Remove copy",
+      danger: true,
+    });
+    if (!ok) return;
+    setGoogleBusy(true);
+    try {
+      await removeTaskFromGoogle(task.id);
+    } catch (cause) {
+      notify(cause instanceof Error ? cause.message : "Could not remove the Google Calendar copy.");
+    } finally {
+      setGoogleBusy(false);
+    }
   };
 
   return (
@@ -126,6 +167,26 @@ export function TaskMenu({ task, align = "right" }: { task: Task; align?: "left"
           <button type="button" role="menuitem" onClick={duplicate}>
             <Icon name="plus" size={15} /> Duplicate
           </button>
+          {googleCalendarId ? (
+            <>
+              <div className="menu-divider" />
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => void sendToGoogle()}
+                disabled={googleBusy || !task.dueDate}
+                title={task.dueDate ? undefined : "Add a date to this task first"}
+              >
+                <Icon name="calendar" size={15} />
+                {googleBusy ? "Saving…" : linked ? "Update Google Calendar" : "Add to Google Calendar"}
+              </button>
+              {linked ? (
+                <button type="button" role="menuitem" onClick={() => void removeFromGoogle()} disabled={googleBusy}>
+                  <Icon name="close" size={15} /> Remove Google copy
+                </button>
+              ) : null}
+            </>
+          ) : null}
           <button type="button" role="menuitem" className="menu-danger" onClick={remove}>
             <Icon name="trash" size={15} /> Delete
           </button>

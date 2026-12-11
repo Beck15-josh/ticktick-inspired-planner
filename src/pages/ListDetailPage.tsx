@@ -5,6 +5,7 @@ import { QuickAdd } from "../components/QuickAdd";
 import { TaskViews } from "../components/task/TaskViews";
 import { ListDialog } from "../components/ListDialog";
 import { Icon } from "../components/Icon";
+import { ListIcon } from "../components/EntityIcon";
 import { useTaskDialog } from "../components/TaskDialog";
 import { useApp } from "../state/AppContext";
 import { INBOX_ID } from "../data/seed";
@@ -46,8 +47,8 @@ export function ListDetailPage() {
         }
         title={
           <span className="list-title">
-            <span className="list-title-emoji" style={{ background: `${list.color}1a` }}>
-              {list.emoji}
+            <span className="list-title-emoji" style={{ background: `${list.color}1a`, color: list.color }}>
+              <ListIcon list={list} size={18} />
             </span>
             {list.name}
           </span>

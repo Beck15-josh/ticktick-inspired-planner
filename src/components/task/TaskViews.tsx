@@ -71,7 +71,7 @@ export function TaskViews({ tasks, listId, showList, emptyTitle, emptyHint, addD
           defaults={{ listId, ...addDefaults }}
         />
       ) : (
-        <div className="views-body" role="tabpanel">
+        <div className="views-body" role="tabpanel" key={view}>
           {view === "list" ? (
             <ListView
               tasks={visibleTasks}

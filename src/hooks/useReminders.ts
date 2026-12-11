@@ -12,11 +12,15 @@ export function useReminderEngine() {
   const { state } = useApp();
   const { notify } = useToast();
   const fired = useRef<Set<string>>(new Set());
+  // Read the latest tasks without restarting the timer on every change.
+  const tasksRef = useRef(state.tasks);
+  tasksRef.current = state.tasks;
+  const notifications = state.settings.notifications;
 
   useEffect(() => {
     const check = () => {
       const now = Date.now();
-      state.tasks.forEach((task) => {
+      tasksRef.current.forEach((task) => {
         if (task.status === "done" || !task.dueDate || task.reminder === null) return;
         const due = dueDateObject(task.dueDate, task.dueTime ?? "09:00");
         if (!due) return;
@@ -30,7 +34,7 @@ export function useReminderEngine() {
           ? `${task.title} · ${formatTime(task.dueTime)}`
           : `${task.title} is due today`;
         notify(message);
-        if (state.settings.notifications && "Notification" in window && Notification.permission === "granted") {
+        if (notifications && "Notification" in window && Notification.permission === "granted") {
           try {
             new Notification("Tempo reminder", { body: message, icon: "/icons/icon-192.png", tag: key });
           } catch {
@@ -43,5 +47,5 @@ export function useReminderEngine() {
     check();
     const timer = window.setInterval(check, 30_000);
     return () => window.clearInterval(timer);
-  }, [state.tasks, state.settings.notifications, notify]);
+  }, [notifications, notify]);
 }

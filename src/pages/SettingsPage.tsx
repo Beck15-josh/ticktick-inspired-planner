@@ -5,6 +5,7 @@ import { isHexColor } from "../lib/accent";
 import { PageHeader } from "../components/PageHeader";
 import { Icon } from "../components/Icon";
 import { useApp } from "../state/AppContext";
+import { useCalendar } from "../calendar/CalendarContext";
 import { useToast } from "../components/Toast";
 import { useConfirm } from "../components/Confirm";
 import { normalizeState } from "../data/repository";
@@ -21,6 +22,7 @@ const THEMES: { value: Theme; label: string; hint: string }[] = [
 
 export function SettingsPage() {
   const { state, dispatch } = useApp();
+  const { settings: calendarSettings, status: googleStatus, events } = useCalendar();
   const { notify } = useToast();
   const confirm = useConfirm();
   const { canInstall, installed, promptInstall } = useInstallPrompt();
@@ -209,6 +211,48 @@ export function SettingsPage() {
               ? `Custom color ${settings.accent.toUpperCase()}`
               : `${accentName ?? "Forest"} accent`}
           </p>
+        </section>
+
+        <section className="settings-card">
+          <header className="settings-head">
+            <span className="settings-icon">
+              <Icon name="calendar" size={18} />
+            </span>
+            <div>
+              <h2>Calendars</h2>
+              <p>Google and Apple events next to your tasks.</p>
+            </div>
+          </header>
+          <div className="settings-row">
+            <div>
+              <p className="settings-label">Google Calendar</p>
+              <p className="settings-hint">
+                {googleStatus === "connected"
+                  ? `${calendarSettings.googleSelectedIds.length} calendar${calendarSettings.googleSelectedIds.length === 1 ? "" : "s"} selected.`
+                  : googleStatus === "expired"
+                    ? "Connection expired. Reconnect to update events."
+                    : googleStatus === "not_configured"
+                      ? "Add a free Google OAuth client ID to connect."
+                      : "Not connected."}
+              </p>
+            </div>
+            <span className={cx("status-pill", googleStatus === "connected" && "is-on")}>
+              {googleStatus === "connected" ? "On" : googleStatus === "expired" ? "Expired" : "Off"}
+            </span>
+          </div>
+          <div className="settings-row">
+            <div>
+              <p className="settings-label">Calendar events</p>
+              <p className="settings-hint">
+                {events.length > 0
+                  ? `${events.length} event${events.length === 1 ? "" : "s"} imported. Apple .ics files are included.`
+                  : "Import Apple .ics files or connect Google to see events here."}
+              </p>
+            </div>
+          </div>
+          <Link to="/calendars" className="settings-link">
+            Manage calendars <Icon name="arrowRight" size={14} />
+          </Link>
         </section>
 
         <section className="settings-card">

@@ -1,0 +1,97 @@
+export type ExternalCalendarSource = "google" | "ics";
+
+/**
+ * A read-only event from Google Calendar or an imported .ics calendar.
+ * Dates use local YYYY-MM-DD keys. End dates are inclusive for display.
+ * Timed events can end on a later local date.
+ */
+export interface ExternalEvent {
+  id: string;
+  source: ExternalCalendarSource;
+  calendarId: string;
+  calendarName: string;
+  title: string;
+  notes?: string;
+  location?: string;
+  startDate: string;
+  startTime: string | null;
+  endDate: string;
+  endTime: string | null;
+  allDay: boolean;
+  color?: string;
+  url?: string;
+  isCanvas?: boolean;
+  updatedAt?: string;
+}
+
+export interface GoogleCalendarInfo {
+  id: string;
+  summary: string;
+  description?: string;
+  backgroundColor?: string;
+  foregroundColor?: string;
+  primary: boolean;
+  accessRole: string;
+}
+
+export interface IcsSource {
+  id: string;
+  name: string;
+  url: string | null;
+  eventCount: number;
+  importedAt: string;
+  lastError?: string | null;
+}
+
+export interface GoogleTaskLink {
+  calendarId: string;
+  eventId: string;
+  htmlLink?: string;
+  updatedAt: string;
+  /** The task timestamp that was last sent, used to avoid repeat updates. */
+  taskUpdatedAt?: string;
+}
+
+/** A Tempo task created from a Canvas event. The key is the event id. */
+export interface CanvasTaskLink {
+  taskId: string;
+  /** Title + due date, used to avoid a second copy if an event id changes. */
+  signature: string;
+  createdAt: string;
+}
+
+export interface CalendarSettings {
+  googleClientId: string;
+  googleCalendars: GoogleCalendarInfo[];
+  googleSelectedIds: string[];
+  googleWriteCalendarId: string | null;
+  googleLastSyncAt: string | null;
+  googleLastError: string | null;
+  icsSources: IcsSource[];
+  events: ExternalEvent[];
+  taskLinks: Record<string, GoogleTaskLink>;
+  googleAddTasks: boolean;
+  convertedEventIds: string[];
+  canvasAutoTasks: boolean;
+  canvasTaskLinks: Record<string, CanvasTaskLink>;
+  /** Event ids the user deleted from Tempo. They stay out of future syncs. */
+  canvasDismissed: string[];
+}
+
+export interface IcsParseOptions {
+  sourceId: string;
+  fallbackName: string;
+  /** Inclusive local date keys used to expand repeating events. */
+  rangeStart: string;
+  rangeEnd: string;
+  color?: string;
+}
+
+export interface IcsParseResult {
+  name: string;
+  events: ExternalEvent[];
+  warnings: string[];
+  skipped: number;
+}
+
+export type GoogleConnectionStatus = "not_configured" | "disconnected" | "expired" | "connected";

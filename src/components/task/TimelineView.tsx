@@ -67,7 +67,12 @@ export function TimelineView({ tasks, lists, showList, listId }: TimelineViewPro
                 return (
                   <li
                     key={task.id}
-                    className={cx("timeline-card", task.status === "done" && "is-done", `prio-${task.priority}`)}
+                    className={cx(
+                      "timeline-card",
+                      task.status === "done" && "is-done",
+                      task.kind === "assignment" && "is-assignment",
+                      `prio-${task.priority}`,
+                    )}
                   >
                     <TaskCheck task={task} size="sm" onToggle={() => dispatch({ type: "task/toggle", id: task.id })} />
                     <div className="timeline-card-body">
@@ -107,7 +112,12 @@ export function TimelineView({ tasks, lists, showList, listId }: TimelineViewPro
                 return (
                   <li
                     key={task.id}
-                    className={cx("timeline-card", task.status === "done" && "is-done", `prio-${task.priority}`)}
+                    className={cx(
+                      "timeline-card",
+                      task.status === "done" && "is-done",
+                      task.kind === "assignment" && "is-assignment",
+                      `prio-${task.priority}`,
+                    )}
                   >
                     <TaskCheck task={task} size="sm" onToggle={() => dispatch({ type: "task/toggle", id: task.id })} />
                     <div className="timeline-card-body">

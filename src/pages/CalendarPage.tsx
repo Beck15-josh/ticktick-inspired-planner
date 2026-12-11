@@ -444,6 +444,7 @@ export function CalendarPage() {
                           compactMeta
                           listName={listMap.get(task.listId)?.name}
                           listColor={listMap.get(task.listId)?.color}
+                          lists={state.lists}
                         />
                       ))}
                     </ul>

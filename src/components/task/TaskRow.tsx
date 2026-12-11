@@ -1,5 +1,5 @@
 import { memo, useState } from "react";
-import type { Task } from "../../types";
+import type { Task, TaskList } from "../../types";
 import { useAppDispatch } from "../../state/AppContext";
 import { useToast } from "../Toast";
 import { TaskCheck } from "../TaskCheck";
@@ -16,9 +16,10 @@ interface TaskRowProps {
   listColor?: string;
   showList?: boolean;
   compactMeta?: boolean;
+  lists: TaskList[];
 }
 
-export const TaskRow = memo(function TaskRow({ task, listName, listColor, showList, compactMeta }: TaskRowProps) {
+export const TaskRow = memo(function TaskRow({ task, listName, listColor, showList, compactMeta, lists }: TaskRowProps) {
   const dispatch = useAppDispatch();
   const { notify } = useToast();
   const { openTask } = useTaskDialog();
@@ -91,7 +92,7 @@ export const TaskRow = memo(function TaskRow({ task, listName, listColor, showLi
           ) : null}
         </div>
         <div className="task-actions">
-          <TaskMenu task={task} />
+          <TaskMenu task={task} lists={lists} />
         </div>
       </SwipeRow>
     </li>

@@ -3,10 +3,12 @@ import type { Task, TaskList } from "../../types";
 import { dayNumber, formatDate, formatWeekday, relativeDay } from "../../lib/date";
 import { sortByTime } from "../../lib/recurrence";
 import { useApp } from "../../state/AppContext";
+import { useToast } from "../Toast";
 import { useTaskDialog } from "../TaskDialog";
 import { TaskCheck } from "../TaskCheck";
 import { TaskMenu } from "./TaskMenu";
 import { TaskMeta } from "./TaskMeta";
+import { SwipeRow } from "./SwipeRow";
 import { Icon } from "../Icon";
 import { cx } from "../../lib/utils";
 
@@ -19,8 +21,18 @@ interface TimelineViewProps {
 
 export function TimelineView({ tasks, lists, showList, listId }: TimelineViewProps) {
   const { dispatch } = useApp();
+  const { notify } = useToast();
   const { openNew, openTask } = useTaskDialog();
   const listMap = new Map(lists.map((list) => [list.id, list]));
+
+  const toggle = (task: Task) => {
+    dispatch({ type: "task/toggle", id: task.id });
+    if (task.status !== "done") {
+      notify(task.repeat ? "Done — recurring task moved to its next date" : "Task completed", {
+        tone: "success",
+      });
+    }
+  };
 
   const groups = useMemo(() => {
     const map = new Map<string, Task[]>();
@@ -74,14 +86,21 @@ export function TimelineView({ tasks, lists, showList, listId }: TimelineViewPro
                       `prio-${task.priority}`,
                     )}
                   >
-                    <TaskCheck task={task} size="sm" onToggle={() => dispatch({ type: "task/toggle", id: task.id })} />
-                    <div className="timeline-card-body">
-                      <button type="button" className="task-title-btn" onClick={() => openTask(task)}>
-                        <span className="task-title">{task.title}</span>
-                      </button>
-                      <TaskMeta task={task} showList={showList} hideDate listName={list?.name} listColor={list?.color} />
-                    </div>
-                    <TaskMenu task={task} />
+                    <SwipeRow
+                      className="timeline-card-swipe"
+                      onComplete={() => toggle(task)}
+                      completed={task.status === "done"}
+                      label={task.repeat ? "Done" : "Complete"}
+                    >
+                      <TaskCheck task={task} size="sm" onToggle={() => toggle(task)} />
+                      <div className="timeline-card-body">
+                        <button type="button" className="task-title-btn" onClick={() => openTask(task)}>
+                          <span className="task-title">{task.title}</span>
+                        </button>
+                        <TaskMeta task={task} showList={showList} hideDate listName={list?.name} listColor={list?.color} />
+                      </div>
+                      <TaskMenu task={task} lists={lists} />
+                    </SwipeRow>
                   </li>
                 );
               })}
@@ -119,14 +138,21 @@ export function TimelineView({ tasks, lists, showList, listId }: TimelineViewPro
                       `prio-${task.priority}`,
                     )}
                   >
-                    <TaskCheck task={task} size="sm" onToggle={() => dispatch({ type: "task/toggle", id: task.id })} />
-                    <div className="timeline-card-body">
-                      <button type="button" className="task-title-btn" onClick={() => openTask(task)}>
-                        <span className="task-title">{task.title}</span>
-                      </button>
-                      <TaskMeta task={task} showList={showList} hideDate listName={list?.name} listColor={list?.color} />
-                    </div>
-                    <TaskMenu task={task} />
+                    <SwipeRow
+                      className="timeline-card-swipe"
+                      onComplete={() => toggle(task)}
+                      completed={task.status === "done"}
+                      label={task.repeat ? "Done" : "Complete"}
+                    >
+                      <TaskCheck task={task} size="sm" onToggle={() => toggle(task)} />
+                      <div className="timeline-card-body">
+                        <button type="button" className="task-title-btn" onClick={() => openTask(task)}>
+                          <span className="task-title">{task.title}</span>
+                        </button>
+                        <TaskMeta task={task} showList={showList} hideDate listName={list?.name} listColor={list?.color} />
+                      </div>
+                      <TaskMenu task={task} lists={lists} />
+                    </SwipeRow>
                   </li>
                 );
               })}

@@ -30,7 +30,7 @@ export function ListView({ tasks, lists, showList, showCompleted, group = true }
           {open.map((task) => {
             const list = listMap.get(task.listId);
             return (
-              <TaskRow key={task.id} task={task} showList={showList} listName={list?.name} listColor={list?.color} />
+              <TaskRow key={task.id} task={task} showList={showList} listName={list?.name} listColor={list?.color} lists={lists} />
             );
           })}
         </ul>
@@ -51,7 +51,7 @@ export function ListView({ tasks, lists, showList, showCompleted, group = true }
             {showDone ? (
               <ul className="task-list">
                 {done.map((task) => (
-                  <TaskRow key={task.id} task={task} showList={showList} listName={listMap.get(task.listId)?.name} listColor={listMap.get(task.listId)?.color} />
+                  <TaskRow key={task.id} task={task} showList={showList} listName={listMap.get(task.listId)?.name} listColor={listMap.get(task.listId)?.color} lists={lists} />
                 ))}
               </ul>
             ) : null}
@@ -93,6 +93,7 @@ export function ListView({ tasks, lists, showList, showCompleted, group = true }
                   showList={showList}
                   listName={list?.name}
                   listColor={list?.color}
+                  lists={lists}
                 />
               );
             })}
@@ -128,7 +129,7 @@ export function ListView({ tasks, lists, showList, showCompleted, group = true }
               {done.map((task) => {
                 const list = listMap.get(task.listId);
                 return (
-                  <TaskRow key={task.id} task={task} showList={showList} listName={list?.name} listColor={list?.color} />
+                  <TaskRow key={task.id} task={task} showList={showList} listName={list?.name} listColor={list?.color} lists={lists} />
                 );
               })}
             </ul>

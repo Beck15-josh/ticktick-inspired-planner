@@ -16,7 +16,10 @@ interface SwipeRowProps {
   completed?: boolean;
   children: ReactNode;
   className?: string;
+  contentClassName?: string;
   label?: string;
+  /** Board cards use native drag on desktop, so ignore mouse swipes there. */
+  mouse?: boolean;
 }
 
 const THRESHOLD = 70;
@@ -28,7 +31,15 @@ const COMPLETE_DELAY = 190;
  * page, so normal scrolling never changes a task. The checkbox stays available.
  * Finished rows show "Undo" and swipe back to open.
  */
-export function SwipeRow({ onComplete, completed, children, className, label = "Complete" }: SwipeRowProps) {
+export function SwipeRow({
+  onComplete,
+  completed,
+  children,
+  className,
+  contentClassName,
+  label = "Complete",
+  mouse = true,
+}: SwipeRowProps) {
   const [offset, setOffset] = useState(0);
   const [dragging, setDragging] = useState(false);
   const [finishing, setFinishing] = useState(false);
@@ -76,7 +87,7 @@ export function SwipeRow({ onComplete, completed, children, className, label = "
 
   const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
     if (finishing) return;
-    if (event.pointerType === "mouse" && event.button !== 0) return;
+    if (event.pointerType === "mouse" && (!mouse || event.button !== 0)) return;
     gesture.current = {
       startX: event.clientX,
       startY: event.clientY,
@@ -155,7 +166,7 @@ export function SwipeRow({ onComplete, completed, children, className, label = "
         </span>
       </div>
       <div
-        className="swipe-row-content"
+        className={cx("swipe-row-content", contentClassName)}
         style={{
           transform: offset !== 0 ? `translate3d(${offset}px, 0, 0)` : undefined,
           transition: resetting ? "none" : undefined,

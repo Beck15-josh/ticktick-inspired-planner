@@ -3,6 +3,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useMemo,
   useRef,
   useState,
   type ReactNode,
@@ -933,6 +934,11 @@ export function CalendarProvider({ children }: { children: ReactNode }) {
       }
       if (!dismissed.has(eventId)) newlyDismissed.push(eventId);
       dismissed.add(eventId);
+      // Also remember the title and date. A refreshed feed can give the same
+      // assignment a new event id, and it must not come back as a new task.
+      const signatureKey = `sig:${link.signature}`;
+      if (!dismissed.has(signatureKey)) newlyDismissed.push(signatureKey);
+      dismissed.add(signatureKey);
       dirty = true;
     });
 
@@ -974,8 +980,15 @@ export function CalendarProvider({ children }: { children: ReactNode }) {
     const firstDay = todayKey();
     current.events.forEach((event) => {
       if (!event.isCanvas || !event.startDate || event.startDate < firstDay) return;
-      if (dismissed.has(event.id) || nextLinks[event.id] || converted.has(event.id)) return;
       const signature = canvasSignature(event);
+      if (
+        dismissed.has(event.id) ||
+        dismissed.has(`sig:${signature}`) ||
+        nextLinks[event.id] ||
+        converted.has(event.id)
+      ) {
+        return;
+      }
       if (signatures.has(signature) || existingSignatures.has(signature)) return;
       if (canvasCreatingRef.current.has(event.id)) return;
       canvasCreatingRef.current.add(event.id);
@@ -1014,7 +1027,16 @@ export function CalendarProvider({ children }: { children: ReactNode }) {
     }));
   }, [settings.googleSelectedIds, settings.googleCalendars, settings.googleWriteCalendarId, status, token]);
 
-  const value: CalendarContextValue = {
+  const setGoogleClientId = useCallback((clientId: string) => {
+    setSettings((previous) => ({ ...previous, googleClientId: clientId.trim() }));
+  }, []);
+
+  const clearError = useCallback(() => setError(null), []);
+
+  // Keep the context value stable when only tasks change. Without this, every
+  // task toggle re-renders each calendar consumer.
+  const value: CalendarContextValue = useMemo(
+    () => ({
     settings,
     status,
     events: settings.events,
@@ -1022,8 +1044,7 @@ export function CalendarProvider({ children }: { children: ReactNode }) {
     busy,
     taskBusyId,
     autoTaskBusy,
-    setGoogleClientId: (clientId) =>
-      setSettings((previous) => ({ ...previous, googleClientId: clientId.trim() })),
+    setGoogleClientId,
     connectGoogle,
     syncGoogle,
     disconnectGoogle,
@@ -1043,8 +1064,38 @@ export function CalendarProvider({ children }: { children: ReactNode }) {
     isTaskLinked,
     convertEventToTask,
     isEventConverted,
-    clearError: () => setError(null),
-  };
+    clearError,
+    }),
+    [
+      settings,
+      status,
+      error,
+      busy,
+      taskBusyId,
+      autoTaskBusy,
+      setGoogleClientId,
+      connectGoogle,
+      syncGoogle,
+      disconnectGoogle,
+      toggleGoogleCalendar,
+      setGoogleWriteCalendar,
+      setGoogleAddTasks,
+      setCanvasAutoTasks,
+      importIcsFile,
+      importIcsUrl,
+      refreshIcsSource,
+      removeIcsSource,
+      exportTasksIcs,
+      eventsOnDate,
+      upcomingEvents,
+      sendTaskToGoogle,
+      removeTaskFromGoogle,
+      isTaskLinked,
+      convertEventToTask,
+      isEventConverted,
+      clearError,
+    ],
+  );
 
   return <CalendarContext.Provider value={value}>{children}</CalendarContext.Provider>;
 }

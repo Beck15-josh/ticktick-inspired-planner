@@ -3,6 +3,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useMemo,
   useRef,
   useState,
   type FormEvent,
@@ -85,9 +86,12 @@ export function TaskDialogProvider({ children }: { children: ReactNode }) {
 
   const task = active?.mode === "edit" ? state.tasks.find((item) => item.id === active.taskId) : undefined;
   const showEditor = Boolean(active && (active.mode === "new" || task));
+  // The provider re-renders when tasks change. Keep the context object stable so
+  // task rows do not all re-render with it.
+  const dialogValue = useMemo(() => ({ openNew, openTask }), [openNew, openTask]);
 
   return (
-    <TaskDialogContext.Provider value={{ openNew, openTask }}>
+    <TaskDialogContext.Provider value={dialogValue}>
       {children}
       {showEditor ? (
         <TaskEditor

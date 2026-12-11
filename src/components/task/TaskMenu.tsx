@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import type { Task, TaskStatus } from "../../types";
-import { useApp } from "../../state/AppContext";
+import type { Task, TaskList, TaskStatus } from "../../types";
+import { useAppDispatch } from "../../state/AppContext";
 import { useCalendar } from "../../calendar/CalendarContext";
 import { useToast } from "../Toast";
 import { useConfirm } from "../Confirm";
@@ -14,8 +14,16 @@ const STATUS_OPTIONS: { value: TaskStatus; label: string }[] = [
   { value: "done", label: "Completed" },
 ];
 
-export function TaskMenu({ task, align = "right" }: { task: Task; align?: "left" | "right" }) {
-  const { state, dispatch } = useApp();
+export function TaskMenu({
+  task,
+  align = "right",
+  lists,
+}: {
+  task: Task;
+  align?: "left" | "right";
+  lists: TaskList[];
+}) {
+  const dispatch = useAppDispatch();
   const {
     settings: calendarSettings,
     sendTaskToGoogle,
@@ -145,7 +153,7 @@ export function TaskMenu({ task, align = "right" }: { task: Task; align?: "left"
           ))}
           <div className="menu-divider" />
           <p className="menu-label">Move to list</p>
-          {state.lists.map((list) => (
+          {lists.map((list) => (
             <button
               type="button"
               role="menuitemradio"

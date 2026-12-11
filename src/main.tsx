@@ -11,7 +11,9 @@ createRoot(document.getElementById("root")!).render(
 
 if ("serviceWorker" in navigator && import.meta.env.PROD) {
   window.addEventListener("load", () => {
-    navigator.serviceWorker.register("./sw.js").catch((error) => {
+    // Always check the network for a new worker, so an update is not hidden by
+    // the browser's HTTP cache.
+    navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" }).catch((error) => {
       console.warn("Service worker registration failed", error);
     });
   });

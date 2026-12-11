@@ -14,6 +14,7 @@ import {
 } from "../../lib/date";
 import { sortByTime } from "../../lib/recurrence";
 import { useApp } from "../../state/AppContext";
+import { useToast } from "../Toast";
 import { useCalendar } from "../../calendar/CalendarContext";
 import { EventItem } from "../calendar/EventItem";
 import { useTaskDialog } from "../TaskDialog";
@@ -21,6 +22,7 @@ import { Icon } from "../Icon";
 import { TaskCheck } from "../TaskCheck";
 import { TaskMenu } from "./TaskMenu";
 import { TaskMeta } from "./TaskMeta";
+import { SwipeRow } from "./SwipeRow";
 import { cx } from "../../lib/utils";
 
 interface CalendarTaskViewProps {
@@ -32,6 +34,7 @@ interface CalendarTaskViewProps {
 
 export function CalendarTaskView({ tasks, lists, showList, listId }: CalendarTaskViewProps) {
   const { state, dispatch } = useApp();
+  const { notify } = useToast();
   const { eventsOnDate, convertEventToTask, isEventConverted } = useCalendar();
   const { openNew, openTask } = useTaskDialog();
   const [month, setMonth] = useState(startOfMonth(todayKey()));
@@ -55,6 +58,15 @@ export function CalendarTaskView({ tasks, lists, showList, listId }: CalendarTas
   const selectedTasks = selected ? byDate.get(selected) ?? [] : [];
   const selectedEvents = selected ? eventsOnDate(selected) : [];
   const noDateTasks = tasks.filter((task) => !task.dueDate && task.status !== "done");
+
+  const toggle = (task: Task) => {
+    dispatch({ type: "task/toggle", id: task.id });
+    if (task.status !== "done") {
+      notify(task.repeat ? "Done — recurring task moved to its next date" : "Task completed", {
+        tone: "success",
+      });
+    }
+  };
 
   const shiftMonth = (amount: number) => {
     const [year, monthNumber] = month.split("-").map(Number);
@@ -184,20 +196,28 @@ export function CalendarTaskView({ tasks, lists, showList, listId }: CalendarTas
                 return (
                   <li
                     key={task.id}
-                    className={cx("task-row compact", task.status === "done" && "is-done", `prio-${task.priority}`)}
+                    className={cx(
+                      "task-row compact",
+                      task.status === "done" && "is-done",
+                      task.kind === "assignment" && "is-assignment",
+                      `prio-${task.priority}`,
+                    )}
                   >
-                    <TaskCheck
-                      task={task}
-                      size="sm"
-                      onToggle={() => dispatch({ type: "task/toggle", id: task.id })}
-                    />
-                    <div className="task-body">
-                      <button type="button" className="task-title-btn" onClick={() => openTask(task)}>
-                        <span className="task-title">{task.title}</span>
-                      </button>
-                      <TaskMeta task={task} showList={showList} hideDate listName={list?.name} listColor={list?.color} />
-                    </div>
-                    <TaskMenu task={task} />
+                    <SwipeRow
+                      className="task-row-swipe"
+                      onComplete={() => toggle(task)}
+                      completed={task.status === "done"}
+                      label={task.repeat ? "Done" : "Complete"}
+                    >
+                      <TaskCheck task={task} size="sm" onToggle={() => toggle(task)} />
+                      <div className="task-body">
+                        <button type="button" className="task-title-btn" onClick={() => openTask(task)}>
+                          <span className="task-title">{task.title}</span>
+                        </button>
+                        <TaskMeta task={task} showList={showList} hideDate listName={list?.name} listColor={list?.color} />
+                      </div>
+                      <TaskMenu task={task} lists={lists} />
+                    </SwipeRow>
                   </li>
                 );
               })}

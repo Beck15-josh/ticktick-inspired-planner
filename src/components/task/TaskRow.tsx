@@ -17,10 +17,12 @@ interface TaskRowProps {
   listColor?: string;
   showList?: boolean;
   compactMeta?: boolean;
+  /** Completed rows stay normal text, without a line through the title. */
+  plainDone?: boolean;
   lists: TaskList[];
 }
 
-export const TaskRow = memo(function TaskRow({ task, listName, listColor, showList, compactMeta, lists }: TaskRowProps) {
+export const TaskRow = memo(function TaskRow({ task, listName, listColor, showList, compactMeta, plainDone, lists }: TaskRowProps) {
   const dispatch = useAppDispatch();
   const { notify } = useToast();
   const { openTask } = useTaskDialog();
@@ -40,6 +42,7 @@ export const TaskRow = memo(function TaskRow({ task, listName, listColor, showLi
       className={cx(
         "task-row",
         done && "is-done",
+        done && plainDone && "is-done-plain",
         task.status === "doing" && "is-doing",
         task.kind === "assignment" && "is-assignment",
         `prio-${task.priority}`,

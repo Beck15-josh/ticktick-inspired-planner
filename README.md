@@ -16,7 +16,9 @@ works, and the data model is ready for a Cloudflare backend later.
   Today, Inbox, Upcoming, lists, and the board. The Completed page keeps its
   title, notes, due date, list, priority, assignment and calendar labels.
   Reopen a task with its check box or swipe, and it returns to its list and date.
-  Completed tasks are saved with the rest of the planner on this device.
+  The Calendar day view and selected-day panel also keep finished work in a
+  separate Completed box under the active tasks. Completed tasks are saved with
+  the rest of the planner on this device.
 - **One item per assignment.** A Canvas or Google Calendar event that already has
   a Tempo task shows once, as that task, with a small source label. Calendar
   refreshes and new event ids do not make a second copy.

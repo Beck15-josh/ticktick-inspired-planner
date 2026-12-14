@@ -559,6 +559,66 @@ h3 {
 }
 
 /* ---------------------------------------------
+   Completed box under a calendar day
+---------------------------------------------- */
+.completed-day-panel {
+  margin-top: 12px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.completed-day-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0 2px 8px;
+}
+
+.completed-day-head h2 {
+  font-size: 16px;
+  font-weight: 690;
+}
+
+.completed-day-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.completed-day-panel .completed-day-list {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.task-row.is-done.is-done-plain {
+  opacity: 1;
+}
+
+.task-row.is-done.is-done-plain .task-title {
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.task-row.is-done.is-done-plain .task-note {
+  color: var(--muted);
+  text-decoration: none;
+}
+
+/* ---------------------------------------------
    Quick Add: due preview and small date editor
 ---------------------------------------------- */
 .quick-add-form {

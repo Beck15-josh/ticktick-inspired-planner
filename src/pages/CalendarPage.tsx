@@ -9,6 +9,7 @@ import { ImportantEventDialog } from "../components/calendar/ImportantEventDialo
 import { PageHeader } from "../components/PageHeader";
 import { Icon } from "../components/Icon";
 import { TaskRow } from "../components/task/TaskRow";
+import { DayCompletedPanel } from "../components/calendar/DayCompletedPanel";
 import { useTaskDialog } from "../components/TaskDialog";
 import { useApp } from "../state/AppContext";
 import {
@@ -114,9 +115,13 @@ export function CalendarPage() {
   const week = weekDays(anchor, weekStartsOn);
   const headerDays = weekDays(todayKey(), weekStartsOn);
   const selectedTasks = byDate.get(selected) ?? [];
+  const selectedOpenTasks = selectedTasks.filter((task) => task.status !== "done");
+  const selectedCompletedTasks = selectedTasks.filter((task) => task.status === "done");
   const selectedEvents = eventsByDate.get(selected) ?? NO_EVENTS;
   const selectedImportant = importantByDate.get(selected) ?? NO_IMPORTANT;
-  const untimed = (byDate.get(anchor) ?? []).filter((task) => !task.dueTime);
+  const dayTasks = byDate.get(anchor) ?? [];
+  const dayCompletedTasks = dayTasks.filter((task) => task.status === "done");
+  const untimed = dayTasks.filter((task) => !task.dueTime && task.status !== "done");
   const anchorEvents = eventsByDate.get(anchor) ?? NO_EVENTS;
   const anchorImportant = importantByDate.get(anchor) ?? NO_IMPORTANT;
   const allDayEvents = anchorEvents.filter((event) => event.allDay);
@@ -432,11 +437,11 @@ export function CalendarPage() {
                     </div>
                   </div>
                 ) : null}
-                {selectedTasks.length ? (
+                {selectedOpenTasks.length ? (
                   <>
                     <p className="agenda-subhead">Tasks</p>
                     <ul className="task-list agenda-task-list">
-                      {selectedTasks.map((task) => (
+                      {selectedOpenTasks.map((task) => (
                         <TaskRow
                           key={task.id}
                           task={task}
@@ -450,14 +455,21 @@ export function CalendarPage() {
                     </ul>
                   </>
                 ) : null}
-                {!selectedEvents.length && !selectedTasks.length && !selectedImportant.length ? (
+                {!selectedEvents.length &&
+                !selectedOpenTasks.length &&
+                !selectedImportant.length &&
+                !selectedCompletedTasks.length ? (
                   <p className="agenda-empty">A free day. Add a task, assignment, or important date.</p>
-                ) : (selectedEvents.length || selectedImportant.length) && !selectedTasks.length ? (
+                ) : (selectedEvents.length || selectedImportant.length) &&
+                  !selectedOpenTasks.length &&
+                  !selectedCompletedTasks.length ? (
                   <p className="agenda-empty small">No tasks on this day.</p>
                 ) : null}
               </div>
             </div>
           </section>
+
+          <DayCompletedPanel tasks={selectedCompletedTasks} lists={state.lists} />
 
           <section className="important-panel" aria-label="Important dates">
             <header className="important-head">
@@ -587,7 +599,8 @@ export function CalendarPage() {
       ) : null}
 
       {mode === "day" ? (
-        <div className="day-cal">
+        <>
+          <div className="day-cal">
           <div className="day-section">
             <span className="day-section-label">All day</span>
             <div className="day-untimed">
@@ -640,7 +653,7 @@ export function CalendarPage() {
           <div className="day-hours">
             {HOURS.map((hour) => {
               const hourTasks = (byDate.get(anchor) ?? []).filter((task) => {
-                if (!task.dueTime) return false;
+                if (task.status === "done" || !task.dueTime) return false;
                 const taskHour = Math.floor(timeToMinutes(task.dueTime) / 60);
                 if (hour === HOURS[0]) return taskHour <= HOURS[0];
                 if (hour === HOURS[HOURS.length - 1]) return taskHour >= HOURS[HOURS.length - 1];
@@ -702,7 +715,9 @@ export function CalendarPage() {
               );
             })}
           </div>
-        </div>
+          </div>
+          <DayCompletedPanel tasks={dayCompletedTasks} lists={state.lists} />
+        </>
       ) : null}
 
       {eventDetail ? <EventDialog event={eventDetail} onClose={() => setEventDetail(null)} /> : null}

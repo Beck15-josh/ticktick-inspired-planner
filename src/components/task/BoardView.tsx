@@ -16,7 +16,6 @@ import { completionMessage } from "../../lib/taskText";
 const COLUMNS: { status: TaskStatus; label: string; hint: string }[] = [
   { status: "todo", label: "To do", hint: "Queued up" },
   { status: "doing", label: "In progress", hint: "In motion" },
-  { status: "done", label: "Completed", hint: "Done and dusted" },
 ];
 
 interface BoardCardProps {
@@ -167,22 +166,20 @@ export function BoardView({ tasks, lists, showList, listId, sort = "due" }: Boar
                 <h3>{column.label}</h3>
                 <span className="group-count">{columnTasks.length}</span>
               </div>
-              {column.status !== "done" ? (
-                <button
-                  type="button"
-                  className="icon-btn tiny"
-                  aria-label={`Add task to ${column.label}`}
-                  onClick={() =>
-                    openNew({
-                      listId,
-                      status: column.status,
-                      dueDate: column.status === "doing" ? todayKey() : undefined,
-                    })
-                  }
-                >
-                  <Icon name="plus" size={16} />
-                </button>
-              ) : null}
+              <button
+                type="button"
+                className="icon-btn tiny"
+                aria-label={`Add task to ${column.label}`}
+                onClick={() =>
+                  openNew({
+                    listId,
+                    status: column.status,
+                    dueDate: column.status === "doing" ? todayKey() : undefined,
+                  })
+                }
+              >
+                <Icon name="plus" size={16} />
+              </button>
             </header>
             <p className="board-hint">{column.hint}</p>
             <div className="board-cards">
@@ -202,7 +199,7 @@ export function BoardView({ tasks, lists, showList, listId, sort = "due" }: Boar
                   className="board-empty"
                   onClick={() => openNew({ listId, status: column.status })}
                 >
-                  <Icon name="plus" size={14} /> {column.status === "done" ? "Nothing here yet" : "Add a task"}
+                  <Icon name="plus" size={14} /> Add a task
                 </button>
               ) : null}
             </div>

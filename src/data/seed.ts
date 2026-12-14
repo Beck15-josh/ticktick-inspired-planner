@@ -10,7 +10,7 @@ export const DEFAULT_SETTINGS: Settings = {
   weekStartsOn: 1,
   defaultView: "list",
   gridDensity: "comfortable",
-  showCompleted: true,
+  showCompleted: false,
   focusMinutes: 25,
   shortBreakMinutes: 5,
   longBreakMinutes: 15,

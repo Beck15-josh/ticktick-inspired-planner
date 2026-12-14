@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import type { Task, TaskDraft, ViewMode } from "../../types";
 import { VIEW_META } from "../../types";
 import { useApp } from "../../state/AppContext";
@@ -23,55 +24,49 @@ interface TaskViewsProps {
   group?: boolean;
 }
 
-type TaskFilter = "all" | "tasks" | "assignments" | "completed" | "overdue";
+type TaskFilter = "all" | "tasks" | "assignments" | "overdue";
 
 const FILTERS: { id: TaskFilter; label: string }[] = [
   { id: "all", label: "All" },
   { id: "tasks", label: "Tasks" },
   { id: "assignments", label: "Assignments" },
-  { id: "completed", label: "Completed" },
   { id: "overdue", label: "Overdue" },
 ];
 
 const FILTER_EMPTY: Record<Exclude<TaskFilter, "all">, string> = {
   tasks: "No tasks match this filter.",
   assignments: "No assignments match this filter.",
-  completed: "No completed items yet.",
   overdue: "Nothing overdue. You are up to date.",
 };
 
 export function TaskViews({ tasks, listId, showList, emptyTitle, emptyHint, addDefaults }: TaskViewsProps) {
   const { state, dispatch } = useApp();
+  const navigate = useNavigate();
   const view = state.settings.defaultView;
-  const showCompleted = state.settings.showCompleted;
   const [filter, setFilter] = useState<TaskFilter>("all");
   const [sort, setSort] = useState<TaskSort>("due");
 
-  const openCount = tasks.filter((task) => task.status !== "done").length;
+  // Completed tasks live in their own section. They never appear in active
+  // filters, even when an old save has the inline-completed setting on.
+  const active = tasks.filter((task) => task.status !== "done");
+  const openCount = active.length;
   const doneCount = tasks.length - openCount;
   const today = todayKey();
 
-  const filtered = tasks.filter((task) => {
+  const filtered = active.filter((task) => {
     switch (filter) {
       case "tasks":
         return task.kind !== "assignment";
       case "assignments":
         return task.kind === "assignment";
-      case "completed":
-        return task.status === "done";
       case "overdue":
-        return task.status !== "done" && task.dueDate !== null && task.dueDate < today;
+        return task.dueDate !== null && task.dueDate < today;
       default:
         return true;
     }
   });
 
   const sorted = sortTasksBy(filtered, sort);
-  const visibleTasks =
-    filter === "completed" || view === "board"
-      ? sorted
-      : sorted.filter((task) => task.status !== "done" || (filter === "all" && showCompleted));
-  const shownTasks = view === "board" ? sorted : visibleTasks;
 
   const setView = (next: ViewMode) => {
     if (next === view) return;
@@ -115,11 +110,20 @@ export function TaskViews({ tasks, listId, showList, emptyTitle, emptyHint, addD
               onClick={() => setFilter(item.id)}
             >
               {item.label}
-              {item.id === "overdue" && tasks.some((task) => task.status !== "done" && task.dueDate && task.dueDate < today) ? (
+              {item.id === "overdue" && active.some((task) => task.dueDate && task.dueDate < today) ? (
                 <span className="filter-dot" aria-hidden="true" />
               ) : null}
             </button>
           ))}
+          <button
+            type="button"
+            className="filter-chip filter-chip-completed"
+            onClick={() => navigate("/completed")}
+            title="Open the Completed section"
+          >
+            <Icon name="checkCircle" size={13} />
+            Completed
+          </button>
         </div>
         <label className="sort-picker">
           <span>Sort</span>
@@ -134,8 +138,8 @@ export function TaskViews({ tasks, listId, showList, emptyTitle, emptyHint, addD
         </label>
       </div>
 
-      {shownTasks.length === 0 ? (
-        filter !== "all" && tasks.length > 0 ? (
+      {sorted.length === 0 ? (
+        filter !== "all" && active.length > 0 ? (
           <div className="views-empty">
             <p>{FILTER_EMPTY[filter]}</p>
             <button type="button" className="text-btn" onClick={() => setFilter("all")}>
@@ -153,11 +157,9 @@ export function TaskViews({ tasks, listId, showList, emptyTitle, emptyHint, addD
         <div className="views-body" role="tabpanel" key={`${view}-${filter}`}>
           {view === "list" ? (
             <ListView
-              tasks={visibleTasks}
+              tasks={sorted}
               lists={state.lists}
               showList={showList}
-              showCompleted={filter === "completed" || showCompleted}
-              openCompleted={filter === "completed"}
               sort={sort}
             />
           ) : null}
@@ -165,13 +167,13 @@ export function TaskViews({ tasks, listId, showList, emptyTitle, emptyHint, addD
             <BoardView tasks={sorted} lists={state.lists} showList={showList} listId={listId} sort={sort} />
           ) : null}
           {view === "calendar" ? (
-            <CalendarTaskView tasks={visibleTasks} lists={state.lists} showList={showList} listId={listId} />
+            <CalendarTaskView tasks={sorted} lists={state.lists} showList={showList} listId={listId} />
           ) : null}
           {view === "timeline" ? (
-            <TimelineView tasks={visibleTasks} lists={state.lists} showList={showList} listId={listId} />
+            <TimelineView tasks={sorted} lists={state.lists} showList={showList} listId={listId} />
           ) : null}
           {view === "grid" ? (
-            <GridView tasks={visibleTasks} lists={state.lists} listId={listId} />
+            <GridView tasks={sorted} lists={state.lists} listId={listId} />
           ) : null}
         </div>
       )}

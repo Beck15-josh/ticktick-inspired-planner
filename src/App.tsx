@@ -8,6 +8,7 @@ import { Shell } from "./components/Shell";
 import { TodayPage } from "./pages/TodayPage";
 import { InboxPage } from "./pages/InboxPage";
 import { UpcomingPage } from "./pages/UpcomingPage";
+import { CompletedPage } from "./pages/CompletedPage";
 import { CalendarPage } from "./pages/CalendarPage";
 import { ListsPage } from "./pages/ListsPage";
 import { ListDetailPage } from "./pages/ListDetailPage";
@@ -43,6 +44,7 @@ export default function App() {
                     <Route path="/today" element={<TodayPage />} />
                     <Route path="/inbox" element={<InboxPage />} />
                     <Route path="/upcoming" element={<UpcomingPage />} />
+                    <Route path="/completed" element={<CompletedPage />} />
                     <Route path="/calendar" element={<CalendarPage />} />
                     <Route path="/calendars" element={<CalendarsPage />} />
                   <Route path="/lists" element={<ListsPage />} />

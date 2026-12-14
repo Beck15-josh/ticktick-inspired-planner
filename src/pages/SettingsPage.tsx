@@ -106,6 +106,23 @@ export function SettingsPage() {
     }
   };
 
+  const clearCompleted = async () => {
+    const completed = state.tasks.filter((task) => task.status === "done");
+    if (completed.length === 0) {
+      notify("No completed tasks to delete.");
+      return;
+    }
+    const ok = await confirm({
+      title: `Delete ${completed.length} completed task${completed.length === 1 ? "" : "s"}?`,
+      message: "This permanently removes finished tasks from this device. Export a backup first if you need one.",
+      confirmLabel: "Delete completed",
+      danger: true,
+    });
+    if (!ok) return;
+    dispatch({ type: "task/clearCompleted" });
+    notify("Completed tasks deleted");
+  };
+
   const reset = async (sample: boolean) => {
     const ok = await confirm({
       title: sample ? "Load the sample planner?" : "Clear all data?",
@@ -312,14 +329,12 @@ export function SettingsPage() {
 
           <div className="settings-row">
             <div>
-              <p className="settings-label">Show completed tasks</p>
-              <p className="settings-hint">Reveal finished work below active tasks.</p>
+              <p className="settings-label">Completed tasks</p>
+              <p className="settings-hint">Finished tasks move to their own section, out of active lists.</p>
             </div>
-            <Toggle
-              checked={settings.showCompleted}
-              onChange={(value) => update({ showCompleted: value })}
-              label="Show completed tasks"
-            />
+            <Link to="/completed" className="text-btn">
+              Open
+            </Link>
           </div>
 
           <div className="settings-row">
@@ -501,12 +516,8 @@ export function SettingsPage() {
                 if (file) void importData(file);
               }}
             />
-            <button
-              type="button"
-              className="btn btn-ghost"
-              onClick={() => dispatch({ type: "task/clearCompleted" })}
-            >
-              Clear completed
+            <button type="button" className="btn btn-ghost" onClick={() => void clearCompleted()}>
+              Delete completed
             </button>
           </div>
           <div className="settings-actions">
@@ -560,7 +571,7 @@ export function SettingsPage() {
           <div className="about-list">
             <div>
               <span>Tempo</span>
-              <span>Version 1.1</span>
+              <span>Version 1.2</span>
             </div>
             <div>
               <span>Storage</span>

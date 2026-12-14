@@ -13,7 +13,9 @@ export function UpcomingPage() {
   const { openNew } = useTaskDialog();
   const tomorrow = addDays(todayKey(), 1);
   const tasks = sortTasks(
-    state.tasks.filter((task) => task.dueDate !== null && task.dueDate >= tomorrow),
+    state.tasks.filter(
+      (task) => task.status !== "done" && task.dueDate !== null && task.dueDate >= tomorrow,
+    ),
   );
   const open = tasks.filter((task) => task.status !== "done").length;
 

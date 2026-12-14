@@ -1,8 +1,6 @@
-import { useState } from "react";
 import type { Task, TaskList } from "../../types";
-import { completedTasks, openTaskGroups } from "./listGroups";
+import { openTaskGroups } from "./listGroups";
 import { TaskRow } from "./TaskRow";
-import { useApp } from "../../state/AppContext";
 import { useTaskDialog } from "../TaskDialog";
 import { Icon } from "../Icon";
 import { cx } from "../../lib/utils";
@@ -12,55 +10,34 @@ interface ListViewProps {
   tasks: Task[];
   lists: TaskList[];
   showList?: boolean;
-  showCompleted: boolean;
-  /** Open the completed group at once, used by the Completed filter. */
-  openCompleted?: boolean;
   sort?: TaskSort;
   group?: boolean;
 }
 
-export function ListView({ tasks, lists, showList, showCompleted, openCompleted, sort, group = true }: ListViewProps) {
-  const { dispatch } = useApp();
+export function ListView({ tasks, lists, showList, sort, group = true }: ListViewProps) {
   const { openNew } = useTaskDialog();
   const listMap = new Map(lists.map((list) => [list.id, list]));
-  const open = tasks.filter((task) => task.status !== "done");
-  const done = showCompleted ? completedTasks(tasks) : [];
-  const [showDone, setShowDone] = useState(openCompleted === true);
 
   if (!group) {
     return (
       <div className="task-groups">
         <ul className="task-list">
-          {open.map((task) => {
-            const list = listMap.get(task.listId);
-            return (
-              <TaskRow key={task.id} task={task} showList={showList} listName={list?.name} listColor={list?.color} lists={lists} />
-            );
-          })}
+          {tasks
+            .filter((task) => task.status !== "done")
+            .map((task) => {
+              const list = listMap.get(task.listId);
+              return (
+                <TaskRow
+                  key={task.id}
+                  task={task}
+                  showList={showList}
+                  listName={list?.name}
+                  listColor={list?.color}
+                  lists={lists}
+                />
+              );
+            })}
         </ul>
-        {done.length > 0 ? (
-          <section className={cx("task-group completed-group", showDone && "is-open")}>
-            <header className="group-head">
-              <button
-                type="button"
-                className="completed-toggle"
-                aria-expanded={showDone}
-                onClick={() => setShowDone((value) => !value)}
-              >
-                <Icon name="chevronRight" size={14} />
-                <h3>Completed</h3>
-                <span className="group-count">{done.length}</span>
-              </button>
-            </header>
-            {showDone ? (
-              <ul className="task-list">
-                {done.map((task) => (
-                  <TaskRow key={task.id} task={task} showList={showList} listName={listMap.get(task.listId)?.name} listColor={listMap.get(task.listId)?.color} lists={lists} />
-                ))}
-              </ul>
-            ) : null}
-          </section>
-        ) : null}
       </div>
     );
   }
@@ -104,42 +81,6 @@ export function ListView({ tasks, lists, showList, showCompleted, openCompleted,
           </ul>
         </section>
       ))}
-
-      {done.length > 0 ? (
-        <section className={cx("task-group completed-group", showDone && "is-open")}>
-          <header className="group-head">
-            <button
-              type="button"
-              className="completed-toggle"
-              aria-expanded={showDone}
-              onClick={() => setShowDone((value) => !value)}
-            >
-              <Icon name="chevronRight" size={14} />
-              <h3>Completed</h3>
-              <span className="group-count">{done.length}</span>
-            </button>
-            {showDone ? (
-              <button
-                type="button"
-                className="text-btn muted"
-                onClick={() => dispatch({ type: "task/clearCompleted" })}
-              >
-                Clear
-              </button>
-            ) : null}
-          </header>
-          {showDone ? (
-            <ul className="task-list">
-              {done.map((task) => {
-                const list = listMap.get(task.listId);
-                return (
-                  <TaskRow key={task.id} task={task} showList={showList} listName={list?.name} listColor={list?.color} lists={lists} />
-                );
-              })}
-            </ul>
-          ) : null}
-        </section>
-      ) : null}
     </div>
   );
 }

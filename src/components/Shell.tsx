@@ -22,6 +22,7 @@ const PRIMARY_NAV = [
   { to: "/today", label: "Today", icon: "sun" },
   { to: "/inbox", label: "Inbox", icon: "inbox" },
   { to: "/upcoming", label: "Upcoming", icon: "calendarDays" },
+  { to: "/completed", label: "Completed", icon: "checkCircle" },
   { to: "/calendar", label: "Calendar", icon: "calendar" },
   { to: "/calendars", label: "Calendars", icon: "link" },
   { to: "/habits", label: "Habits", icon: "leaf" },
@@ -35,7 +36,7 @@ const BOTTOM_NAV = [
   { to: "/habits", label: "Habits", icon: "leaf" },
 ];
 
-const MORE_PATHS = ["/inbox", "/upcoming", "/focus", "/settings", "/calendars"];
+const MORE_PATHS = ["/inbox", "/upcoming", "/completed", "/focus", "/settings", "/calendars"];
 
 export function Shell() {
   const { state, dispatch } = useApp();
@@ -69,8 +70,13 @@ export function Shell() {
   }, [navOpen]);
 
   const inboxCount = state.tasks.filter((task) => task.listId === INBOX_ID && task.status !== "done").length;
+  const completedTaskCount = state.tasks.filter((task) => task.status === "done").length;
   const todayCount = todayTasks(state).length;
-  const counts: Record<string, number> = { "/today": todayCount, "/inbox": inboxCount };
+  const counts: Record<string, number> = {
+    "/today": todayCount,
+    "/inbox": inboxCount,
+    "/completed": completedTaskCount,
+  };
   const habits = habitDoneToday(state);
   const doneCount = completedToday(state);
   const focusMinutes = focusMinutesToday(state);

@@ -9,8 +9,14 @@ works, and the data model is ready for a Cloudflare backend later.
 
 - **One task system, five views.** List (default), Board, Calendar, Timeline, and
   Grid all read the same task array. Switching views never duplicates a task.
-- **Simple filters and sorting.** Show All, Tasks, Assignments, Completed, or
-  Overdue, and sort by due date, priority, or recently added.
+- **Simple filters and sorting.** Show All, Tasks, Assignments, or Overdue, and
+  sort by due date, priority, or recently added. Active views never show
+  completed tasks.
+- **Dedicated Completed section.** Completing a task anywhere moves it out of
+  Today, Inbox, Upcoming, lists, and the board. The Completed page keeps its
+  title, notes, due date, list, priority, assignment and calendar labels.
+  Reopen a task with its check box or swipe, and it returns to its list and date.
+  Completed tasks are saved with the rest of the planner on this device.
 - **One item per assignment.** A Canvas or Google Calendar event that already has
   a Tempo task shows once, as that task, with a small source label. Calendar
   refreshes and new event ids do not make a second copy.
@@ -20,8 +26,8 @@ works, and the data model is ready for a Cloudflare backend later.
   swipe a finished one back to reopen it. The checkbox still works.
 - **Recurring tasks** advance to their next due date on completion and keep a
   completion log.
-- **Inbox, Today, Upcoming, Calendar, Lists, Habits, Focus, and Settings** —
-  every navigation item opens a real, working page.
+- **Inbox, Today, Upcoming, Completed, Calendar, Lists, Habits, Focus, and
+  Settings** — every navigation item opens a real, working page.
 - **One calendar** with month, week, and day layouts. Pick a day, then add a task,
   an assignment, or an important date without leaving the calendar. Tasks and
   school assignments share the day but keep distinct styles.
@@ -40,8 +46,7 @@ works, and the data model is ready for a Cloudflare backend later.
 - **Focus timer** with focus/short break/long break modes, configurable lengths,
   a linked task, session history, and a running countdown in the tab title.
 - **Light, dark, and system themes**, ten accent presets plus a custom color
-  picker, comfortable/compact grid density, Monday/Sunday week start, and a
-  completed-task visibility toggle.
+  picker, comfortable/compact grid density, and Monday/Sunday week start.
 - **PWA**: manifest, maskable icons, install prompt, and an offline app shell.
 - **Portable data**: export the whole planner as JSON, import it back, restore the
   sample planner, or clear everything.
@@ -115,9 +120,11 @@ cloudflare/
 ## Data and sync
 
 The whole document is saved under `tempo.state.v1` in LocalStorage, debounced
-after changes. `AppRepository` in `src/data/repository.ts` is the only place that
-touches storage, so an API-backed repository can replace it without changing the
-UI. Dates are local `YYYY-MM-DD` keys; times are `HH:mm` strings.
+after changes. That includes completed tasks, their completion time, and every
+detail they had before completion. `AppRepository` in `src/data/repository.ts`
+is the only place that touches storage, so an API-backed repository can replace
+it without changing the UI. Dates are local `YYYY-MM-DD` keys; times are `HH:mm`
+strings.
 
 Calendar connection data is separate under `tempo.calendars.v1`: imported events,
 selected calendars, .ics sources, and task-copy links. It never contains a Google

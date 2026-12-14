@@ -29,7 +29,8 @@ export function TodayPage() {
   const dueToday = state.tasks.filter((task) => task.dueDate === today);
   const openDueToday = dueToday.filter((task) => task.status !== "done");
   const overdue = overdueTasks(state);
-  const tasks = [...overdue, ...sortByTime(dueToday)];
+  // Completed tasks move to their own section, so active lists stay active.
+  const tasks = [...overdue, ...sortByTime(openDueToday)];
   const doneToday = completedToday(state);
   const focus = focusMinutesToday(state);
   const habits = habitDoneToday(state);

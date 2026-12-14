@@ -70,8 +70,3 @@ export function openTaskGroups(tasks: Task[], sort: TaskSort = "due"): TaskGroup
   return groups.filter((group) => group.tasks.length > 0);
 }
 
-export function completedTasks(tasks: Task[]): Task[] {
-  return tasks
-    .filter((task) => task.status === "done")
-    .sort((a, b) => (b.completedAt ?? b.updatedAt).localeCompare(a.completedAt ?? a.updatedAt));
-}

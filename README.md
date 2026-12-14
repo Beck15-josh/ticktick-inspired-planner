@@ -20,6 +20,13 @@ works, and the data model is ready for a Cloudflare backend later.
 - **One item per assignment.** A Canvas or Google Calendar event that already has
   a Tempo task shows once, as that task, with a small source label. Calendar
   refreshes and new event ids do not make a second copy.
+- **Fast Quick Add with a date preview.** Type a title and a clear date phrase
+  such as “Pay rent tomorrow” or “Dentist Friday at 5pm”. Quick Add shows the
+  interpreted date and time before saving, lets you change or clear them, and
+  keeps uncertain phrases such as “next Friday” as text instead of guessing.
+- **Details edits the same task.** Selecting Details after Quick Add creates
+  the task once and opens that exact record. Nothing is entered twice, and
+  saving details never makes a second task.
 - **Full task editing.** Notes, due date and time, reminder, priority, list,
   subtasks, repeat rules, status, duplicate, move, complete, and delete.
 - **Swipe to complete.** Swipe any task, assignment, or habit from right to left;

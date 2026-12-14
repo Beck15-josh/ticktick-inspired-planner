@@ -559,6 +559,136 @@ h3 {
 }
 
 /* ---------------------------------------------
+   Quick Add: due preview and small date editor
+---------------------------------------------- */
+.quick-add-form {
+  margin-bottom: 12px;
+}
+
+.quick-add-form .quick-add {
+  margin-bottom: 0;
+}
+
+.quick-add-due {
+  margin-top: 6px;
+  padding: 0 4px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.quick-add-due-preview {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-height: 28px;
+}
+
+.quick-add-due-preview > svg {
+  color: var(--accent);
+  flex: none;
+}
+
+.quick-add-due-preview strong {
+  color: var(--ink-2);
+  font-weight: 600;
+}
+
+.quick-add-link {
+  margin-left: auto;
+  padding: 4px 6px;
+  border-radius: 6px;
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 600;
+  flex: none;
+}
+
+.quick-add-link:hover {
+  background: var(--accent-soft);
+}
+
+.quick-add-link.is-done {
+  background: var(--ink);
+  color: var(--surface);
+}
+
+.quick-add-due-edit {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface-2);
+}
+
+.quick-add-due-field {
+  display: flex;
+  flex: 1 1 120px;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.quick-add-due-field span {
+  color: var(--muted);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.quick-add-due-field input {
+  width: 100%;
+  min-width: 0;
+  height: 36px;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+}
+
+.quick-add-due-field input:disabled {
+  opacity: 0.55;
+}
+
+.quick-add-due-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+}
+
+.quick-add-due-actions .quick-add-link {
+  margin-left: 0;
+}
+
+.quick-add-title-hint {
+  margin: 4px 4px 0;
+  color: var(--muted);
+  font-size: 11.5px;
+}
+
+.quick-add-error {
+  margin: 4px 4px 0;
+  color: var(--danger);
+  font-size: 12px;
+  font-weight: 550;
+}
+
+@media (max-width: 700px) {
+  .quick-add-due-field input {
+    height: 40px;
+    font-size: 16px;
+  }
+}
+
+/* ---------------------------------------------
    Completed section
 ---------------------------------------------- */
 .completed-toolbar {

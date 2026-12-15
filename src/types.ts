@@ -23,6 +23,12 @@ export interface Subtask {
 export interface TaskSource {
   type: "canvas" | "google" | "calendar";
   eventId?: string;
+  calendarId?: string;
+  /** Stable provider series id, for example a Google recurring event id or an ICS UID. */
+  seriesId?: string;
+  /** The occurrence inside a recurring series. */
+  occurrenceId?: string;
+  recurring?: boolean;
   calendarName?: string;
 }
 

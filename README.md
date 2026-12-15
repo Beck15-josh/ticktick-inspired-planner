@@ -19,9 +19,12 @@ works, and the data model is ready for a Cloudflare backend later.
   The Calendar day view and selected-day panel also keep finished work in a
   separate Completed box under the active tasks. Completed tasks are saved with
   the rest of the planner on this device.
-- **One item per assignment.** A Canvas or Google Calendar event that already has
-  a Tempo task shows once, as that task, with a small source label. Calendar
-  refreshes and new event ids do not make a second copy.
+- **One item per external event.** A Canvas or Google Calendar event that already
+  has a Tempo task shows once, as that task, with a small source label. Stable
+  calendar, series, and occurrence ids reconnect the task when a provider changes
+  an event id. A changed title, description, date, or time updates the linked task
+  unless you edited that field in Tempo. Two unrelated tasks are not merged just
+  because their names or dates are alike.
 - **Fast Quick Add with a date preview.** Type a title and a clear date phrase
   such as “Pay rent tomorrow” or “Dentist Friday at 5pm”. Quick Add shows the
   interpreted date and time before saving, lets you change or clear them, and
@@ -109,7 +112,8 @@ src/
     calendar/             event rows, detail sheet, Today/Upcoming sections
     Icon.tsx              inline SVG icon set
   calendar/
-    types.ts              external events and connection types
+    types.ts              external events, links and connection types
+    identity.ts           stable event ids, matching and dismissal keys
     google.ts             Google Identity Services + Calendar API client
     ics.ts                .ics parser, recurrence expansion, task exporter
     storage.ts            separate calendar LocalStorage record
@@ -136,10 +140,19 @@ it without changing the UI. Dates are local `YYYY-MM-DD` keys; times are `HH:mm`
 strings.
 
 Calendar connection data is separate under `tempo.calendars.v1`: imported events,
-selected calendars, .ics sources, and task-copy links. It never contains a Google
-access token. Tokens live in `sessionStorage` only, expire in about an hour, and
-are cleared when the tab or PWA session ends. Disconnecting removes Google events
-and task links from Tempo; events already in Google Calendar stay there.
+selected calendars, .ics sources, event-to-task links, and remembered dismissals.
+Links store stable calendar, series, and occurrence ids plus the last imported
+title, date, time, and description. This lets Tempo update the same task after a
+refresh without overwriting a field you edited locally.
+
+Deleting an imported Tempo task removes only the task. The original event stays
+in Google, Canvas, or the .ics calendar. Tempo remembers that item so a later sync
+does not bring it back. The event details sheet also has **Dismiss** for an event
+with no task. Neither action changes the original calendar. The calendar record
+never contains a Google access token. Tokens live in `sessionStorage` only, expire
+in about an hour, and are cleared when the tab or PWA session ends. Disconnecting
+removes Google events and task links from Tempo; events already in Google Calendar
+stay there.
 
 `cloudflare/README.md` describes the intended Pages deployment, but Tempo does
 not use a database or account system. The calendar feature is browser-only.
@@ -163,7 +176,8 @@ then reopen the Home Screen app.
 Google access can expire. Tempo keeps the last imported events visible, marks the
 connection as expired, and offers **Reconnect Google**. Auto-refresh runs while
 the app is open (about every 15 minutes and when it becomes visible); iOS may pause
-this in the background.
+this in the background. A completed or reopened imported task keeps one Tempo
+record. Tempo never completes or changes the original Google Calendar event.
 
 ### Apple Calendar
 

@@ -746,6 +746,37 @@
   font-size: 11px;
 }
 
+.event-detail-dismiss {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+
+.event-detail-dismiss > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.event-detail-dismiss strong {
+  font-size: 12.5px;
+  font-weight: 640;
+}
+
+.event-detail-dismiss span {
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.event-detail-dismiss .btn {
+  flex: none;
+}
+
 /* ---------------------------------------------
    Calendars screen
 ---------------------------------------------- */

@@ -8,7 +8,7 @@ import { Icon } from "../Icon";
 import { eventTimeLabel } from "./EventItem";
 
 export function EventDialog({ event, onClose }: { event: ExternalEvent; onClose: () => void }) {
-  const { convertEventToTask, isEventConverted, eventsOnDate } = useCalendar();
+  const { convertEventToTask, dismissEvent, isEventConverted, eventsOnDate } = useCalendar();
   const [closing, setClosing] = useState(false);
   const closeTimer = useRef<number | null>(null);
   const converted = isEventConverted(event.id);
@@ -106,6 +106,24 @@ export function EventDialog({ event, onClose }: { event: ExternalEvent; onClose:
           <p className="event-detail-foot">
             {sameDayOccurrences.length} events are on this day. The calendar shows them together.
           </p>
+        ) : null}
+        {!converted ? (
+          <div className="event-detail-dismiss">
+            <div>
+              <strong>Hide from Tempo</strong>
+              <span>The original event stays in {event.calendarName}.</span>
+            </div>
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm btn-danger-ghost"
+              onClick={() => {
+                dismissEvent(event);
+                close();
+              }}
+            >
+              <Icon name="close" size={13} /> Dismiss
+            </button>
+          </div>
         ) : null}
       </div>
     </Modal>

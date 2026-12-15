@@ -98,6 +98,9 @@ interface GoogleEvent {
   status?: string;
   htmlLink?: string;
   updated?: string;
+  iCalUID?: string;
+  recurringEventId?: string;
+  originalStartTime?: GoogleEventDateTime;
   start?: GoogleEventDateTime;
   end?: GoogleEventDateTime;
   attendees?: GoogleEventAttendee[];
@@ -412,6 +415,7 @@ function normalizeGoogleEvent(
     const startDate = event.start?.date;
     if (!startDate) return null;
     const exclusiveEnd = event.end?.date;
+    const recurring = Boolean(event.recurringEventId || event.originalStartTime);
     return {
       id: `google-${calendar.id}-${event.id}`,
       source: "google",
@@ -425,6 +429,11 @@ function normalizeGoogleEvent(
       endDate: exclusiveEnd && exclusiveEnd > startDate ? addDays(exclusiveEnd, -1) : startDate,
       endTime: null,
       allDay: true,
+      seriesId: event.recurringEventId ?? event.iCalUID ?? event.id,
+      occurrenceId: recurring
+        ? event.originalStartTime?.date ?? event.originalStartTime?.dateTime ?? `${startDate}|allday`
+        : undefined,
+      recurring,
       color: calendar.backgroundColor,
       url: event.htmlLink,
       updatedAt: event.updated,
@@ -437,6 +446,7 @@ function normalizeGoogleEvent(
   if (Number.isNaN(start.getTime())) return null;
   const startParts = localDateParts(start);
   const endParts = eventEndParts(event, start);
+  const recurring = Boolean(event.recurringEventId || event.originalStartTime);
   return {
     id: `google-${calendar.id}-${event.id}`,
     source: "google",
@@ -450,6 +460,11 @@ function normalizeGoogleEvent(
     endDate: endParts.date,
     endTime: endParts.time,
     allDay: false,
+    seriesId: event.recurringEventId ?? event.iCalUID ?? event.id,
+    occurrenceId: recurring
+      ? event.originalStartTime?.dateTime ?? event.originalStartTime?.date ?? `${startParts.date}|${startParts.time}`
+      : undefined,
+    recurring,
     color: calendar.backgroundColor,
     url: event.htmlLink,
     updatedAt: event.updated,

@@ -220,8 +220,10 @@ function TaskEditor({ task, defaults, closing, onClose }: TaskEditorProps) {
     if (!task) return;
     const noun = kind === "assignment" ? "assignment" : "task";
     const ok = await confirm({
-      title: `Delete this ${noun}?`,
-      message: `“${task.title}” will be removed from every view. This cannot be undone.`,
+      title: source ? `Delete this imported ${noun}?` : `Delete this ${noun}?`,
+      message: source
+        ? `“${task.title}” will be removed from Tempo. The original event in ${source.calendarName ?? "its calendar"} is not deleted, and Tempo will keep it hidden from this calendar view.`
+        : `“${task.title}” will be removed from every view. This cannot be undone.`,
       confirmLabel: `Delete ${noun}`,
       danger: true,
     });

@@ -74,8 +74,10 @@ export function TaskMenu({
   const remove = async () => {
     setOpen(false);
     const ok = await confirm({
-      title: `Delete this ${noun}?`,
-      message: `“${task.title}” will be removed from every view. This cannot be undone.`,
+      title: task.source ? `Delete this imported ${noun}?` : `Delete this ${noun}?`,
+      message: task.source
+        ? `“${task.title}” will be removed from Tempo. The original event in ${task.source.calendarName ?? "its calendar"} is not deleted, and Tempo will keep it hidden from this calendar view.`
+        : `“${task.title}” will be removed from every view. This cannot be undone.`,
       confirmLabel: `Delete ${noun}`,
       danger: true,
     });

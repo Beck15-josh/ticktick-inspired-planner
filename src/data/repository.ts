@@ -55,6 +55,19 @@ function pickTasks(value: unknown): Task[] {
         ? {
             type: item.source.type,
             eventId: typeof item.source.eventId === "string" ? item.source.eventId.slice(0, 500) : undefined,
+            calendarId:
+              typeof item.source.calendarId === "string"
+                ? item.source.calendarId.slice(0, 500)
+                : undefined,
+            seriesId:
+              typeof item.source.seriesId === "string"
+                ? item.source.seriesId.slice(0, 500)
+                : undefined,
+            occurrenceId:
+              typeof item.source.occurrenceId === "string"
+                ? item.source.occurrenceId.slice(0, 500)
+                : undefined,
+            recurring: item.source.recurring === true,
             calendarName:
               typeof item.source.calendarName === "string"
                 ? item.source.calendarName.slice(0, 300)

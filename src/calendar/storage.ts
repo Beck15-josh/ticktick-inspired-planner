@@ -23,7 +23,7 @@ export const DEFAULT_CALENDAR_SETTINGS: CalendarSettings = {
   convertedEventIds: [],
   canvasAutoTasks: true,
   eventTaskLinks: {},
-  canvasDismissed: [],
+  dismissedEvents: [],
 };
 
 function isObject(value: unknown): value is Record<string, unknown> {
@@ -67,6 +67,9 @@ function pickEvent(value: unknown): ExternalEvent | null {
     endDate: value.endDate,
     endTime: isTime(value.endTime) ? value.endTime : null,
     allDay: Boolean(value.allDay),
+    seriesId: optionalText(value.seriesId, 500),
+    occurrenceId: optionalText(value.occurrenceId, 500),
+    recurring: value.recurring === true,
     color: optionalText(value.color, 40),
     url: optionalText(value.url, 2000),
     isCanvas: Boolean(value.isCanvas),
@@ -107,6 +110,26 @@ function pickEventTaskLink(value: unknown): EventTaskLink | null {
     matchKey: optionalText(value.matchKey, 800),
     origin: value.origin === "calendar" ? "calendar" : "canvas",
     createdAt: optionalText(value.createdAt, 80) ?? new Date().toISOString(),
+    calendarId: optionalText(value.calendarId, 500),
+    seriesId: optionalText(value.seriesId, 500),
+    occurrenceId: optionalText(value.occurrenceId, 500),
+    recurring: value.recurring === true,
+    sourceType:
+      value.sourceType === "google" || value.sourceType === "ics" || value.sourceType === "canvas"
+        ? value.sourceType
+        : undefined,
+    importedTitle: optionalText(value.importedTitle, 500),
+    importedDate: isDate(value.importedDate) ? value.importedDate : undefined,
+    importedTime:
+      value.importedTime === null
+        ? null
+        : isTime(value.importedTime)
+          ? value.importedTime
+          : undefined,
+    // Keep an empty string. Undefined and "" mean different things when the
+    // sync compares the last imported description with the event description.
+    importedNotes:
+      typeof value.importedNotes === "string" ? value.importedNotes.slice(0, 4000) : undefined,
   };
 }
 
@@ -181,11 +204,12 @@ export function normalizeCalendarSettings(raw: unknown): CalendarSettings {
     // without the user turning anything on.
     canvasAutoTasks: raw.canvasAutoTasks !== false,
     eventTaskLinks,
-    canvasDismissed: Array.isArray(raw.canvasDismissed)
-      ? raw.canvasDismissed
-          .filter((id): id is string => typeof id === "string")
-          .slice(-5000)
-      : [],
+    dismissedEvents: [
+      ...(Array.isArray(raw.canvasDismissed) ? raw.canvasDismissed : []),
+      ...(Array.isArray(raw.dismissedEvents) ? raw.dismissedEvents : []),
+    ]
+      .filter((id): id is string => typeof id === "string")
+      .slice(-5000),
   };
 }
 

@@ -18,6 +18,11 @@ export interface ExternalEvent {
   endDate: string;
   endTime: string | null;
   allDay: boolean;
+  /** Stable provider series id. Google uses its recurring id; an ICS file uses UID. */
+  seriesId?: string;
+  /** The original occurrence key inside a recurring series. */
+  occurrenceId?: string;
+  recurring?: boolean;
   color?: string;
   url?: string;
   isCanvas?: boolean;
@@ -63,6 +68,18 @@ export interface EventTaskLink {
    *  link from any other calendar never does. Missing means Canvas. */
   origin?: "canvas" | "calendar";
   createdAt: string;
+  /** Stable identity copied from the event, so a changed provider id reconnects. */
+  calendarId?: string;
+  seriesId?: string;
+  occurrenceId?: string;
+  recurring?: boolean;
+  sourceType?: "google" | "ics" | "canvas";
+  /** Last imported values. A field is updated only when it still matches this
+   *  snapshot, so a local edit is not silently overwritten. */
+  importedTitle?: string;
+  importedDate?: string;
+  importedTime?: string | null;
+  importedNotes?: string;
 }
 
 export interface CalendarSettings {
@@ -80,8 +97,8 @@ export interface CalendarSettings {
   canvasAutoTasks: boolean;
   /** Every calendar event that already has a Tempo task, keyed by event id. */
   eventTaskLinks: Record<string, EventTaskLink>;
-  /** Event ids the user deleted from Tempo. They stay out of future syncs. */
-  canvasDismissed: string[];
+  /** Stable keys for imported items the user dismissed or deleted. */
+  dismissedEvents: string[];
 }
 
 export interface IcsParseOptions {

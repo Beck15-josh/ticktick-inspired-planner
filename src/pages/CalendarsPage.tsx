@@ -584,7 +584,8 @@ export function CalendarsPage() {
               <p className="settings-label">Add Canvas assignments to my tasks</p>
               <p className="settings-hint">
                 Assignments become normal tasks on the day they are due. A refresh never makes a second
-                copy, and a task you delete here stays deleted. Your Google Calendar is not changed.
+                copy. If you delete one here, Tempo remembers it and does not add it again. Your Google
+                Calendar is not changed.
               </p>
             </div>
             <button
@@ -623,8 +624,8 @@ export function CalendarsPage() {
             <li>Google tokens stay in this browser session and are not saved in backups or source files.</li>
             <li>Google events refresh while Tempo is open. iOS can pause background refresh.</li>
             <li>Apple Calendar import and export are manual. Full two-way sync is not possible in a browser PWA.</li>
-            <li>Imported events are read only. The only write is an optional one-way copy of a Tempo task.</li>
-            <li>Canvas assignments become normal Tempo tasks. Deleting one here never deletes the event in Canvas or Google Calendar.</li>
+            <li>Imported events are read only. You can dismiss one from its details sheet, or delete its Tempo task. Both keep the original calendar event.</li>
+            <li>Canvas assignments become normal Tempo tasks. Deleting one here never deletes the event in Canvas or Google Calendar, and it stays hidden after refresh.</li>
           </ul>
         </section>
       </div>

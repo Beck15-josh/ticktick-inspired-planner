@@ -32,9 +32,8 @@ export function FocusPage() {
   return (
     <>
       <PageHeader
-        eyebrow="Deep work"
         title="Focus"
-        subtitle="A calm timer for one thing at a time. Sessions are saved with your planner."
+        subtitle="One task at a time. Sessions are saved with your planner."
         actions={
           <Link to="/settings" className="btn btn-ghost">
             <Icon name="settings" size={15} /> Timer settings
@@ -200,33 +199,16 @@ export function FocusPage() {
           <section className="aside-card">
             <header className="aside-head">
               <div>
-                <p className="aside-eyebrow">How it works</p>
-                <h2>A gentle rhythm</h2>
+                <p className="aside-eyebrow">Timer</p>
+                <h2>Session lengths</h2>
               </div>
             </header>
-            <ol className="focus-steps">
-              <li>
-                <span>1</span> Choose a task, then start the timer.
-              </li>
-              <li>
-                <span>2</span> Work until the timer ends. Do nothing else.
-              </li>
-              <li>
-                <span>3</span> Take the break. Tempo logs the session.
-              </li>
-            </ol>
             <p className="aside-footnote">
               {state.settings.focusMinutes} min focus · {state.settings.shortBreakMinutes} min short ·{" "}
               {state.settings.longBreakMinutes} min long
             </p>
-            <Link to="/settings" className="aside-link">
-              Adjust timer lengths <Icon name="arrowRight" size={14} />
-            </Link>
+            <p className="aside-empty">Completed sessions are saved to today's focus log.</p>
           </section>
-
-          <Link to="/settings" className="focus-test">
-            <Icon name="bell" size={15} /> Reminder preferences
-          </Link>
         </aside>
       </div>
     </>

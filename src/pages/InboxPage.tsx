@@ -15,9 +15,8 @@ export function InboxPage() {
   return (
     <>
       <PageHeader
-        eyebrow="Capture"
         title="Inbox"
-        subtitle={open ? `${open} item${open === 1 ? "" : "s"} waiting to be sorted.` : "A quiet place for new items."}
+        subtitle={open ? `${open} item${open === 1 ? "" : "s"} waiting to be sorted.` : "Nothing to sort."}
         actions={
           <button type="button" className="btn btn-primary" onClick={() => openNew({ listId: INBOX_ID })}>
             <Icon name="plus" size={16} /> Add task

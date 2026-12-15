@@ -275,7 +275,6 @@ function TaskEditor({ task, defaults, closing, onClose }: TaskEditorProps) {
             ? "Assignment details"
             : "Task details"
       }
-      eyebrow={kind === "assignment" ? "Schoolwork" : isNew ? "Capture it" : "Edit"}
       size="lg"
       footer={
         <>

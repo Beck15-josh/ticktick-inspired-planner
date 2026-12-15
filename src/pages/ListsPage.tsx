@@ -17,9 +17,8 @@ export function ListsPage() {
   return (
     <>
       <PageHeader
-        eyebrow="Organize"
         title="Lists"
-        subtitle="Group tasks by project, subject, or part of life. Every view shows the same tasks."
+        subtitle="Group tasks by project, subject, or part of life."
         actions={
           <button type="button" className="btn btn-primary" onClick={() => setDialog("new")}>
             <Icon name="plus" size={16} /> New list

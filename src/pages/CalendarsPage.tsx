@@ -171,7 +171,6 @@ export function CalendarsPage() {
   return (
     <>
       <PageHeader
-        eyebrow="Bring your days together"
         title="Calendars"
         subtitle="Show Google and Apple events next to your tasks. Tempo never changes an imported event."
         actions={

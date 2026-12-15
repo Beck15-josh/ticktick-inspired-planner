@@ -72,7 +72,6 @@ export function HabitsPage() {
   return (
     <>
       <PageHeader
-        eyebrow="Small, repeated"
         title="Habits"
         subtitle="Check in on the days that fit. Keep the chain going."
         actions={
@@ -136,11 +135,7 @@ export function HabitsPage() {
       {state.habits.length === 0 ? (
         <div className="empty-state">
           <div className="empty-mark" aria-hidden="true">
-            <span className="empty-ring" />
-            <span className="empty-ring inner" />
-            <span className="empty-glyph is-icon">
-              <Icon name="sprout" size={30} />
-            </span>
+            <Icon name="sprout" size={21} />
           </div>
           <h3>Plant a small habit</h3>
           <p>Try ten pages, a walk, or a glass of water. Choose one and repeat it tomorrow.</p>
@@ -278,6 +273,7 @@ export function HabitsPage() {
 function HabitDialog({ habit, onClose }: { habit?: Habit; onClose: () => void }) {
   const { state, dispatch } = useApp();
   const { notify } = useToast();
+  const confirm = useConfirm();
   const initialSchedule = habit ? habitSchedule(habit) : { type: "daily" as const };
   const [name, setName] = useState(habit?.name ?? "");
   const [icon, setIcon] = useState(habit ? habitIconName(habit) : HABIT_ICONS[0]);
@@ -309,6 +305,20 @@ function HabitDialog({ habit, onClose }: { habit?: Habit; onClose: () => void })
       closeTimer.current = null;
       onClose();
     }, 170);
+  };
+
+  const remove = async () => {
+    if (!habit) return;
+    const ok = await confirm({
+      title: `Delete “${habit.name}”?`,
+      message: "Its check-in history will be removed. This cannot be undone.",
+      confirmLabel: "Delete habit",
+      danger: true,
+    });
+    if (!ok) return;
+    dispatch({ type: "habit/delete", id: habit.id });
+    notify("Habit deleted");
+    close();
   };
 
   const toggleDay = (day: number) => {
@@ -361,16 +371,16 @@ function HabitDialog({ habit, onClose }: { habit?: Habit; onClose: () => void })
       onClose={close}
       closing={closing}
       title={habit ? "Edit habit" : "New habit"}
-      eyebrow="A repeatable promise"
       size="sm"
-      headerAside={
-        <button type="submit" form="habit-form" className="text-btn modal-save">
-          {habit ? "Save" : "Create"}
-        </button>
-      }
       footer={
         <>
-          <span />
+          {habit ? (
+            <button type="button" className="btn btn-ghost btn-danger-ghost" onClick={remove}>
+              <Icon name="trash" size={15} /> Delete
+            </button>
+          ) : (
+            <span />
+          )}
           <div className="foot-actions">
             <button type="button" className="btn btn-ghost" onClick={close}>
               Cancel

@@ -163,7 +163,6 @@ export function CalendarPage() {
   return (
     <>
       <PageHeader
-        eyebrow="Plan your time"
         title="Calendar"
         subtitle="Your calendars and tasks, together."
         actions={
@@ -312,7 +311,12 @@ export function CalendarPage() {
                         <button
                           type="button"
                           key={task.id}
-                          className={cx("month-chip", task.status === "done" && "is-done", `prio-${task.priority}`)}
+                          className={cx(
+                            "month-chip",
+                            task.status === "done" && "is-done",
+                            task.kind === "assignment" && "is-assignment",
+                            `prio-${task.priority}`,
+                          )}
                           onClick={(event) => {
                             event.stopPropagation();
                             openTask(task);
@@ -474,7 +478,6 @@ export function CalendarPage() {
           <section className="important-panel" aria-label="Important dates">
             <header className="important-head">
               <div>
-                <p className="page-eyebrow">Tests, exams, appointments</p>
                 <h2>Important dates</h2>
               </div>
               <button
@@ -571,7 +574,12 @@ export function CalendarPage() {
                     <button
                       type="button"
                       key={task.id}
-                      className={cx("week-task", task.status === "done" && "is-done", `prio-${task.priority}`)}
+                      className={cx(
+                        "week-task",
+                        task.status === "done" && "is-done",
+                        task.kind === "assignment" && "is-assignment",
+                        `prio-${task.priority}`,
+                      )}
                       onClick={() => openTask(task)}
                     >
                       {task.dueTime ? <span className="week-task-time">{formatTime(task.dueTime)}</span> : null}
@@ -634,7 +642,12 @@ export function CalendarPage() {
                 <button
                   type="button"
                   key={task.id}
-                  className={cx("day-task", task.status === "done" && "is-done", `prio-${task.priority}`)}
+                  className={cx(
+                    "day-task",
+                    task.status === "done" && "is-done",
+                    task.kind === "assignment" && "is-assignment",
+                    `prio-${task.priority}`,
+                  )}
                   onClick={() => openTask(task)}
                 >
                   <span className="day-task-dot" />
@@ -693,7 +706,12 @@ export function CalendarPage() {
                       <button
                         type="button"
                         key={task.id}
-                        className={cx("day-task", task.status === "done" && "is-done", `prio-${task.priority}`)}
+                        className={cx(
+                          "day-task",
+                          task.status === "done" && "is-done",
+                          task.kind === "assignment" && "is-assignment",
+                          `prio-${task.priority}`,
+                        )}
                         onClick={() => openTask(task)}
                       >
                         <span className="day-task-dot" />

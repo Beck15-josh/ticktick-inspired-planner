@@ -232,11 +232,17 @@ h3 {
   background: var(--surface-2);
   color: var(--ink);
 }
+.side-link:active {
+  background: var(--surface-3);
+}
 .side-link.is-active {
   background: var(--accent-soft);
   color: var(--accent);
   font-weight: 600;
   box-shadow: none;
+}
+.side-link.is-active:active {
+  background: var(--accent-tint);
 }
 .side-link.is-active svg {
   color: var(--accent);
@@ -289,10 +295,24 @@ h3 {
 }
 .side-list-link:hover {
   background: var(--surface-2);
+  color: var(--ink);
+}
+.side-list-link:active {
+  background: var(--surface-3);
 }
 .side-list-link.is-active {
-  background: var(--surface-3);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 600;
   box-shadow: none;
+}
+.side-list-link.is-active:active {
+  background: var(--accent-tint);
+}
+.side-list-link.is-active .side-count {
+  background: transparent;
+  color: var(--accent);
+  font-weight: 650;
 }
 .side-list-emoji {
   font-size: 12px;

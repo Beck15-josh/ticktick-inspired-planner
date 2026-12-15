@@ -140,7 +140,6 @@ export function SettingsPage() {
   return (
     <>
       <PageHeader
-        eyebrow="Make it yours"
         title="Settings"
         subtitle="Appearance, task defaults, focus lengths, and your data."
       />
@@ -571,7 +570,7 @@ export function SettingsPage() {
           <div className="about-list">
             <div>
               <span>Tempo</span>
-              <span>Version 1.8</span>
+              <span>Version 1.9</span>
             </div>
             <div>
               <span>Storage</span>

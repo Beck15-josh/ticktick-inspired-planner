@@ -102,13 +102,7 @@ export function ImportantEventDialog({ event, defaultDate, onClose }: ImportantE
       onClose={close}
       closing={closing}
       title={event ? "Edit important date" : "New important date"}
-      eyebrow="Tests, exams, and dates to remember"
       size="sm"
-      headerAside={
-        <button type="submit" form="important-form" className="text-btn modal-save">
-          {event ? "Save" : "Add"}
-        </button>
-      }
       footer={
         <>
           {event ? (

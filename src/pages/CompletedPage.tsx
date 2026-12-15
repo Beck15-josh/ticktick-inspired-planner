@@ -69,7 +69,6 @@ export function CompletedPage() {
   return (
     <>
       <PageHeader
-        eyebrow="Review"
         title="Completed"
         subtitle={
           all.length === 0

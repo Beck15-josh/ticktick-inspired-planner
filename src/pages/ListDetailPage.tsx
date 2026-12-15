@@ -69,8 +69,8 @@ export function ListDetailPage() {
       <TaskViews
         tasks={tasks}
         listId={list.id}
-        emptyTitle={`${list.name} is quiet`}
-        emptyHint="Nothing here yet. Add the first task and give this list a purpose."
+        emptyTitle={`${list.name} is empty`}
+        emptyHint="Add the first task to this list."
         addDefaults={{ listId: list.id }}
       />
       {editing ? <ListDialog list={list} onClose={() => setEditing(false)} /> : null}

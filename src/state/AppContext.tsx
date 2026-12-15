@@ -33,18 +33,28 @@ function resolveTheme(theme: AppState["settings"]["theme"]): "light" | "dark" {
 export function AppProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(appReducer, undefined, loadInitialState);
   const latestState = useRef(state);
+  const savePending = useRef(false);
 
   // Persist the whole document to LocalStorage after a short idle moment.
   useEffect(() => {
     latestState.current = state;
-    const timer = window.setTimeout(() => repository.save(state), 180);
+    savePending.current = true;
+    const timer = window.setTimeout(() => {
+      repository.save(state);
+      savePending.current = false;
+    }, 180);
     return () => window.clearTimeout(timer);
   }, [state]);
 
-  // Flush pending edits before the page is hidden or closed. On iPhone a tab
-  // can be suspended without another timer tick, so waiting is not enough.
+  // Flush only an unsaved edit before the page is hidden or closed. On iPhone
+  // a tab can be suspended without another timer tick, so waiting is not
+  // enough. An idle tab must not overwrite a newer save from another tab.
   useEffect(() => {
-    const flush = () => repository.save(latestState.current);
+    const flush = () => {
+      if (!savePending.current) return;
+      repository.save(latestState.current);
+      savePending.current = false;
+    };
     const onVisibility = () => {
       if (document.visibilityState === "hidden") flush();
     };

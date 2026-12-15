@@ -1864,3 +1864,153 @@ h3 {
     transform: translate3d(10px, 0, 0);
   }
 }
+
+/* ---------------------------------------------
+   Task details: one sheet for reading and editing
+---------------------------------------------- */
+.task-name-field {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.task-name-field .task-title-input {
+  padding-top: 2px;
+}
+
+.task-completed-line {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  margin: -2px 0 12px;
+  padding: 8px 10px;
+  border-radius: 9px;
+  background: var(--accent-soft);
+  color: var(--ink-2);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.task-completed-line svg {
+  flex: none;
+  margin-top: 1px;
+  color: var(--accent);
+}
+
+.task-form .form-section > .field-label {
+  display: flex;
+  margin-bottom: 7px;
+}
+
+.type-segment {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 3px;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--surface-3);
+}
+
+.type-option {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 36px;
+  border-radius: 8px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 560;
+  transition: background-color 160ms var(--ease), color 160ms var(--ease),
+    box-shadow 160ms var(--ease);
+}
+
+.type-option:hover:not(:disabled) {
+  color: var(--ink);
+}
+
+.type-option.is-active {
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 640;
+  box-shadow: var(--shadow-xs);
+}
+
+[data-theme="dark"] .type-option.is-active {
+  background: var(--surface-2);
+}
+
+.type-option:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.task-description-field {
+  gap: 5px;
+}
+
+.task-description-field .task-notes-input {
+  margin-top: 0;
+  min-height: 96px;
+}
+
+.task-due-section .quick-date-row {
+  margin: 8px 0 10px;
+}
+
+.task-due-section .due-fields {
+  margin-bottom: 0;
+}
+
+.task-advanced {
+  margin-top: 16px;
+}
+
+.task-advanced-body .field + .field {
+  margin-top: 10px;
+}
+
+.task-advanced-body .field-hint {
+  margin-top: 7px;
+}
+
+.task-advanced-body .form-section {
+  margin-top: 15px;
+}
+
+.task-advanced-body .subtask-add input,
+.task-advanced-body .subtask-row input {
+  min-height: 34px;
+}
+
+.meta-note-icon {
+  color: var(--faint);
+}
+
+@media (max-width: 700px) {
+  .type-option {
+    height: 42px;
+    font-size: 14px;
+  }
+
+  .task-form .priority-option {
+    height: 40px;
+    font-size: 12.5px;
+  }
+
+  .task-description-field .task-notes-input {
+    min-height: 104px;
+  }
+
+  .task-name-field .task-title-input {
+    font-size: 21px;
+  }
+
+  .task-advanced-summary {
+    min-height: 48px;
+  }
+
+  .task-completed-line {
+    font-size: 12.5px;
+  }
+}

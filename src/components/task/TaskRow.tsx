@@ -72,7 +72,6 @@ export const TaskRow = memo(function TaskRow({ task, listName, listColor, showLi
         <div className="task-body">
           <button type="button" className="task-title-btn" onClick={() => openTask(task)}>
             <span className="task-title">{task.title}</span>
-            {task.notes ? <span className="task-note">{task.notes}</span> : null}
           </button>
           <div className="task-subline">
             <TaskMeta task={task} showList={showList} listName={listName} listColor={listColor} compact={compactMeta} />

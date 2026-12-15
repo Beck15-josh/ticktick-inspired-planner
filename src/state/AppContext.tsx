@@ -4,6 +4,7 @@ import {
   useEffect,
   useMemo,
   useReducer,
+  useRef,
   type Dispatch,
   type ReactNode,
 } from "react";
@@ -31,12 +32,29 @@ function resolveTheme(theme: AppState["settings"]["theme"]): "light" | "dark" {
 
 export function AppProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(appReducer, undefined, loadInitialState);
+  const latestState = useRef(state);
 
   // Persist the whole document to LocalStorage after a short idle moment.
   useEffect(() => {
+    latestState.current = state;
     const timer = window.setTimeout(() => repository.save(state), 180);
     return () => window.clearTimeout(timer);
   }, [state]);
+
+  // Flush pending edits before the page is hidden or closed. On iPhone a tab
+  // can be suspended without another timer tick, so waiting is not enough.
+  useEffect(() => {
+    const flush = () => repository.save(latestState.current);
+    const onVisibility = () => {
+      if (document.visibilityState === "hidden") flush();
+    };
+    window.addEventListener("pagehide", flush);
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      window.removeEventListener("pagehide", flush);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, []);
 
   // Theme + accent are plain data attributes, so CSS does the rest.
   useEffect(() => {

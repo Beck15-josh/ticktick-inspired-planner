@@ -51,7 +51,6 @@ const GridCard = memo(function GridCard({ task, list, lists }: GridCardProps) {
           <TaskMenu task={task} lists={lists} />
         </div>
         <h3 className="task-card-title">{task.title}</h3>
-        {task.notes ? <p className="task-card-note">{task.notes}</p> : null}
         {task.subtasks.length > 0 ? (
           <div className="task-card-steps">
             <div className="board-progress-track">

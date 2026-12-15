@@ -124,9 +124,21 @@ function TaskEditor({ task, defaults, closing, onClose }: TaskEditorProps) {
   const { notify } = useToast();
   const confirm = useConfirm();
   const isNew = !task;
+  const isDone = task?.status === "done";
+  const source = task?.source ?? defaults.source;
 
   const initialList = task?.listId ?? defaults.listId ?? state.lists[0]?.id ?? INBOX_ID;
+  const initialKind: TaskKind = task
+    ? task.kind === "assignment"
+      ? "assignment"
+      : "task"
+    : defaults.kind === "assignment"
+      ? "assignment"
+      : "task";
+  // Canvas assignments come from Canvas as schoolwork. They stay assignments.
+  const kindLocked = source?.type === "canvas" && initialKind === "assignment";
   const [title, setTitle] = useState(task?.title ?? defaults.title ?? "");
+  const [kind, setKind] = useState<TaskKind>(initialKind);
   const [notes, setNotes] = useState(task?.notes ?? defaults.notes ?? "");
   const [listId, setListId] = useState(initialList);
   const [dueDate, setDueDate] = useState<string>(task?.dueDate ?? defaults.dueDate ?? "");
@@ -136,25 +148,18 @@ function TaskEditor({ task, defaults, closing, onClose }: TaskEditorProps) {
   );
   const [priority, setPriority] = useState<Priority>(task?.priority ?? defaults.priority ?? "none");
   const [repeatKey, setRepeatKey] = useState(repeatToKey(task?.repeat ?? defaults.repeat ?? null));
-  const kind: TaskKind = task?.kind === "assignment" ? "assignment" : defaults.kind === "assignment" ? "assignment" : "task";
   const [subtasks, setSubtasks] = useState<Subtask[]>(task?.subtasks ?? defaults.subtasks ?? []);
   const [subtaskInput, setSubtaskInput] = useState("");
   const [error, setError] = useState("");
   const submittedRef = useRef(false);
-  const source = task?.source ?? defaults.source;
   const [advancedOpen, setAdvancedOpen] = useState(
-    Boolean(
-      task &&
-        (task.notes ||
-          task.subtasks.length > 0 ||
-          task.reminder !== null ||
-          task.repeat ||
-          task.priority !== "none"),
-    ),
+    Boolean(task && (task.subtasks.length > 0 || task.reminder !== null || task.repeat)),
   );
   useEffect(() => {
     if (!dueDate && reminder) setReminder("");
   }, [dueDate, reminder]);
+
+  const noun = kind === "assignment" ? "assignment" : "task";
 
   const addSubtask = () => {
     const value = subtaskInput.trim();
@@ -168,7 +173,7 @@ function TaskEditor({ task, defaults, closing, onClose }: TaskEditorProps) {
     if (submittedRef.current) return;
     const cleanTitle = title.trim();
     if (!cleanTitle) {
-      setError("Enter a title first.");
+      setError(kind === "assignment" ? "Enter an assignment name first." : "Enter a task name first.");
       return;
     }
     // The sheet stays open for a short closing animation. One submit only.
@@ -176,6 +181,8 @@ function TaskEditor({ task, defaults, closing, onClose }: TaskEditorProps) {
     const repeat: RepeatRule | null = repeatFromKey(repeatKey);
     const finalDue = dueDate || (repeat ? todayKey() : null);
     const reminderValue = reminder === "" ? null : Number(reminder);
+    const cleanNotes = notes.trim();
+    const cleanSubtasks = subtasks.filter((sub) => sub.title.trim().length > 0);
 
     if (task) {
       dispatch({
@@ -183,14 +190,18 @@ function TaskEditor({ task, defaults, closing, onClose }: TaskEditorProps) {
         id: task.id,
         patch: {
           title: cleanTitle,
-          notes: notes.trim(),
+          notes: cleanNotes,
           listId,
           dueDate: finalDue,
           dueTime: finalDue && dueTime ? dueTime : null,
-          reminder: finalDue && dueTime ? reminderValue : finalDue ? reminderValue : null,
+          reminder: finalDue ? reminderValue : null,
           priority,
           repeat,
-          subtasks: subtasks.filter((sub) => sub.title.trim().length > 0),
+          kind,
+          subtasks: cleanSubtasks,
+          // Editing the details of a completed item never reopens it.
+          status: task.status,
+          completedAt: task.completedAt,
         },
       });
       notify(kind === "assignment" ? "Assignment updated" : "Task updated", { tone: "success" });
@@ -199,7 +210,7 @@ function TaskEditor({ task, defaults, closing, onClose }: TaskEditorProps) {
         type: "task/add",
         task: makeTask({
           title: cleanTitle,
-          notes: notes.trim(),
+          notes: cleanNotes,
           listId,
           dueDate: finalDue,
           dueTime: finalDue && dueTime ? dueTime : null,
@@ -208,7 +219,7 @@ function TaskEditor({ task, defaults, closing, onClose }: TaskEditorProps) {
           repeat,
           kind,
           source,
-          subtasks: subtasks.filter((sub) => sub.title.trim().length > 0),
+          subtasks: cleanSubtasks,
         }),
       });
       notify(kind === "assignment" ? "Assignment added" : "Task added", { tone: "success" });
@@ -218,7 +229,6 @@ function TaskEditor({ task, defaults, closing, onClose }: TaskEditorProps) {
 
   const askDelete = async () => {
     if (!task) return;
-    const noun = kind === "assignment" ? "assignment" : "task";
     const ok = await confirm({
       title: source ? `Delete this imported ${noun}?` : `Delete this ${noun}?`,
       message: source
@@ -241,6 +251,14 @@ function TaskEditor({ task, defaults, closing, onClose }: TaskEditorProps) {
     }
   };
 
+  const updateDueDate = (next: string) => {
+    setDueDate(next);
+    if (!next) {
+      setDueTime("");
+      setReminder("");
+    }
+  };
+
   const repeatSummary = repeatFromKey(repeatKey);
 
   return (
@@ -249,21 +267,16 @@ function TaskEditor({ task, defaults, closing, onClose }: TaskEditorProps) {
       onClose={onClose}
       closing={closing}
       title={
-        kind === "assignment"
-          ? isNew
+        isNew
+          ? kind === "assignment"
             ? "New assignment"
-            : "Edit assignment"
-          : isNew
-            ? "New task"
-            : "Edit task"
+            : "New task"
+          : kind === "assignment"
+            ? "Assignment details"
+            : "Task details"
       }
-      eyebrow={kind === "assignment" ? "Schoolwork" : isNew ? "Capture it" : "Details"}
+      eyebrow={kind === "assignment" ? "Schoolwork" : isNew ? "Capture it" : "Edit"}
       size="lg"
-      headerAside={
-        <button type="submit" form="task-form" className="text-btn modal-save">
-          {isNew ? "Add" : "Save"}
-        </button>
-      }
       footer={
         <>
           {!isNew ? (
@@ -275,7 +288,7 @@ function TaskEditor({ task, defaults, closing, onClose }: TaskEditorProps) {
           )}
           <div className="foot-actions">
             <button type="button" className="btn btn-ghost" onClick={onClose}>
-              Cancel
+              Close
             </button>
             <button type="submit" form="task-form" className="btn btn-primary">
               {isNew ? (kind === "assignment" ? "Add assignment" : "Add task") : "Save changes"}
@@ -285,21 +298,30 @@ function TaskEditor({ task, defaults, closing, onClose }: TaskEditorProps) {
       }
     >
       <form id="task-form" className="task-form" onSubmit={handleSubmit}>
-        <input
-          className="task-title-input"
-          value={title}
-          onChange={(event) => {
-            setTitle(event.target.value);
-            if (error) setError("");
-          }}
-          placeholder="What needs doing?"
-          aria-label="Task title"
-          maxLength={180}
-          {...(isNew ? { "data-autofocus": true } : {})}
-        />
+        <label className="task-name-field">
+          <span className="field-label">{kind === "assignment" ? "Assignment name" : "Task name"}</span>
+          <input
+            className="task-title-input"
+            value={title}
+            onChange={(event) => {
+              setTitle(event.target.value);
+              if (error) setError("");
+            }}
+            placeholder={kind === "assignment" ? "What is the assignment?" : "What needs doing?"}
+            aria-label={kind === "assignment" ? "Assignment name" : "Task name"}
+            maxLength={180}
+            {...(isNew ? { "data-autofocus": true } : {})}
+          />
+        </label>
         {error ? (
           <p className="form-error" role="alert">
             {error}
+          </p>
+        ) : null}
+        {isDone ? (
+          <p className="task-completed-line" role="status">
+            <Icon name="checkCircle" size={15} />
+            <span>Completed. Saving changes keeps this {noun} in Completed.</span>
           </p>
         ) : null}
         {source ? (
@@ -309,116 +331,112 @@ function TaskEditor({ task, defaults, closing, onClose }: TaskEditorProps) {
             {source.calendarName ? ` · ${source.calendarName}` : ""}
           </p>
         ) : null}
-        <div className="quick-date-row">
-          <span className="quick-date-label">Due</span>
-          <button type="button" className={cx("chip-btn", dueDate === todayKey() && "is-active")} onClick={() => quickDate(todayKey())}>
-            Today
-          </button>
-          <button
-            type="button"
-            className={cx("chip-btn", dueDate === addDays(todayKey(), 1) && "is-active")}
-            onClick={() => quickDate(addDays(todayKey(), 1))}
-          >
-            Tomorrow
-          </button>
-          <button
-            type="button"
-            className={cx("chip-btn", dueDate === addDays(todayKey(), 7) && "is-active")}
-            onClick={() => quickDate(addDays(todayKey(), 7))}
-          >
-            Next week
-          </button>
-          {dueDate ? (
-            <button type="button" className="chip-btn chip-clear" onClick={() => quickDate(null)}>
-              <Icon name="close" size={12} /> Clear
+
+        <div className="form-section">
+          <p className="field-label">Type</p>
+          <div className="type-segment" role="group" aria-label="Task type">
+            <button
+              type="button"
+              className={cx("type-option", kind === "task" && "is-active")}
+              aria-pressed={kind === "task"}
+              disabled={kindLocked}
+              onClick={() => setKind("task")}
+            >
+              <Icon name="check" size={14} />
+              Task
             </button>
-          ) : null}
+            <button
+              type="button"
+              className={cx("type-option", kind === "assignment" && "is-active")}
+              aria-pressed={kind === "assignment"}
+              onClick={() => setKind("assignment")}
+            >
+              <Icon name="book" size={14} />
+              Assignment
+            </button>
+          </div>
+          {kindLocked ? <p className="field-hint">Canvas assignments stay assignments.</p> : null}
         </div>
 
-        <div className="field-grid due-fields">
-          <label className="field">
+        <div className="form-section">
+          <label className="field task-description-field">
             <span className="field-label">
-              <Icon name="calendar" size={14} /> Due date
+              <Icon name="edit" size={14} />
+              {kind === "assignment" ? "Assignment instructions" : "Description"}
             </span>
-            <input type="date" value={dueDate} onChange={(event) => setDueDate(event.target.value)} />
-          </label>
-          <label className="field">
-            <span className="field-label">
-              <Icon name="clock" size={14} /> Due time
-            </span>
-            <input
-              type="time"
-              value={dueTime}
-              onChange={(event) => setDueTime(event.target.value)}
-              disabled={!dueDate}
-            />
-          </label>
-        </div>
-
-        <details
-          className="task-advanced"
-          open={advancedOpen}
-          onToggle={(event) => setAdvancedOpen((event.currentTarget as HTMLDetailsElement).open)}
-        >
-          <summary className="task-advanced-summary">
-            <span>
-              <Icon name="sliders" size={15} /> More options
-            </span>
-            <Icon name="chevronDown" size={15} />
-          </summary>
-          <div className="task-advanced-body">
             <textarea
               className="task-notes-input"
               value={notes}
               onChange={(event) => setNotes(event.target.value)}
-              placeholder="Add a note, link, or context…"
-              rows={3}
-              aria-label="Task notes"
+              placeholder={
+                kind === "assignment"
+                  ? "Add instructions, a rubric, or a link…"
+                  : "Add a description, link, or context…"
+              }
+              rows={4}
+              aria-label={kind === "assignment" ? "Assignment instructions" : "Description"}
             />
+          </label>
+        </div>
 
-            <div className="field-grid">
-              <label className="field">
-                <span className="field-label">
-                  <Icon name="folder" size={14} /> List
-                </span>
-                <select value={listId} onChange={(event) => setListId(event.target.value)}>
-                  {state.lists.map((list) => (
-                    <option key={list.id} value={list.id}>
-                      {list.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="field">
-                <span className="field-label">
-                  <Icon name="bell" size={14} /> Reminder
-                </span>
-                <select value={reminder} onChange={(event) => setReminder(event.target.value)} disabled={!dueDate}>
-                  {REMINDER_META.map((item) => (
-                    <option key={item.label} value={item.value === null ? "" : item.value}>
-                      {item.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="field field-wide">
-                <span className="field-label">
-                  <Icon name="repeat" size={14} /> Repeat
-                </span>
-                <select value={repeatKey} onChange={(event) => setRepeatKey(event.target.value)}>
-                  {REPEAT_META.map((item) => (
-                    <option key={item.value} value={item.value}>
-                      {item.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            </div>
-        {repeatSummary ? (
-          <p className="field-hint">
-            <Icon name="repeat" size={13} /> {repeatLabel(repeatSummary)} — completing it moves the due date forward.
+        <div className="form-section task-due-section">
+          <p className="field-label">
+            <Icon name="calendar" size={14} /> Due date
           </p>
-        ) : null}
+          <div className="quick-date-row">
+            <button
+              type="button"
+              className={cx("chip-btn", dueDate === todayKey() && "is-active")}
+              onClick={() => quickDate(todayKey())}
+            >
+              Today
+            </button>
+            <button
+              type="button"
+              className={cx("chip-btn", dueDate === addDays(todayKey(), 1) && "is-active")}
+              onClick={() => quickDate(addDays(todayKey(), 1))}
+            >
+              Tomorrow
+            </button>
+            <button
+              type="button"
+              className={cx("chip-btn", dueDate === addDays(todayKey(), 7) && "is-active")}
+              onClick={() => quickDate(addDays(todayKey(), 7))}
+            >
+              Next week
+            </button>
+            {dueDate ? (
+              <button type="button" className="chip-btn chip-clear" onClick={() => quickDate(null)}>
+                <Icon name="close" size={12} /> Clear
+              </button>
+            ) : null}
+          </div>
+          <div className="field-grid due-fields">
+            <label className="field">
+              <span className="field-label">
+                <Icon name="calendar" size={14} /> Date
+              </span>
+              <input
+                type="date"
+                value={dueDate}
+                onChange={(event) => updateDueDate(event.target.value)}
+                aria-label="Due date"
+              />
+            </label>
+            <label className="field">
+              <span className="field-label">
+                <Icon name="clock" size={14} /> Time
+              </span>
+              <input
+                type="time"
+                value={dueTime}
+                onChange={(event) => setDueTime(event.target.value)}
+                disabled={!dueDate}
+                aria-label="Due time"
+              />
+            </label>
+          </div>
+        </div>
 
         <div className="form-section">
           <p className="field-label">Priority</p>
@@ -439,77 +457,144 @@ function TaskEditor({ task, defaults, closing, onClose }: TaskEditorProps) {
         </div>
 
         <div className="form-section">
-          <p className="field-label">
-            <Icon name="check" size={14} /> Subtasks
-            {subtasks.length > 0 ? (
-              <span className="field-count">
-                {subtasks.filter((sub) => sub.done).length}/{subtasks.length}
-              </span>
-            ) : null}
-          </p>
-          {subtasks.length > 0 ? (
-            <ul className="subtask-editor">
-              {subtasks.map((sub) => (
-                <li key={sub.id} className={cx("subtask-row", sub.done && "is-done")}>
-                  <button
-                    type="button"
-                    className="mini-check"
-                    aria-label={sub.done ? "Mark subtask not done" : "Mark subtask done"}
-                    aria-pressed={sub.done}
-                    onClick={() =>
-                      setSubtasks((current) =>
-                        current.map((item) => (item.id === sub.id ? { ...item, done: !item.done } : item)),
-                      )
-                    }
-                  >
-                    <Icon name="check" size={11} />
-                  </button>
-                  <input
-                    value={sub.title}
-                    aria-label="Subtask title"
-                    onChange={(event) =>
-                      setSubtasks((current) =>
-                        current.map((item) => (item.id === sub.id ? { ...item, title: event.target.value } : item)),
-                      )
-                    }
-                  />
-                  <button
-                    type="button"
-                    className="icon-btn tiny"
-                    aria-label="Remove subtask"
-                    onClick={() => setSubtasks((current) => current.filter((item) => item.id !== sub.id))}
-                  >
-                    <Icon name="close" size={13} />
-                  </button>
-                </li>
+          <label className="field">
+            <span className="field-label">
+              <Icon name="folder" size={14} /> List
+            </span>
+            <select value={listId} onChange={(event) => setListId(event.target.value)} aria-label="List">
+              {state.lists.map((list) => (
+                <option key={list.id} value={list.id}>
+                  {list.name}
+                </option>
               ))}
-            </ul>
-          ) : null}
-          <div className="subtask-add">
-            <Icon name="plus" size={15} />
-            <input
-              value={subtaskInput}
-              onChange={(event) => setSubtaskInput(event.target.value)}
-              placeholder="Add a step"
-              aria-label="Add a subtask"
-              onKeyDown={(event) => {
-                if (event.key === "Enter") {
-                  event.preventDefault();
-                  addSubtask();
-                }
-              }}
-            />
-            {subtaskInput ? (
-              <button type="button" className="text-btn" onClick={addSubtask}>
-                Add
-              </button>
-            ) : null}
-          </div>
+            </select>
+          </label>
         </div>
+
+        <details
+          className="task-advanced"
+          open={advancedOpen}
+          onToggle={(event) => setAdvancedOpen((event.currentTarget as HTMLDetailsElement).open)}
+        >
+          <summary className="task-advanced-summary">
+            <span>
+              <Icon name="sliders" size={15} /> More options
+            </span>
+            <Icon name="chevronDown" size={15} />
+          </summary>
+          <div className="task-advanced-body">
+            <label className="field">
+              <span className="field-label">
+                <Icon name="bell" size={14} /> Reminder
+              </span>
+              <select
+                value={reminder}
+                onChange={(event) => setReminder(event.target.value)}
+                disabled={!dueDate}
+              >
+                {REMINDER_META.map((item) => (
+                  <option key={item.label} value={item.value === null ? "" : item.value}>
+                    {item.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="field">
+              <span className="field-label">
+                <Icon name="repeat" size={14} /> Repeat
+              </span>
+              <select value={repeatKey} onChange={(event) => setRepeatKey(event.target.value)}>
+                {REPEAT_META.map((item) => (
+                  <option key={item.value} value={item.value}>
+                    {item.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {repeatSummary ? (
+              <p className="field-hint">
+                <Icon name="repeat" size={13} /> {repeatLabel(repeatSummary)} — completing it moves the due
+                date forward.
+              </p>
+            ) : null}
+
+            <div className="form-section">
+              <p className="field-label">
+                <Icon name="check" size={14} /> Subtasks
+                {subtasks.length > 0 ? (
+                  <span className="field-count">
+                    {subtasks.filter((sub) => sub.done).length}/{subtasks.length}
+                  </span>
+                ) : null}
+              </p>
+              {subtasks.length > 0 ? (
+                <ul className="subtask-editor">
+                  {subtasks.map((sub) => (
+                    <li key={sub.id} className={cx("subtask-row", sub.done && "is-done")}>
+                      <button
+                        type="button"
+                        className="mini-check"
+                        aria-label={sub.done ? "Mark subtask not done" : "Mark subtask done"}
+                        aria-pressed={sub.done}
+                        onClick={() =>
+                          setSubtasks((current) =>
+                            current.map((item) =>
+                              item.id === sub.id ? { ...item, done: !item.done } : item,
+                            ),
+                          )
+                        }
+                      >
+                        <Icon name="check" size={11} />
+                      </button>
+                      <input
+                        value={sub.title}
+                        aria-label="Subtask title"
+                        onChange={(event) =>
+                          setSubtasks((current) =>
+                            current.map((item) =>
+                              item.id === sub.id ? { ...item, title: event.target.value } : item,
+                            ),
+                          )
+                        }
+                      />
+                      <button
+                        type="button"
+                        className="icon-btn tiny"
+                        aria-label="Remove subtask"
+                        onClick={() =>
+                          setSubtasks((current) => current.filter((item) => item.id !== sub.id))
+                        }
+                      >
+                        <Icon name="close" size={13} />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+              <div className="subtask-add">
+                <Icon name="plus" size={15} />
+                <input
+                  value={subtaskInput}
+                  onChange={(event) => setSubtaskInput(event.target.value)}
+                  placeholder="Add a step"
+                  aria-label="Add a subtask"
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter") {
+                      event.preventDefault();
+                      addSubtask();
+                    }
+                  }}
+                />
+                {subtaskInput ? (
+                  <button type="button" className="text-btn" onClick={addSubtask}>
+                    Add
+                  </button>
+                ) : null}
+              </div>
+            </div>
           </div>
         </details>
       </form>
     </Modal>
   );
 }
-

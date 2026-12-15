@@ -66,7 +66,6 @@ const BoardCard = memo(function BoardCard({ task, list, lists, showList, onMove 
           <span className="board-card-title">{task.title}</span>
           <TaskMenu task={task} lists={lists} />
         </div>
-        {task.notes ? <p className="board-card-note">{task.notes}</p> : null}
         {task.subtasks.length > 0 ? (
           <div className="board-progress">
             <div className="board-progress-track">

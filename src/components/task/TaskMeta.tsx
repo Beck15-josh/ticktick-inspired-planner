@@ -32,6 +32,16 @@ export function TaskMeta({ task, showList, showPriority = true, hideDate, listNa
       {showPriority && task.priority === "high" && task.status !== "done" ? (
         <span className="meta-chip prio-high-chip">High</span>
       ) : null}
+      {task.notes.trim() ? (
+        <span
+          className="meta-icon meta-note-icon"
+          title={task.kind === "assignment" ? "Has instructions" : "Has description"}
+          aria-label={task.kind === "assignment" ? "Has instructions" : "Has description"}
+          role="img"
+        >
+          <Icon name="edit" size={12} />
+        </span>
+      ) : null}
       {showList && listName ? (
         <span className="meta-chip">
           <span className="list-dot" style={{ background: listColor }} />

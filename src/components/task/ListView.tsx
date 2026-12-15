@@ -12,9 +12,11 @@ interface ListViewProps {
   showList?: boolean;
   sort?: TaskSort;
   group?: boolean;
+  /** On Today, open tasks set to show every day until due sit in the Today group. */
+  earlyInToday?: boolean;
 }
 
-export function ListView({ tasks, lists, showList, sort, group = true }: ListViewProps) {
+export function ListView({ tasks, lists, showList, sort, group = true, earlyInToday = false }: ListViewProps) {
   const { openNew } = useTaskDialog();
   const listMap = new Map(lists.map((list) => [list.id, list]));
 
@@ -42,7 +44,7 @@ export function ListView({ tasks, lists, showList, sort, group = true }: ListVie
     );
   }
 
-  const groups = openTaskGroups(tasks, sort);
+  const groups = openTaskGroups(tasks, sort, earlyInToday);
 
   return (
     <div className="task-groups">

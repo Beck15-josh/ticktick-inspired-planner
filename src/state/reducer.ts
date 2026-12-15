@@ -97,11 +97,13 @@ export function appReducer(state: AppState, action: AppAction): AppState {
     case "task/update": {
       return {
         ...state,
-        tasks: state.tasks.map((task) =>
-          task.id === action.id
-            ? { ...task, ...action.patch, updatedAt: new Date().toISOString() }
-            : task,
-        ),
+        tasks: state.tasks.map((task) => {
+          if (task.id !== action.id) return task;
+          const next = { ...task, ...action.patch, updatedAt: new Date().toISOString() };
+          // The daily option needs a due date. Removing the date clears it.
+          if (!next.dueDate) next.showDailyUntilDue = false;
+          return next;
+        }),
       };
     }
 

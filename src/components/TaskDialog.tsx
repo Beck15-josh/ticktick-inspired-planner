@@ -148,6 +148,11 @@ function TaskEditor({ task, defaults, closing, onClose }: TaskEditorProps) {
   );
   const [priority, setPriority] = useState<Priority>(task?.priority ?? defaults.priority ?? "none");
   const [repeatKey, setRepeatKey] = useState(repeatToKey(task?.repeat ?? defaults.repeat ?? null));
+  const [showDailyUntilDue, setShowDailyUntilDue] = useState(
+    task
+      ? task.showDailyUntilDue === true && task.dueDate !== null
+      : defaults.showDailyUntilDue === true && Boolean(defaults.dueDate),
+  );
   const [subtasks, setSubtasks] = useState<Subtask[]>(task?.subtasks ?? defaults.subtasks ?? []);
   const [subtaskInput, setSubtaskInput] = useState("");
   const [error, setError] = useState("");
@@ -156,7 +161,10 @@ function TaskEditor({ task, defaults, closing, onClose }: TaskEditorProps) {
     Boolean(task && (task.subtasks.length > 0 || task.reminder !== null || task.repeat)),
   );
   useEffect(() => {
-    if (!dueDate && reminder) setReminder("");
+    if (!dueDate) {
+      if (reminder) setReminder("");
+      setShowDailyUntilDue(false);
+    }
   }, [dueDate, reminder]);
 
   const noun = kind === "assignment" ? "assignment" : "task";
@@ -180,6 +188,8 @@ function TaskEditor({ task, defaults, closing, onClose }: TaskEditorProps) {
     submittedRef.current = true;
     const repeat: RepeatRule | null = repeatFromKey(repeatKey);
     const finalDue = dueDate || (repeat ? todayKey() : null);
+    // The option needs a due date. Removing the date clears it.
+    const dailyUntilDue = Boolean(dueDate) && showDailyUntilDue;
     const reminderValue = reminder === "" ? null : Number(reminder);
     const cleanNotes = notes.trim();
     const cleanSubtasks = subtasks.filter((sub) => sub.title.trim().length > 0);
@@ -194,6 +204,7 @@ function TaskEditor({ task, defaults, closing, onClose }: TaskEditorProps) {
           listId,
           dueDate: finalDue,
           dueTime: finalDue && dueTime ? dueTime : null,
+          showDailyUntilDue: dailyUntilDue,
           reminder: finalDue ? reminderValue : null,
           priority,
           repeat,
@@ -214,6 +225,7 @@ function TaskEditor({ task, defaults, closing, onClose }: TaskEditorProps) {
           listId,
           dueDate: finalDue,
           dueTime: finalDue && dueTime ? dueTime : null,
+          showDailyUntilDue: dailyUntilDue,
           reminder: finalDue ? reminderValue : null,
           priority,
           repeat,
@@ -248,6 +260,7 @@ function TaskEditor({ task, defaults, closing, onClose }: TaskEditorProps) {
     if (!date) {
       setDueTime("");
       setReminder("");
+      setShowDailyUntilDue(false);
     }
   };
 
@@ -256,6 +269,7 @@ function TaskEditor({ task, defaults, closing, onClose }: TaskEditorProps) {
     if (!next) {
       setDueTime("");
       setReminder("");
+      setShowDailyUntilDue(false);
     }
   };
 
@@ -435,6 +449,24 @@ function TaskEditor({ task, defaults, closing, onClose }: TaskEditorProps) {
               />
             </label>
           </div>
+          <label className={cx("daily-option", !dueDate && "is-disabled")}>
+            <input
+              type="checkbox"
+              className="daily-option-input"
+              checked={Boolean(dueDate) && showDailyUntilDue}
+              disabled={!dueDate}
+              onChange={(event) => setShowDailyUntilDue(event.target.checked)}
+            />
+            <span className="daily-option-check" aria-hidden="true">
+              <Icon name="check" size={12} />
+            </span>
+            <span className="daily-option-copy">
+              <span className="daily-option-label">Show every day until due</span>
+              <span className="daily-option-hint">
+                Show this item in Today every day until its due date.
+              </span>
+            </span>
+          </label>
         </div>
 
         <div className="form-section">

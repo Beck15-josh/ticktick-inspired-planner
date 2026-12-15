@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useApp } from "../state/AppContext";
-import { completedToday, focusMinutesToday, habitDoneToday } from "../state/selectors";
+import { completedToday, focusMinutesToday, habitDoneToday, todayOverview } from "../state/selectors";
 import { LIST_COLORS } from "../types";
 import { INBOX_ID } from "../data/seed";
 import { formatLongDate, todayKey } from "../lib/date";
@@ -67,33 +67,24 @@ export function Shell() {
   // One pass over the task list feeds the navigation, the drawer and the
   // sidebar. The shell stays mounted, so avoid repeating this work per render.
   const summary = useMemo(() => {
-    const today = todayKey();
     let inboxCount = 0;
     let completedTaskCount = 0;
-    let todayOpen = 0;
-    let todayDone = 0;
-    let todayTotal = 0;
     const listCounts: Record<string, number> = {};
     state.tasks.forEach((task) => {
-      const dueToday = task.dueDate === today;
-      if (dueToday) {
-        todayTotal += 1;
-        if (task.status === "done") todayDone += 1;
-      }
       if (task.status === "done") {
         completedTaskCount += 1;
         return;
       }
-      if (dueToday) todayOpen += 1;
       if (task.listId === INBOX_ID) inboxCount += 1;
       listCounts[task.listId] = (listCounts[task.listId] ?? 0) + 1;
     });
+    const today = todayOverview(state);
     return {
-      counts: { "/today": todayOpen, "/inbox": inboxCount, "/completed": completedTaskCount },
+      counts: { "/today": today.left, "/inbox": inboxCount, "/completed": completedTaskCount },
       listCounts,
       pulse: {
-        todayDone,
-        todayTotal,
+        todayDone: today.done,
+        todayTotal: today.total,
         done: completedToday(state),
         focusMinutes: focusMinutesToday(state),
         habits: habitDoneToday(state),

@@ -21,6 +21,7 @@ export const DEFAULT_SETTINGS: Settings = {
 
 export function makeTask(draft: TaskDraft, fallbackListId = INBOX_ID): Task {
   const now = new Date().toISOString();
+  const dueDate = draft.dueDate ?? null;
   return {
     id: uid("task"),
     title: draft.title.trim(),
@@ -29,8 +30,10 @@ export function makeTask(draft: TaskDraft, fallbackListId = INBOX_ID): Task {
     kind: draft.kind ?? "task",
     source: draft.source,
     tags: [],
-    dueDate: draft.dueDate ?? null,
+    dueDate,
     dueTime: draft.dueTime ?? null,
+    // The daily option needs a due date. It never turns on by itself.
+    showDailyUntilDue: dueDate !== null && draft.showDailyUntilDue === true,
     reminder: draft.reminder ?? null,
     priority: draft.priority ?? "none",
     status: draft.status ?? "todo",

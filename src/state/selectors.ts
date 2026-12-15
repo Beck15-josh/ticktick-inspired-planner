@@ -1,7 +1,6 @@
 import type { AppState, Habit, Task } from "../types";
 import { addDays, isoDaysAgo, todayKey, weekDays } from "../lib/date";
 import { habitIsScheduledOn, habitSchedule } from "../lib/habits";
-import { tasksDueToday } from "../state/reducer";
 
 export function activeTasks(tasks: Task[]): Task[] {
   return tasks.filter((task) => task.status !== "done");
@@ -51,8 +50,80 @@ export function sortTasksBy(tasks: Task[], sort: TaskSort): Task[] {
   return sortTasks(tasks);
 }
 
+/**
+ * True when an open task should also appear in Today before its due date.
+ * The due date stays the same; only the visibility in Today changes.
+ */
+export function showsDailyUntilDue(task: Task, today = todayKey()): boolean {
+  return (
+    task.showDailyUntilDue === true &&
+    task.status !== "done" &&
+    task.dueDate !== null &&
+    task.dueDate > today
+  );
+}
+
+/** A daily-until-due task completed today, before its due date. */
+export function completedDailyUntilDueToday(task: Task, today = todayKey()): boolean {
+  return (
+    task.showDailyUntilDue === true &&
+    task.status === "done" &&
+    task.dueDate !== null &&
+    task.dueDate > today &&
+    (task.completedAt ?? "").slice(0, 10) === today
+  );
+}
+
+export interface TodayOverview {
+  /** Every task due today, open or done. */
+  dueToday: Task[];
+  openDueToday: Task[];
+  /** Open tasks with a future due date that show in Today every day. */
+  early: Task[];
+  /** Daily-until-due tasks completed today, before their due date. */
+  doneEarlyToday: number;
+  total: number;
+  done: number;
+  left: number;
+  progress: number;
+}
+
+/** One shared count for the Today page, its nav badge, and the daily pulse. */
+export function todayOverview(state: AppState, today = todayKey()): TodayOverview {
+  const dueToday: Task[] = [];
+  const early: Task[] = [];
+  let doneEarlyToday = 0;
+  for (const task of state.tasks) {
+    if (task.dueDate === today) {
+      dueToday.push(task);
+    } else if (task.showDailyUntilDue === true) {
+      if (showsDailyUntilDue(task, today)) early.push(task);
+      else if (completedDailyUntilDueToday(task, today)) doneEarlyToday += 1;
+    }
+  }
+  const openDueToday = dueToday.filter((task) => task.status !== "done");
+  const doneDueToday = dueToday.length - openDueToday.length;
+  const total = dueToday.length + early.length + doneEarlyToday;
+  const done = doneDueToday + doneEarlyToday;
+  return {
+    dueToday,
+    openDueToday,
+    early,
+    doneEarlyToday,
+    total,
+    done,
+    left: openDueToday.length + early.length,
+    progress: total ? Math.round((done / total) * 100) : 0,
+  };
+}
+
 export function todayTasks(state: AppState): Task[] {
-  return sortTasks(tasksDueToday(state).filter((task) => task.status !== "done"));
+  const today = todayKey();
+  return sortTasks(
+    state.tasks.filter(
+      (task) => task.status !== "done" && (task.dueDate === today || showsDailyUntilDue(task, today)),
+    ),
+  );
 }
 
 export function overdueTasks(state: AppState): Task[] {

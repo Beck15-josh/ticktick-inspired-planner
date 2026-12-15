@@ -1,6 +1,6 @@
 import type { Task } from "../../types";
 import { addDays, todayKey } from "../../lib/date";
-import { sortByTime } from "../../lib/recurrence";
+import { compareByTime, sortByTime } from "../../lib/recurrence";
 import type { TaskSort } from "../../state/selectors";
 
 export interface TaskGroup {
@@ -32,7 +32,16 @@ function orderGroup(tasks: Task[], sort: TaskSort): Task[] {
   return sortByTime(tasks);
 }
 
-export function openTaskGroups(tasks: Task[], sort: TaskSort = "due"): TaskGroup[] {
+/** On Today, early tasks sit in the Today group after items due today. */
+function orderTodayGroup(tasks: Task[], sort: TaskSort): Task[] {
+  if (sort !== "due") return orderGroup(tasks, sort);
+  return [...tasks].sort((a, b) => {
+    const dateDiff = (a.dueDate ?? "").localeCompare(b.dueDate ?? "");
+    return dateDiff !== 0 ? dateDiff : compareByTime(a, b);
+  });
+}
+
+export function openTaskGroups(tasks: Task[], sort: TaskSort = "due", earlyInToday = false): TaskGroup[] {
   const today = todayKey();
   const overdue: Task[] = [];
   const todayList: Task[] = [];
@@ -49,6 +58,9 @@ export function openTaskGroups(tasks: Task[], sort: TaskSort = "due"): TaskGroup
       overdue.push(task);
     } else if (task.dueDate === today) {
       todayList.push(task);
+    } else if (earlyInToday && task.showDailyUntilDue === true) {
+      // Shown once, inside Today, with its real due date on the row.
+      todayList.push(task);
     } else if (task.dueDate === addDays(today, 1)) {
       tomorrow.push(task);
     } else if (task.dueDate <= addDays(today, 7)) {
@@ -60,7 +72,13 @@ export function openTaskGroups(tasks: Task[], sort: TaskSort = "due"): TaskGroup
 
   const groups: TaskGroup[] = [
     { key: "overdue", label: "Overdue", tasks: orderGroup(overdue, sort), tone: "overdue" },
-    { key: "today", label: "Today", tasks: orderGroup(todayList, sort), tone: "today", date: today },
+    {
+      key: "today",
+      label: "Today",
+      tasks: earlyInToday ? orderTodayGroup(todayList, sort) : orderGroup(todayList, sort),
+      tone: "today",
+      date: today,
+    },
     { key: "tomorrow", label: "Tomorrow", tasks: orderGroup(tomorrow, sort), date: addDays(today, 1) },
     { key: "week", label: "Next 7 days", tasks: orderGroup(thisWeek, sort) },
     { key: "later", label: "Later", tasks: orderGroup(later, sort) },

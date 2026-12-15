@@ -77,6 +77,8 @@ function pickTasks(value: unknown): Task[] {
         : undefined,
     dueDate: item.dueDate ?? null,
     dueTime: item.dueTime ?? null,
+    // Older saves and backups have no value. They stay off.
+    showDailyUntilDue: Boolean(item.dueDate) && item.showDailyUntilDue === true,
     reminder: item.reminder ?? null,
     repeat: item.repeat ?? null,
     completedAt: item.completedAt ?? null,

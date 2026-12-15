@@ -22,6 +22,8 @@ interface TaskViewsProps {
   emptyHint: string;
   addDefaults?: Partial<TaskDraft>;
   group?: boolean;
+  /** Today passes this so daily-until-due tasks stay in the Today group. */
+  earlyInToday?: boolean;
 }
 
 type TaskFilter = "all" | "tasks" | "assignments" | "overdue";
@@ -39,7 +41,7 @@ const FILTER_EMPTY: Record<Exclude<TaskFilter, "all">, string> = {
   overdue: "Nothing overdue. You are up to date.",
 };
 
-export function TaskViews({ tasks, listId, showList, emptyTitle, emptyHint, addDefaults }: TaskViewsProps) {
+export function TaskViews({ tasks, listId, showList, emptyTitle, emptyHint, addDefaults, earlyInToday }: TaskViewsProps) {
   const { state, dispatch } = useApp();
   const navigate = useNavigate();
   const view = state.settings.defaultView;
@@ -169,6 +171,7 @@ export function TaskViews({ tasks, listId, showList, emptyTitle, emptyHint, addD
               lists={state.lists}
               showList={showList}
               sort={sort}
+              earlyInToday={earlyInToday}
             />
           ) : null}
           {view === "board" ? (

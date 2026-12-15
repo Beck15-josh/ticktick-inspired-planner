@@ -15,6 +15,7 @@ import {
   focusMinutesToday,
   habitDoneToday,
   overdueTasks,
+  todayOverview,
   upcomingTasks,
 } from "../state/selectors";
 import { formatLongDate, formatTime, greeting, relativeDay, todayKey } from "../lib/date";
@@ -35,17 +36,13 @@ export function TodayPage() {
   const { notify } = useToast();
 
   const data = useMemo(() => {
-    const dueToday = state.tasks.filter((task) => task.dueDate === today);
-    const openDueToday = dueToday.filter((task) => task.status !== "done");
+    const overview = todayOverview(state, today);
     const overdue = overdueTasks(state);
     // Completed tasks move to their own section, so active lists stay active.
-    const tasks = [...overdue, ...sortByTime(openDueToday)];
+    const tasks = [...overdue, ...sortByTime(overview.openDueToday), ...sortByTime(overview.early)];
     const habits = habitDoneToday(state);
-    const doneDueToday = dueToday.length - openDueToday.length;
     return {
-      dueToday,
-      openDueToday,
-      doneDueToday,
+      ...overview,
       overdue,
       tasks,
       doneToday: completedToday(state),
@@ -54,10 +51,9 @@ export function TodayPage() {
       habitPercent: habits.total ? habits.done / habits.total : 1,
       nextDeadlines: upcomingTasks(state).slice(0, 4),
       hasCheckInToday: state.habits.some((habit) => habit.log.includes(today)),
-      progress: dueToday.length ? Math.round((doneDueToday / dueToday.length) * 100) : 0,
     };
   }, [state, today]);
-  const { dueToday, openDueToday, doneDueToday, overdue, tasks, doneToday, focus, habits, habitPercent, nextDeadlines, hasCheckInToday, progress } = data;
+  const { openDueToday, early, overdue, tasks, doneToday, focus, habits, habitPercent, nextDeadlines, hasCheckInToday, progress, left, done, total } = data;
 
   return (
     <>
@@ -66,17 +62,17 @@ export function TodayPage() {
         title={`${greeting()}.`}
         subtitle={
           overdue.length
-            ? `${overdue.length} overdue · ${openDueToday.length} due today`
-            : `${openDueToday.length} due today · ${doneToday} completed`
+            ? `${overdue.length} overdue · ${openDueToday.length} due today${early.length ? ` · ${early.length} daily until due` : ""}`
+            : `${openDueToday.length} due today${early.length ? ` · ${early.length} daily until due` : ""} · ${doneToday} completed`
         }
       />
 
       <QuickAdd dueDate={today} placeholder="Add something for today…" />
 
-      <div className="today-meter" aria-label={`${doneDueToday} of ${dueToday.length} due today completed`}>
+      <div className="today-meter" aria-label={`${done} of ${total} tasks for today completed`}>
         <div className="today-meter-copy">
           <span>
-            <strong>{openDueToday.length}</strong> left
+            <strong>{left}</strong> left
           </span>
           {overdue.length ? <span className="is-overdue">{overdue.length} overdue</span> : <span>On track</span>}
           <span>{doneToday} done</span>
@@ -106,6 +102,7 @@ export function TodayPage() {
           <TaskViews
             tasks={tasks}
             showList
+            earlyInToday
             emptyTitle="Today is clear"
             emptyHint="Nothing is due today. Add a task or an assignment, or take a break."
             addDefaults={{ dueDate: today }}

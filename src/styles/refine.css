@@ -491,6 +491,18 @@ h3 {
   color: var(--ink-2);
 }
 
+.meta-chip.is-daily {
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.meta-chip.is-daily svg {
+  color: var(--accent);
+}
+
 /* ---------------------------------------------
    Filters and sort: one compact row above the views
 ---------------------------------------------- */
@@ -1966,6 +1978,105 @@ h3 {
 
 .task-due-section .due-fields {
   margin-bottom: 0;
+}
+
+.daily-option {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 11px;
+  padding: 9px 11px;
+  border-radius: 10px;
+  background: var(--surface-2);
+  cursor: pointer;
+  transition: background-color 160ms var(--ease), opacity 160ms var(--ease);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.daily-option:hover:not(.is-disabled) {
+  background: var(--surface-3);
+}
+
+.daily-option-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.daily-option-input:focus-visible {
+  outline: none;
+}
+
+.daily-option-check {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  margin-top: 1px;
+  flex: none;
+  border: 1.5px solid var(--line-strong);
+  border-radius: 6px;
+  background: var(--surface);
+  color: transparent;
+  transition: background-color 160ms var(--ease), border-color 160ms var(--ease),
+    color 160ms var(--ease), box-shadow 160ms var(--ease);
+}
+
+.daily-option:hover:not(.is-disabled) .daily-option-check {
+  border-color: var(--accent);
+}
+
+.daily-option-input:checked + .daily-option-check {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.daily-option-input:focus-visible + .daily-option-check {
+  box-shadow: 0 0 0 3px var(--accent-tint);
+}
+
+.daily-option-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.daily-option-label {
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.daily-option-hint {
+  color: var(--muted);
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+
+.daily-option.is-disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+@media (max-width: 700px) {
+  .daily-option {
+    padding: 10px 12px;
+  }
+
+  .daily-option-label {
+    font-size: 13.5px;
+  }
+
+  .daily-option-hint {
+    font-size: 12px;
+  }
 }
 
 .task-advanced {

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Task, TaskList, TaskStatus } from "../../types";
 import { useAppDispatch } from "../../state/AppContext";
 import { useCalendar } from "../../calendar/CalendarContext";
@@ -36,7 +36,10 @@ export function TaskMenu({
   const { openTask } = useTaskDialog();
   const [open, setOpen] = useState(false);
   const [googleBusy, setGoogleBusy] = useState(false);
+  const [placement, setPlacement] = useState<"down" | "up">("down");
+  const [maxHeight, setMaxHeight] = useState<number | null>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
   const googleCalendarId = calendarSettings.googleWriteCalendarId;
   const linked = isTaskLinked(task.id);
   const noun = taskNoun(task);
@@ -49,12 +52,42 @@ export function TaskMenu({
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") setOpen(false);
     };
+    const onScroll = (event: Event) => {
+      // Scrolling the menu itself is fine. Any page scroll would detach it.
+      if (event.target instanceof Node && menuRef.current?.contains(event.target)) return;
+      setOpen(false);
+    };
+    const onResize = () => setOpen(false);
     document.addEventListener("pointerdown", onPointer);
     document.addEventListener("keydown", onKey);
+    window.addEventListener("scroll", onScroll, true);
+    window.addEventListener("resize", onResize);
     return () => {
       document.removeEventListener("pointerdown", onPointer);
       document.removeEventListener("keydown", onKey);
+      window.removeEventListener("scroll", onScroll, true);
+      window.removeEventListener("resize", onResize);
     };
+  }, [open]);
+
+  // Open upward when the row is low on the screen, and never let the menu
+  // extend beyond the visible viewport. The layout effect runs before paint.
+  useLayoutEffect(() => {
+    if (!open) {
+      setPlacement("down");
+      setMaxHeight(null);
+      return;
+    }
+    const wrap = wrapRef.current;
+    const menu = menuRef.current;
+    if (!wrap || !menu) return;
+    const rect = wrap.getBoundingClientRect();
+    const margin = 8;
+    const above = rect.top - margin;
+    const below = window.innerHeight - rect.bottom - margin;
+    const next = below < Math.min(menu.scrollHeight, 430) && above > below ? "up" : "down";
+    setPlacement(next);
+    setMaxHeight(Math.min(430, Math.max(160, next === "up" ? above : below)));
   }, [open]);
 
   const setStatus = (status: TaskStatus) => {
@@ -133,7 +166,13 @@ export function TaskMenu({
         <Icon name="more" size={18} />
       </button>
       {open ? (
-        <div className={cx("task-menu", align === "left" && "align-left")} role="menu" onClick={(event) => event.stopPropagation()}>
+        <div
+          ref={menuRef}
+          className={cx("task-menu", placement === "up" && "opens-up", align === "left" && "align-left")}
+          style={maxHeight ? { maxHeight } : undefined}
+          role="menu"
+          onClick={(event) => event.stopPropagation()}
+        >
           <button type="button" role="menuitem" onClick={() => { setOpen(false); openTask(task); }}>
             <Icon name="edit" size={15} /> Edit {noun}
           </button>

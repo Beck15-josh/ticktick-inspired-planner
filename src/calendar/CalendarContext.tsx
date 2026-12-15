@@ -92,6 +92,9 @@ interface CalendarContextValue {
 
 const CalendarContext = createContext<CalendarContextValue | null>(null);
 
+const NO_EVENTS: ExternalEvent[] = [];
+const NO_TASK_LINKS = new Map<string, Task>();
+
 function readToken(): GoogleToken | null {
   try {
     const raw = sessionStorage.getItem(TOKEN_KEY);
@@ -928,6 +931,26 @@ export function CalendarProvider({ children }: { children: ReactNode }) {
   // One permanent task per event. Explicit links win. A changed provider id is
   // matched by calendar + series + occurrence, not by a similar title.
   const { taskByEvent, visibleEvents } = useMemo(() => {
+    // Most task edits cannot affect an event. Return stable empty values so a
+    // checkbox tap does not re-render every calendar consumer.
+    if (settings.events.length === 0) {
+      return { taskByEvent: NO_TASK_LINKS, visibleEvents: NO_EVENTS };
+    }
+    const linkedTaskIds = new Set(Object.values(settings.eventTaskLinks).map((link) => link.taskId));
+    const hasLinkedTask = state.tasks.some(
+      (task) => Boolean(task.source?.eventId) || linkedTaskIds.has(task.id),
+    );
+    if (!hasLinkedTask) {
+      const dismissed = new Set(settings.dismissedEvents);
+      return {
+        taskByEvent: NO_TASK_LINKS,
+        visibleEvents:
+          dismissed.size > 0
+            ? settings.events.filter((event) => !isEventDismissed(event, dismissed))
+            : settings.events,
+      };
+    }
+
     const tasksById = new Map<string, Task>();
     const bySourceEvent = new Map<string, Task>();
     const bySourceIdentity = new Map<string, Task>();

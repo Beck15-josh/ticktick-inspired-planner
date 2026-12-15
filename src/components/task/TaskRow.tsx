@@ -27,14 +27,27 @@ export const TaskRow = memo(function TaskRow({ task, listName, listColor, showLi
   const { notify } = useToast();
   const { openTask } = useTaskDialog();
   const [expanded, setExpanded] = useState(false);
+  const [leaving, setLeaving] = useState(false);
   const done = task.status === "done";
   const doneSubtasks = task.subtasks.filter((sub) => sub.done).length;
 
-  const toggle = () => {
-    dispatch({ type: "task/toggle", id: task.id });
-    if (!done) {
-      notify(completionMessage(task), { tone: "success" });
+  const toggle = (immediate = false) => {
+    const finish = () => {
+      dispatch({ type: "task/toggle", id: task.id });
+      if (!done) notify(completionMessage(task), { tone: "success" });
+    };
+    if (done || immediate || leaving) {
+      if (!leaving) finish();
+      return;
     }
+    // A short fade hides the row leaving the list. Reduced motion and swipe
+    // completion apply the change at once; swipe has its own transition.
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      finish();
+      return;
+    }
+    setLeaving(true);
+    window.setTimeout(finish, 150);
   };
 
   return (
@@ -45,16 +58,17 @@ export const TaskRow = memo(function TaskRow({ task, listName, listColor, showLi
         done && plainDone && "is-done-plain",
         task.status === "doing" && "is-doing",
         task.kind === "assignment" && "is-assignment",
+        leaving && "is-leaving",
         `prio-${task.priority}`,
       )}
     >
       <SwipeRow
-        onComplete={toggle}
+        onComplete={() => toggle(true)}
         completed={done}
         className="task-row-swipe"
         label={task.repeat ? "Done" : "Complete"}
       >
-        <TaskCheck task={task} onToggle={toggle} />
+        <TaskCheck task={task} onToggle={() => toggle()} />
         <div className="task-body">
           <button type="button" className="task-title-btn" onClick={() => openTask(task)}>
             <span className="task-title">{task.title}</span>

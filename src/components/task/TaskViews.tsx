@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import type { Task, TaskDraft, ViewMode } from "../../types";
 import { VIEW_META } from "../../types";
@@ -48,25 +48,33 @@ export function TaskViews({ tasks, listId, showList, emptyTitle, emptyHint, addD
 
   // Completed tasks live in their own section. They never appear in active
   // filters, even when an old save has the inline-completed setting on.
-  const active = tasks.filter((task) => task.status !== "done");
+  const today = todayKey();
+  const active = useMemo(() => tasks.filter((task) => task.status !== "done"), [tasks]);
   const openCount = active.length;
   const doneCount = tasks.length - openCount;
-  const today = todayKey();
+  const hasOverdue = useMemo(
+    () => active.some((task) => task.dueDate !== null && task.dueDate < today),
+    [active, today],
+  );
 
-  const filtered = active.filter((task) => {
-    switch (filter) {
-      case "tasks":
-        return task.kind !== "assignment";
-      case "assignments":
-        return task.kind === "assignment";
-      case "overdue":
-        return task.dueDate !== null && task.dueDate < today;
-      default:
-        return true;
-    }
-  });
+  const filtered = useMemo(
+    () =>
+      active.filter((task) => {
+        switch (filter) {
+          case "tasks":
+            return task.kind !== "assignment";
+          case "assignments":
+            return task.kind === "assignment";
+          case "overdue":
+            return task.dueDate !== null && task.dueDate < today;
+          default:
+            return true;
+        }
+      }),
+    [active, filter, today],
+  );
 
-  const sorted = sortTasksBy(filtered, sort);
+  const sorted = useMemo(() => sortTasksBy(filtered, sort), [filtered, sort]);
 
   const setView = (next: ViewMode) => {
     if (next === view) return;
@@ -110,9 +118,7 @@ export function TaskViews({ tasks, listId, showList, emptyTitle, emptyHint, addD
               onClick={() => setFilter(item.id)}
             >
               {item.label}
-              {item.id === "overdue" && active.some((task) => task.dueDate && task.dueDate < today) ? (
-                <span className="filter-dot" aria-hidden="true" />
-              ) : null}
+              {item.id === "overdue" && hasOverdue ? <span className="filter-dot" aria-hidden="true" /> : null}
             </button>
           ))}
           <button
@@ -120,9 +126,11 @@ export function TaskViews({ tasks, listId, showList, emptyTitle, emptyHint, addD
             className="filter-chip filter-chip-completed"
             onClick={() => navigate("/completed")}
             title="Open the Completed section"
+            aria-label="Open completed tasks"
           >
             <Icon name="checkCircle" size={13} />
-            Completed
+            <span className="filter-completed-label">Completed</span>
+            <span className="filter-completed-short">Done</span>
           </button>
         </div>
         <label className="sort-picker">

@@ -1,12 +1,7 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useApp } from "../state/AppContext";
-import {
-  completedToday,
-  focusMinutesToday,
-  habitDoneToday,
-  todayTasks,
-} from "../state/selectors";
+import { completedToday, focusMinutesToday, habitDoneToday } from "../state/selectors";
 import { LIST_COLORS } from "../types";
 import { INBOX_ID } from "../data/seed";
 import { formatLongDate, todayKey } from "../lib/date";
@@ -69,17 +64,44 @@ export function Shell() {
     return () => document.body.classList.remove("nav-open");
   }, [navOpen]);
 
-  const inboxCount = state.tasks.filter((task) => task.listId === INBOX_ID && task.status !== "done").length;
-  const completedTaskCount = state.tasks.filter((task) => task.status === "done").length;
-  const todayCount = todayTasks(state).length;
-  const counts: Record<string, number> = {
-    "/today": todayCount,
-    "/inbox": inboxCount,
-    "/completed": completedTaskCount,
-  };
-  const habits = habitDoneToday(state);
-  const doneCount = completedToday(state);
-  const focusMinutes = focusMinutesToday(state);
+  // One pass over the task list feeds the navigation, the drawer and the
+  // sidebar. The shell stays mounted, so avoid repeating this work per render.
+  const summary = useMemo(() => {
+    const today = todayKey();
+    let inboxCount = 0;
+    let completedTaskCount = 0;
+    let todayOpen = 0;
+    let todayDone = 0;
+    let todayTotal = 0;
+    const listCounts: Record<string, number> = {};
+    state.tasks.forEach((task) => {
+      const dueToday = task.dueDate === today;
+      if (dueToday) {
+        todayTotal += 1;
+        if (task.status === "done") todayDone += 1;
+      }
+      if (task.status === "done") {
+        completedTaskCount += 1;
+        return;
+      }
+      if (dueToday) todayOpen += 1;
+      if (task.listId === INBOX_ID) inboxCount += 1;
+      listCounts[task.listId] = (listCounts[task.listId] ?? 0) + 1;
+    });
+    return {
+      counts: { "/today": todayOpen, "/inbox": inboxCount, "/completed": completedTaskCount },
+      listCounts,
+      pulse: {
+        todayDone,
+        todayTotal,
+        done: completedToday(state),
+        focusMinutes: focusMinutesToday(state),
+        habits: habitDoneToday(state),
+      },
+    };
+  }, [state]);
+  const { counts, listCounts, pulse } = summary;
+  const { done: doneCount, focusMinutes, habits } = pulse;
   const theme = state.settings.theme;
 
   const listMatch = location.pathname.match(/^\/lists\/([^/]+)$/);
@@ -103,7 +125,13 @@ export function Shell() {
   return (
     <div className="app-shell">
       <aside className="sidebar" aria-label="Main navigation">
-        <SidebarContent counts={counts} onSearch={() => setSearchOpen(true)} onNavigate={undefined} />
+        <SidebarContent
+          counts={counts}
+          listCounts={listCounts}
+          pulse={pulse}
+          onSearch={() => setSearchOpen(true)}
+          onNavigate={undefined}
+        />
       </aside>
 
       <div className="app-main">
@@ -171,6 +199,8 @@ export function Shell() {
           <div className="drawer-body">
             <SidebarContent
               counts={counts}
+              listCounts={listCounts}
+              pulse={pulse}
               onSearch={() => {
                 setNavOpen(false);
                 setSearchOpen(true);
@@ -216,11 +246,19 @@ export function Shell() {
 
 interface SidebarContentProps {
   counts: Record<string, number>;
+  listCounts: Record<string, number>;
+  pulse: {
+    todayDone: number;
+    todayTotal: number;
+    done: number;
+    focusMinutes: number;
+    habits: { done: number; total: number };
+  };
   onSearch: () => void;
   onNavigate?: () => void;
 }
 
-function SidebarContent({ counts, onSearch, onNavigate }: SidebarContentProps) {
+function SidebarContent({ counts, listCounts, pulse, onSearch, onNavigate }: SidebarContentProps) {
   const { state, dispatch } = useApp();
   const { notify } = useToast();
   const navigate = useNavigate();
@@ -228,10 +266,9 @@ function SidebarContent({ counts, onSearch, onNavigate }: SidebarContentProps) {
   const [listName, setListName] = useState("");
   const listSubmitRef = useRef(0);
   const theme = state.settings.theme;
-  const habits = habitDoneToday(state);
-  const todayListTasks = state.tasks.filter((task) => task.dueDate === todayKey());
-  const todayDone = todayListTasks.filter((task) => task.status === "done").length;
-  const pulsePercent = todayListTasks.length ? Math.round((todayDone / todayListTasks.length) * 100) : 0;
+  const pulsePercent = pulse.todayTotal
+    ? Math.round((pulse.todayDone / pulse.todayTotal) * 100)
+    : 0;
 
   const cycleTheme = () => {
     const next = theme === "light" ? "dark" : theme === "dark" ? "system" : "light";
@@ -328,7 +365,7 @@ function SidebarContent({ counts, onSearch, onNavigate }: SidebarContentProps) {
         ) : null}
         <div className="side-list-links">
           {state.lists.map((list) => {
-            const count = state.tasks.filter((task) => task.listId === list.id && task.status !== "done").length;
+            const count = listCounts[list.id] ?? 0;
             return (
               <NavLink
                 key={list.id}
@@ -361,7 +398,7 @@ function SidebarContent({ counts, onSearch, onNavigate }: SidebarContentProps) {
             <span style={{ width: `${pulsePercent}%` }} />
           </div>
           <p>
-            {todayDone} of {todayListTasks.length || 0} tasks · {habits.done}/{habits.total} habits
+            {pulse.todayDone} of {pulse.todayTotal} tasks · {pulse.habits.done}/{pulse.habits.total} habits
           </p>
         </div>
         <NavLink to="/settings" onClick={onNavigate} className={({ isActive }) => cx("side-link settings-link", isActive && "is-active")}>
@@ -379,7 +416,7 @@ function SidebarContent({ counts, onSearch, onNavigate }: SidebarContentProps) {
           </span>
           <span>
             <strong>Ready to focus?</strong>
-            <small>{focusMinutesToday(state)} min today</small>
+            <small>{pulse.focusMinutes} min today</small>
           </span>
           <Icon name="arrowRight" size={15} />
         </button>

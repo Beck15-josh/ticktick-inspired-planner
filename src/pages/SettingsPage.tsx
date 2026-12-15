@@ -571,7 +571,7 @@ export function SettingsPage() {
           <div className="about-list">
             <div>
               <span>Tempo</span>
-              <span>Version 1.4</span>
+              <span>Version 1.5</span>
             </div>
             <div>
               <span>Storage</span>

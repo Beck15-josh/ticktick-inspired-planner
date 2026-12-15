@@ -20,6 +20,30 @@ export function Modal({ open, onClose, title, eyebrow, children, footer, size = 
   const panelRef = useRef<HTMLDivElement>(null);
   const lastFocused = useRef<HTMLElement | null>(null);
 
+  // On iPhone the keyboard shrinks the visual viewport without always changing
+  // dvh. Track it so the sheet stays above the keyboard.
+  useEffect(() => {
+    if (!open) return;
+    const viewport = window.visualViewport;
+    if (!viewport) return;
+    const root = document.documentElement;
+    const update = () => {
+      root.style.setProperty("--app-vvh", `${Math.round(viewport.height)}px`);
+      const keyboard = window.innerHeight - viewport.height - viewport.offsetTop > 120;
+      if (keyboard) root.dataset.keyboard = "true";
+      else delete root.dataset.keyboard;
+    };
+    update();
+    viewport.addEventListener("resize", update);
+    viewport.addEventListener("scroll", update);
+    return () => {
+      viewport.removeEventListener("resize", update);
+      viewport.removeEventListener("scroll", update);
+      root.style.removeProperty("--app-vvh");
+      delete root.dataset.keyboard;
+    };
+  }, [open]);
+
   useEffect(() => {
     if (!open) return;
     lastFocused.current = document.activeElement as HTMLElement | null;

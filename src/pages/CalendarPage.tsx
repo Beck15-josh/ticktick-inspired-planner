@@ -262,7 +262,7 @@ export function CalendarPage() {
                         }}
                         aria-label={`Select ${formatDate(key)}`}
                       >
-                        {dayNumber(key)}
+                        <span className="month-cell-date-label">{dayNumber(key)}</span>
                       </button>
                       {dayTasks.length > 0 ? (
                         <span className="month-cell-count">

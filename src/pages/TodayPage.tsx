@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import { Link } from "react-router-dom";
 import { PageHeader } from "../components/PageHeader";
 import { QuickAdd } from "../components/QuickAdd";
@@ -26,21 +27,32 @@ export function TodayPage() {
   const { openTask } = useTaskDialog();
   const { notify } = useToast();
 
-  const dueToday = state.tasks.filter((task) => task.dueDate === today);
-  const openDueToday = dueToday.filter((task) => task.status !== "done");
-  const overdue = overdueTasks(state);
-  // Completed tasks move to their own section, so active lists stay active.
-  const tasks = [...overdue, ...sortByTime(openDueToday)];
-  const doneToday = completedToday(state);
-  const focus = focusMinutesToday(state);
-  const habits = habitDoneToday(state);
-  const habitPercent = habits.total ? habits.done / habits.total : 0;
-  const nextDeadlines = upcomingTasks(state).slice(0, 4);
-  const keptStreak = state.habits.length
-    ? Math.max(...state.habits.map((habit) => (habit.log.includes(today) ? 1 : 0)))
-    : 0;
-  const doneDueToday = dueToday.length - openDueToday.length;
-  const progress = dueToday.length ? Math.round((doneDueToday / dueToday.length) * 100) : 0;
+  const data = useMemo(() => {
+    const dueToday = state.tasks.filter((task) => task.dueDate === today);
+    const openDueToday = dueToday.filter((task) => task.status !== "done");
+    const overdue = overdueTasks(state);
+    // Completed tasks move to their own section, so active lists stay active.
+    const tasks = [...overdue, ...sortByTime(openDueToday)];
+    const habits = habitDoneToday(state);
+    const doneDueToday = dueToday.length - openDueToday.length;
+    return {
+      dueToday,
+      openDueToday,
+      doneDueToday,
+      overdue,
+      tasks,
+      doneToday: completedToday(state),
+      focus: focusMinutesToday(state),
+      habits,
+      habitPercent: habits.total ? habits.done / habits.total : 0,
+      nextDeadlines: upcomingTasks(state).slice(0, 4),
+      keptStreak: state.habits.length
+        ? Math.max(...state.habits.map((habit) => (habit.log.includes(today) ? 1 : 0)))
+        : 0,
+      progress: dueToday.length ? Math.round((doneDueToday / dueToday.length) * 100) : 0,
+    };
+  }, [state, today]);
+  const { dueToday, openDueToday, doneDueToday, overdue, tasks, doneToday, focus, habits, habitPercent, nextDeadlines, keptStreak, progress } = data;
 
   return (
     <>

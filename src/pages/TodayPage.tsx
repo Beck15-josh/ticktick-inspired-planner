@@ -18,6 +18,13 @@ import {
   upcomingTasks,
 } from "../state/selectors";
 import { formatLongDate, formatTime, greeting, relativeDay, todayKey } from "../lib/date";
+import {
+  habitCanCheckInOn,
+  habitIsScheduledOn,
+  habitSchedule,
+  habitScheduleLabel,
+  habitWeekProgress,
+} from "../lib/habits";
 import { sortByTime } from "../lib/recurrence";
 import { cx } from "../lib/utils";
 
@@ -44,15 +51,13 @@ export function TodayPage() {
       doneToday: completedToday(state),
       focus: focusMinutesToday(state),
       habits,
-      habitPercent: habits.total ? habits.done / habits.total : 0,
+      habitPercent: habits.total ? habits.done / habits.total : 1,
       nextDeadlines: upcomingTasks(state).slice(0, 4),
-      keptStreak: state.habits.length
-        ? Math.max(...state.habits.map((habit) => (habit.log.includes(today) ? 1 : 0)))
-        : 0,
+      hasCheckInToday: state.habits.some((habit) => habit.log.includes(today)),
       progress: dueToday.length ? Math.round((doneDueToday / dueToday.length) * 100) : 0,
     };
   }, [state, today]);
-  const { dueToday, openDueToday, doneDueToday, overdue, tasks, doneToday, focus, habits, habitPercent, nextDeadlines, keptStreak, progress } = data;
+  const { dueToday, openDueToday, doneDueToday, overdue, tasks, doneToday, focus, habits, habitPercent, nextDeadlines, hasCheckInToday, progress } = data;
 
   return (
     <>
@@ -116,32 +121,56 @@ export function TodayPage() {
               </div>
               <Ring progress={habitPercent} size={44} stroke={4}>
                 <span className="ring-count">
-                  {habits.done}/{habits.total}
+                  {habits.total ? `${habits.done}/${habits.total}` : "—"}
                 </span>
               </Ring>
             </header>
             {state.habits.length ? (
               <ul className="habit-mini-list">
                 {state.habits.map((habit) => {
+                  const schedule = habitSchedule(habit);
+                  const scheduleLabel = habitScheduleLabel(schedule, state.settings.weekStartsOn);
+                  const progress = habitWeekProgress(habit, state.settings.weekStartsOn);
                   const done = habit.log.includes(today);
+                  const scheduledToday = habitIsScheduledOn(habit, today);
+                  const flexible = schedule.type === "weekly";
+                  const canCheck = habitCanCheckInOn(habit, today);
+                  const restDay = !scheduledToday && !flexible;
                   return (
-                    <li key={habit.id} className={cx("habit-mini", done && "is-done")}>
+                    <li
+                      key={habit.id}
+                      className={cx("habit-mini", done && "is-done", restDay && "is-rest")}
+                    >
                       <button
                         type="button"
                         className="habit-mini-check"
+                        disabled={!canCheck}
                         onClick={() => {
+                          if (!canCheck) return;
                           dispatch({ type: "habit/toggle", id: habit.id, date: today });
                           if (!done) notify(`${habit.name} done today`, { tone: "success" });
                         }}
                         aria-pressed={done}
-                        aria-label={done ? `Uncheck ${habit.name}` : `Check ${habit.name}`}
+                        aria-label={
+                          done
+                            ? `Uncheck ${habit.name}`
+                            : canCheck
+                              ? `Check ${habit.name}`
+                              : `${habit.name} is a rest day`
+                        }
                       >
                         <Icon name="check" size={12} />
                       </button>
                       <span className="habit-mini-emoji" style={{ color: habit.color }}>
                         <HabitIcon habit={habit} size={14} />
                       </span>
-                      <span className="habit-mini-name">{habit.name}</span>
+                      <span className="habit-mini-copy">
+                        <span className="habit-mini-name">{habit.name}</span>
+                        <span className="habit-mini-meta">
+                          {scheduleLabel} · {progress.done}/{progress.target} this week
+                          {restDay ? " · Rest day" : ""}
+                        </span>
+                      </span>
                     </li>
                   );
                 })}
@@ -152,7 +181,7 @@ export function TodayPage() {
             <Link to="/habits" className="aside-link">
               {state.habits.length ? "Manage habits" : "Create a habit"} <Icon name="arrowRight" size={14} />
             </Link>
-            {keptStreak > 0 ? <p className="aside-footnote">You have a habit checked today. Keep the chain going.</p> : null}
+            {hasCheckInToday ? <p className="aside-footnote">You have a habit checked today. Keep the chain going.</p> : null}
           </section>
 
           <section className="aside-card">

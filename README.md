@@ -54,7 +54,7 @@ works, and the data model is ready for a Cloudflare backend later.
   map to icons.
 - **Calm motion** with one easing system, short page/view transitions, soft modal
   and menu entrances, and full support for reduced motion.
-- **Habits** with per-day check-ins, streaks, weekly progress, and a daily summary.
+- **Habits** with per-day check-ins and custom schedules: every day, weekdays, selected days, or a weekly target. Streaks skip rest days, weekly progress follows each schedule, and older habits keep working as every-day habits.
 - **Focus timer** with focus/short break/long break modes, configurable lengths,
   a linked task, session history, and a running countdown in the tab title.
 - **Light, dark, and system themes**, ten accent presets plus a custom color

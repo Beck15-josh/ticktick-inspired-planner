@@ -1,5 +1,6 @@
-import type { AppState, Task } from "../types";
+import type { AppState, Habit, Task } from "../types";
 import { addDays, isoDaysAgo, todayKey, weekDays } from "../lib/date";
+import { habitIsScheduledOn, habitSchedule } from "../lib/habits";
 import { tasksDueToday } from "../state/reducer";
 
 export function activeTasks(tasks: Task[]): Task[] {
@@ -80,31 +81,41 @@ export function focusMinutesToday(state: AppState): number {
     .reduce((total, session) => total + session.minutes, 0);
 }
 
-export function habitStreak(log: string[]): number {
-  const set = new Set(log);
-  let streak = 0;
-  let cursor = todayKey();
-  if (!set.has(cursor)) cursor = addDays(cursor, -1);
-  while (set.has(cursor)) {
-    streak += 1;
-    cursor = addDays(cursor, -1);
-  }
-  return streak;
-}
-
-export function habitWeek(habitLog: string[], weekStartsOn: 0 | 1): { date: string; done: boolean; isToday: boolean }[] {
+export function habitWeek(
+  habit: Pick<Habit, "schedule" | "log">,
+  weekStartsOn: 0 | 1,
+): { date: string; done: boolean; isToday: boolean; scheduled: boolean }[] {
   const today = todayKey();
   return weekDays(today, weekStartsOn).map((date) => ({
     date,
-    done: habitLog.includes(date),
+    done: habit.log.includes(date),
     isToday: date === today,
+    scheduled: habitIsScheduledOn(habit, date),
   }));
 }
 
-export function habitDoneToday(state: AppState, date = todayKey()): { done: number; total: number } {
-  const total = state.habits.length;
-  const done = state.habits.filter((habit) => habit.log.includes(date)).length;
-  return { done, total };
+/**
+ * Today's fixed habits are the denominator. Weekly-target habits are flexible:
+ * they can be checked any day, but they do not make a rest day look missed.
+ */
+export function habitDoneToday(
+  state: AppState,
+  date = todayKey(),
+): { done: number; total: number; flexibleDone: number; flexibleTotal: number } {
+  let done = 0;
+  let total = 0;
+  let flexibleDone = 0;
+  let flexibleTotal = 0;
+  for (const habit of state.habits) {
+    if (habitSchedule(habit).type === "weekly") {
+      flexibleTotal += 1;
+      if (habit.log.includes(date)) flexibleDone += 1;
+    } else if (habitIsScheduledOn(habit, date)) {
+      total += 1;
+      if (habit.log.includes(date)) done += 1;
+    }
+  }
+  return { done, total, flexibleDone, flexibleTotal };
 }
 
 export function listTasks(tasks: Task[], listId: string): Task[] {

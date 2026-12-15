@@ -245,6 +245,7 @@ export function makeSeedState(): AppState {
       color: "#3b66e8",
       createdAt: stamp(2600),
       log: readLog,
+      schedule: { type: "daily" },
     },
     {
       id: uid("habit"),
@@ -254,6 +255,7 @@ export function makeSeedState(): AppState {
       color: "#1f7a55",
       createdAt: stamp(2700),
       log: movementLog,
+      schedule: { type: "daily" },
     },
     {
       id: uid("habit"),
@@ -263,6 +265,7 @@ export function makeSeedState(): AppState {
       color: "#7146c8",
       createdAt: stamp(2800),
       log: noPhoneLog,
+      schedule: { type: "daily" },
     },
   ];
   const habitsWithUniqueLogs = habits.map((h) => ({ ...h, log: Array.from(new Set(h.log)) }));

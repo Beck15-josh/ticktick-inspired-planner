@@ -219,9 +219,7 @@ export function Shell() {
                   <span>focus minutes</span>
                 </div>
                 <div>
-                  <strong>
-                    {habits.done}/{habits.total}
-                  </strong>
+                  <strong>{habits.total ? `${habits.done}/${habits.total}` : "—"}</strong>
                   <span>habits</span>
                 </div>
               </div>

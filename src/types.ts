@@ -65,6 +65,17 @@ export interface TaskList {
   createdAt: string;
 }
 
+export type HabitScheduleType = "daily" | "weekdays" | "selected" | "weekly";
+
+/** How often a habit is expected. Older habits have no value and mean daily. */
+export interface HabitSchedule {
+  type: HabitScheduleType;
+  /** 0 = Sunday ... 6 = Saturday. Used by "selected". */
+  days?: number[];
+  /** 1-7 completions per week. Used by "weekly". */
+  target?: number;
+}
+
 export interface Habit {
   id: string;
   name: string;
@@ -74,6 +85,8 @@ export interface Habit {
   color: string;
   createdAt: string;
   log: string[];
+  /** Missing on older habits. They keep working as Every day. */
+  schedule?: HabitSchedule;
 }
 
 export interface ImportantEvent {

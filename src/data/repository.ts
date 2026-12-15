@@ -1,6 +1,7 @@
 import type { AppState, FocusSession, Habit, ImportantEvent, Task, TaskList } from "../types";
 import { DEFAULT_SETTINGS } from "./seed";
 import { normalizeAccent } from "../lib/accent";
+import { normalizeHabitSchedule } from "../lib/habits";
 
 const STORAGE_KEY = "tempo.state.v1";
 
@@ -94,6 +95,7 @@ function pickHabits(value: unknown): Habit[] {
     emoji: item.emoji || "🌱",
     color: item.color || "#1f7a55",
     log: Array.isArray(item.log) ? item.log.filter((d): d is string => typeof d === "string") : [],
+    schedule: normalizeHabitSchedule(item.schedule),
     createdAt: item.createdAt || new Date().toISOString(),
   }));
 }

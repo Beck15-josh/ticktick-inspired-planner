@@ -1,5 +1,6 @@
-import type { AppState, ImportantEvent, Settings, Task } from "../types";
+import type { AppState, HabitSchedule, ImportantEvent, Settings, Task } from "../types";
 import { todayKey } from "../lib/date";
+import { habitCanCheckInOn, normalizeHabitSchedule } from "../lib/habits";
 import { nextRepeatDate } from "../lib/recurrence";
 import { uid } from "../lib/utils";
 import { INBOX_ID, makeEmptyState, makeSeedState } from "../data/seed";
@@ -17,8 +18,12 @@ export type AppAction =
   | { type: "list/add"; name: string; color: string; emoji: string; icon?: string }
   | { type: "list/update"; id: string; patch: Partial<Pick<AppState["lists"][number], "name" | "color" | "emoji" | "icon">> }
   | { type: "list/delete"; id: string }
-  | { type: "habit/add"; name: string; emoji: string; color: string; icon?: string }
-  | { type: "habit/update"; id: string; patch: Partial<Pick<AppState["habits"][number], "name" | "emoji" | "color" | "icon">> }
+  | { type: "habit/add"; name: string; emoji: string; color: string; icon?: string; schedule?: HabitSchedule }
+  | {
+      type: "habit/update";
+      id: string;
+      patch: Partial<Pick<AppState["habits"][number], "name" | "emoji" | "color" | "icon" | "schedule">>;
+    }
   | { type: "habit/toggle"; id: string; date: string }
   | { type: "habit/delete"; id: string }
   | { type: "event/add"; event: ImportantEvent }
@@ -222,17 +227,22 @@ export function appReducer(state: AppState, action: AppAction): AppState {
         color: action.color,
         createdAt: new Date().toISOString(),
         log: [],
+        schedule: normalizeHabitSchedule(action.schedule),
       };
       return { ...state, habits: [...state.habits, habit] };
     }
 
-    case "habit/update":
+    case "habit/update": {
+      const patch = action.patch.schedule
+        ? { ...action.patch, schedule: normalizeHabitSchedule(action.patch.schedule) }
+        : action.patch;
       return {
         ...state,
         habits: state.habits.map((habit) =>
-          habit.id === action.id ? { ...habit, ...action.patch } : habit,
+          habit.id === action.id ? { ...habit, ...patch } : habit,
         ),
       };
+    }
 
     case "habit/toggle":
       return {
@@ -240,6 +250,8 @@ export function appReducer(state: AppState, action: AppAction): AppState {
         habits: state.habits.map((habit) => {
           if (habit.id !== action.id) return habit;
           const has = habit.log.includes(action.date);
+          // Keep old logs editable, but do not add a check-in on a rest day.
+          if (!has && !habitCanCheckInOn(habit, action.date)) return habit;
           return {
             ...habit,
             log: has ? habit.log.filter((date) => date !== action.date) : [...habit.log, action.date],

@@ -2779,24 +2779,46 @@
   white-space: nowrap;
 }
 .priority-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--muted);
   font-size: 9px;
-  font-weight: 650;
-  letter-spacing: 0.04em;
+  font-weight: 620;
+  letter-spacing: 0.035em;
   text-transform: uppercase;
-  padding: 2px 5px;
-  border-radius: 4px;
+}
+.priority-tag::before {
+  content: "";
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--line-strong);
+  flex: none;
 }
 .priority-tag.prio-high {
-  background: var(--danger-soft);
+  background: transparent;
   color: var(--danger);
 }
+.priority-tag.prio-high::before {
+  background: var(--danger);
+}
 .priority-tag.prio-medium {
-  background: var(--warning-soft);
-  color: var(--warning);
+  background: transparent;
+  color: var(--muted);
+}
+.priority-tag.prio-medium::before {
+  background: var(--prio-medium);
 }
 .priority-tag.prio-low {
-  background: var(--accent-soft);
-  color: var(--accent);
+  background: transparent;
+  color: var(--muted);
+}
+.priority-tag.prio-low::before {
+  background: var(--prio-low);
 }
 .grid-add-card {
   display: flex;

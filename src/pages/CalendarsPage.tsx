@@ -214,17 +214,34 @@ export function CalendarsPage() {
                 not paste a client secret.
               </p>
               <div className="setup-steps">
-                <span><b>1</b> Open Google Cloud Console and create or choose a project.</span>
-                <span><b>2</b> Enable the Google Calendar API.</span>
-                <span><b>3</b> Create an OAuth client of type “Web application”.</span>
                 <span>
-                  <b>4</b> Add this exact authorized JavaScript origin:
-                  <button type="button" className="origin-copy" onClick={copyOrigin}>
-                    <code>{origin}</code>
-                    <Icon name="copy" size={13} />
-                  </button>
+                  <b>1</b>
+                  <span className="setup-step-copy">Open Google Cloud Console and create or choose a project.</span>
                 </span>
-                <span><b>5</b> Paste the client ID below. Add yourself as a test user if the app is in testing.</span>
+                <span>
+                  <b>2</b>
+                  <span className="setup-step-copy">Enable the Google Calendar API.</span>
+                </span>
+                <span>
+                  <b>3</b>
+                  <span className="setup-step-copy">Create an OAuth client of type “Web application”.</span>
+                </span>
+                <span>
+                  <b>4</b>
+                  <span className="setup-step-copy">
+                    Add this exact authorized JavaScript origin:
+                    <button type="button" className="origin-copy" onClick={copyOrigin}>
+                      <code>{origin}</code>
+                      <Icon name="copy" size={13} />
+                    </button>
+                  </span>
+                </span>
+                <span>
+                  <b>5</b>
+                  <span className="setup-step-copy">
+                    Paste the client ID below. Add yourself as a test user if the app is in testing.
+                  </span>
+                </span>
               </div>
               <a
                 className="settings-link"

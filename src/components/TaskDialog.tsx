@@ -463,7 +463,7 @@ function TaskEditor({ task, defaults, closing, onClose }: TaskEditorProps) {
             <span className="daily-option-copy">
               <span className="daily-option-label">Show every day until due</span>
               <span className="daily-option-hint">
-                Show this item in Today every day until its due date.
+                Show this item in Today and Calendar every day until its due date.
               </span>
             </span>
           </label>

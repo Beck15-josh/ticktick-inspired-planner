@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type MouseEvent as ReactMouseEvent } from "react";
 import { Link } from "react-router-dom";
-import type { CalendarMode, ImportantEvent, Task } from "../types";
+import type { CalendarMode, ImportantEvent } from "../types";
 import type { ExternalEvent } from "../calendar/types";
 import { useCalendar } from "../calendar/CalendarContext";
 import { EventItem, eventTimeLabel } from "../components/calendar/EventItem";
@@ -12,6 +12,7 @@ import { TaskRow } from "../components/task/TaskRow";
 import { DayCompletedPanel } from "../components/calendar/DayCompletedPanel";
 import { useTaskDialog } from "../components/TaskDialog";
 import { useApp } from "../state/AppContext";
+import { calendarTaskMap, isDailyPreview } from "../state/selectors";
 import {
   addDays,
   addMonths,
@@ -30,7 +31,6 @@ import {
   todayKey,
   weekDays,
 } from "../lib/date";
-import { sortByTime } from "../lib/recurrence";
 import { cx } from "../lib/utils";
 
 const HOURS = Array.from({ length: 17 }, (_, index) => index + 6);
@@ -64,17 +64,12 @@ export function CalendarPage() {
   const weekStartsOn = state.settings.weekStartsOn;
 
   const listMap = useMemo(() => new Map(state.lists.map((list) => [list.id, list])), [state.lists]);
-  const byDate = useMemo(() => {
-    const map = new Map<string, Task[]>();
-    state.tasks.forEach((task) => {
-      if (!task.dueDate) return;
-      const bucket = map.get(task.dueDate) ?? [];
-      bucket.push(task);
-      map.set(task.dueDate, bucket);
-    });
-    map.forEach((value, key) => map.set(key, sortByTime(value)));
-    return map;
-  }, [state.tasks]);
+  const today = todayKey();
+  const monthCells = monthMatrix(startOfMonth(anchor), weekStartsOn);
+  const week = weekDays(anchor, weekStartsOn);
+  const headerDays = weekDays(today, weekStartsOn);
+  // Visible dates include early daily-until-due previews without changing task records.
+  const byDate = calendarTaskMap(state.tasks, [...monthCells, ...week, anchor, selected], today);
 
   // One pass over the calendars builds a day index. The month grid then does
   // simple lookups instead of filtering every event for each of its 42 cells.
@@ -111,9 +106,6 @@ export function CalendarPage() {
     return state.events.filter((item) => item.date >= today).sort(sortImportant);
   }, [state.events]);
 
-  const monthCells = monthMatrix(startOfMonth(anchor), weekStartsOn);
-  const week = weekDays(anchor, weekStartsOn);
-  const headerDays = weekDays(todayKey(), weekStartsOn);
   const selectedTasks = byDate.get(selected) ?? [];
   const selectedOpenTasks = selectedTasks.filter((task) => task.status !== "done");
   const selectedCompletedTasks = selectedTasks.filter((task) => task.status === "done");
@@ -307,29 +299,42 @@ export function CalendarPage() {
                           <span className="month-chip-title">{calendarEvent.title}</span>
                         </button>
                       ))}
-                      {shownTasks.map((task) => (
-                        <button
-                          type="button"
-                          key={task.id}
-                          className={cx(
-                            "month-chip",
-                            task.status === "done" && "is-done",
-                            task.kind === "assignment" && "is-assignment",
-                            `prio-${task.priority}`,
-                          )}
-                          onClick={(event) => {
-                            event.stopPropagation();
-                            openTask(task);
-                          }}
-                          title={task.title}
-                        >
-                          <span className="month-chip-dot" />
-                          {task.dueTime ? (
-                            <span className="month-chip-time">{formatTime(task.dueTime)}</span>
-                          ) : null}
-                          <span className="month-chip-title">{task.title}</span>
-                        </button>
-                      ))}
+                      {shownTasks.map((task) => {
+                        const preview = isDailyPreview(task, key, today);
+                        return (
+                          <button
+                            type="button"
+                            key={task.id}
+                            className={cx(
+                              "month-chip",
+                              task.status === "done" && "is-done",
+                              task.kind === "assignment" && "is-assignment",
+                              preview && "is-daily-preview",
+                              `prio-${task.priority}`,
+                            )}
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              openTask(task);
+                            }}
+                            title={
+                              preview && task.dueDate
+                                ? `${task.title} · Due ${formatDate(task.dueDate)} · Shows every day until due`
+                                : task.title
+                            }
+                          >
+                            <span className="month-chip-dot" />
+                            {preview ? (
+                              <span className="month-chip-daily" aria-hidden="true">
+                                <Icon name="sun" size={9} />
+                              </span>
+                            ) : null}
+                            {task.dueTime ? (
+                              <span className="month-chip-time">{formatTime(task.dueTime)}</span>
+                            ) : null}
+                            <span className="month-chip-title">{task.title}</span>
+                          </button>
+                        );
+                      })}
                       {extra > 0 ? (
                         <button
                           type="button"
@@ -570,27 +575,39 @@ export function CalendarPage() {
                       {calendarEvent.isCanvas ? <span className="week-event-canvas">Canvas</span> : null}
                     </button>
                   ))}
-                  {dayTasks.map((task) => (
-                    <button
-                      type="button"
-                      key={task.id}
-                      className={cx(
-                        "week-task",
-                        task.status === "done" && "is-done",
-                        task.kind === "assignment" && "is-assignment",
-                        `prio-${task.priority}`,
-                      )}
-                      onClick={() => openTask(task)}
-                    >
-                      {task.dueTime ? <span className="week-task-time">{formatTime(task.dueTime)}</span> : null}
-                      <span className="week-task-title">{task.title}</span>
-                      {task.subtasks.length ? (
-                        <span className="week-task-sub">
-                          {task.subtasks.filter((sub) => sub.done).length}/{task.subtasks.length}
-                        </span>
-                      ) : null}
-                    </button>
-                  ))}
+                  {dayTasks.map((task) => {
+                    const preview = isDailyPreview(task, key, today);
+                    return (
+                      <button
+                        type="button"
+                        key={task.id}
+                        className={cx(
+                          "week-task",
+                          task.status === "done" && "is-done",
+                          task.kind === "assignment" && "is-assignment",
+                          preview && "is-daily-preview",
+                          `prio-${task.priority}`,
+                        )}
+                        onClick={() => openTask(task)}
+                        title={
+                          preview && task.dueDate
+                            ? `${task.title} · Due ${formatDate(task.dueDate)} · Shows every day until due`
+                            : task.title
+                        }
+                      >
+                        {task.dueTime ? <span className="week-task-time">{formatTime(task.dueTime)}</span> : null}
+                        <span className="week-task-title">{task.title}</span>
+                        {preview && task.dueDate ? (
+                          <span className="week-task-due">Due {relativeDay(task.dueDate)}</span>
+                        ) : null}
+                        {task.subtasks.length ? (
+                          <span className="week-task-sub">
+                            {task.subtasks.filter((sub) => sub.done).length}/{task.subtasks.length}
+                          </span>
+                        ) : null}
+                      </button>
+                    );
+                  })}
                 </div>
                 <button
                   type="button"
@@ -638,23 +655,39 @@ export function CalendarPage() {
                   <span className="day-task-list">{calendarEvent.calendarName}</span>
                 </button>
               ))}
-              {untimed.map((task) => (
-                <button
-                  type="button"
-                  key={task.id}
-                  className={cx(
-                    "day-task",
-                    task.status === "done" && "is-done",
-                    task.kind === "assignment" && "is-assignment",
-                    `prio-${task.priority}`,
-                  )}
-                  onClick={() => openTask(task)}
-                >
-                  <span className="day-task-dot" />
-                  <span className="day-task-title">{task.title}</span>
-                  <span className="day-task-list">{listMap.get(task.listId)?.name}</span>
-                </button>
-              ))}
+              {untimed.map((task) => {
+                const preview = isDailyPreview(task, anchor, today);
+                return (
+                  <button
+                    type="button"
+                    key={task.id}
+                    className={cx(
+                      "day-task",
+                      task.status === "done" && "is-done",
+                      task.kind === "assignment" && "is-assignment",
+                      preview && "is-daily-preview",
+                      `prio-${task.priority}`,
+                    )}
+                    onClick={() => openTask(task)}
+                    title={
+                      preview && task.dueDate
+                        ? `${task.title} · Due ${formatDate(task.dueDate)} · Shows every day until due`
+                        : task.title
+                    }
+                  >
+                    <span className="day-task-dot" />
+                    {preview ? (
+                      <span className="day-task-daily" aria-hidden="true">
+                        <Icon name="sun" size={11} />
+                      </span>
+                    ) : null}
+                    <span className="day-task-title">{task.title}</span>
+                    <span className="day-task-list">
+                      {preview && task.dueDate ? `Due ${relativeDay(task.dueDate)}` : listMap.get(task.listId)?.name}
+                    </span>
+                  </button>
+                );
+              })}
               {!allDayEvents.length && !untimed.length && !anchorImportant.length ? (
                 <button type="button" className="day-slot-add" onClick={() => openNew({ dueDate: anchor })}>
                   <Icon name="plus" size={13} /> Add an all-day task
@@ -702,24 +735,40 @@ export function CalendarPage() {
                         <span className="day-task-list">{calendarEvent.calendarName}</span>
                       </button>
                     ))}
-                    {hourTasks.map((task) => (
-                      <button
-                        type="button"
-                        key={task.id}
-                        className={cx(
-                          "day-task",
-                          task.status === "done" && "is-done",
-                          task.kind === "assignment" && "is-assignment",
-                          `prio-${task.priority}`,
-                        )}
-                        onClick={() => openTask(task)}
-                      >
-                        <span className="day-task-dot" />
-                        <span className="day-task-time">{formatTime(task.dueTime)}</span>
-                        <span className="day-task-title">{task.title}</span>
-                        <span className="day-task-list">{listMap.get(task.listId)?.name}</span>
-                      </button>
-                    ))}
+                    {hourTasks.map((task) => {
+                      const preview = isDailyPreview(task, anchor, today);
+                      return (
+                        <button
+                          type="button"
+                          key={task.id}
+                          className={cx(
+                            "day-task",
+                            task.status === "done" && "is-done",
+                            task.kind === "assignment" && "is-assignment",
+                            preview && "is-daily-preview",
+                            `prio-${task.priority}`,
+                          )}
+                          onClick={() => openTask(task)}
+                          title={
+                            preview && task.dueDate
+                              ? `${task.title} · Due ${formatDate(task.dueDate)} · Shows every day until due`
+                              : task.title
+                          }
+                        >
+                          <span className="day-task-dot" />
+                          {preview ? (
+                            <span className="day-task-daily" aria-hidden="true">
+                              <Icon name="sun" size={11} />
+                            </span>
+                          ) : null}
+                          <span className="day-task-time">{formatTime(task.dueTime)}</span>
+                          <span className="day-task-title">{task.title}</span>
+                          <span className="day-task-list">
+                            {preview && task.dueDate ? `Due ${relativeDay(task.dueDate)}` : listMap.get(task.listId)?.name}
+                          </span>
+                        </button>
+                      );
+                    })}
                     <button
                       type="button"
                       className="day-slot-add"

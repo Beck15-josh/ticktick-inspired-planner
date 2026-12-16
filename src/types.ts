@@ -45,7 +45,7 @@ export interface Task {
   tags: string[];
   dueDate: string | null;
   dueTime: string | null;
-  /** Show this item in Today every day until its due date. Older tasks have no value and mean false. */
+  /** Show this item in Today and Calendar every day until its due date. Older tasks have no value and mean false. */
   showDailyUntilDue?: boolean;
   reminder: number | null;
   priority: Priority;

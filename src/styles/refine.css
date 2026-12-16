@@ -503,6 +503,21 @@ h3 {
   color: var(--accent);
 }
 
+.month-chip-daily,
+.cal-chip-daily,
+.day-task-daily {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  color: var(--accent);
+}
+
+.week-task-due {
+  font-size: 8.5px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
 /* ---------------------------------------------
    Filters and sort: one compact row above the views
 ---------------------------------------------- */

@@ -1,6 +1,7 @@
 import type { AppState, Habit, Task } from "../types";
 import { addDays, isoDayKey, isoDaysAgo, todayKey, weekDays } from "../lib/date";
 import { habitIsScheduledOn, habitSchedule } from "../lib/habits";
+import { compareByTime } from "../lib/recurrence";
 
 export function activeTasks(tasks: Task[]): Task[] {
   return tasks.filter((task) => task.status !== "done");
@@ -61,6 +62,38 @@ export function showsDailyUntilDue(task: Task, today = todayKey()): boolean {
     task.dueDate !== null &&
     task.dueDate > today
   );
+}
+
+/** True when a task appears on a calendar day only as an early daily-until-due preview. */
+export function isDailyPreview(task: Task, date: string, today = todayKey()): boolean {
+  return showsDailyUntilDue(task, today) && date >= today && date < (task.dueDate ?? "");
+}
+
+/**
+ * Group tasks for calendar dates. An active daily-until-due task appears on each
+ * day from today to the day before its real due date. The same task record is
+ * reused, so its due date never changes and no duplicate task is created.
+ */
+export function calendarTaskMap(tasks: Task[], dates: string[], today = todayKey()): Map<string, Task[]> {
+  const wanted = new Set(dates.filter(Boolean));
+  const map = new Map<string, Task[]>();
+  const add = (date: string, task: Task) => {
+    const bucket = map.get(date);
+    if (bucket) bucket.push(task);
+    else map.set(date, [task]);
+  };
+  for (const task of tasks) {
+    const dueDate = task.dueDate;
+    if (!dueDate) continue;
+    if (wanted.has(dueDate)) add(dueDate, task);
+    if (showsDailyUntilDue(task, today)) {
+      for (const date of wanted) {
+        if (date >= today && date < dueDate) add(date, task);
+      }
+    }
+  }
+  for (const bucket of map.values()) bucket.sort(compareByTime);
+  return map;
 }
 
 /** A daily-until-due task completed today, before its due date. */

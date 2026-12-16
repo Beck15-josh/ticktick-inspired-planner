@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import type { Task, TaskList } from "../../types";
 import {
   dayNumber,
@@ -12,8 +12,8 @@ import {
   todayKey,
   weekDays,
 } from "../../lib/date";
-import { sortByTime } from "../../lib/recurrence";
 import { useApp } from "../../state/AppContext";
+import { calendarTaskMap, isDailyPreview } from "../../state/selectors";
 import { useToast } from "../Toast";
 import { useCalendar } from "../../calendar/CalendarContext";
 import { EventItem } from "../calendar/EventItem";
@@ -38,24 +38,14 @@ export function CalendarTaskView({ tasks, lists, showList, listId }: CalendarTas
   const { notify } = useToast();
   const { eventsOnDate, convertEventToTask, isEventConverted } = useCalendar();
   const { openNew, openTask } = useTaskDialog();
-  const [month, setMonth] = useState(startOfMonth(todayKey()));
-  const [selected, setSelected] = useState<string | null>(todayKey());
+  const today = todayKey();
+  const [month, setMonth] = useState(startOfMonth(today));
+  const [selected, setSelected] = useState<string | null>(today);
   const listMap = new Map(lists.map((list) => [list.id, list]));
 
-  const byDate = useMemo(() => {
-    const map = new Map<string, Task[]>();
-    tasks.forEach((task) => {
-      if (!task.dueDate) return;
-      const current = map.get(task.dueDate) ?? [];
-      current.push(task);
-      map.set(task.dueDate, current);
-    });
-    map.forEach((value, key) => map.set(key, sortByTime(value)));
-    return map;
-  }, [tasks]);
-
   const cells = monthMatrix(month, state.settings.weekStartsOn);
-  const headerDays = weekDays(todayKey(), state.settings.weekStartsOn);
+  const headerDays = weekDays(today, state.settings.weekStartsOn);
+  const byDate = calendarTaskMap(tasks, [...cells, today, ...(selected ? [selected] : [])], today);
   const selectedTasks = selected ? byDate.get(selected) ?? [] : [];
   const selectedEvents = selected ? eventsOnDate(selected) : [];
   const noDateTasks = tasks.filter((task) => !task.dueDate && task.status !== "done");
@@ -136,18 +126,35 @@ export function CalendarTaskView({ tasks, lists, showList, listId }: CalendarTas
                   {dayNumber(key)}
                 </button>
                 <div className="mini-cal-chips">
-                  {visible.map((task) => (
-                    <button
-                      type="button"
-                      key={task.id}
-                      className={cx("cal-chip", `prio-${task.priority}`, task.status === "done" && "is-done")}
-                      onClick={() => openTask(task)}
-                      title={task.title}
-                    >
-                      <span className={cx("cal-chip-dot", task.status === "done" && "is-done")} />
-                      <span>{task.title}</span>
-                    </button>
-                  ))}
+                  {visible.map((task) => {
+                    const preview = isDailyPreview(task, key, today);
+                    return (
+                      <button
+                        type="button"
+                        key={task.id}
+                        className={cx(
+                          "cal-chip",
+                          `prio-${task.priority}`,
+                          task.status === "done" && "is-done",
+                          preview && "is-daily-preview",
+                        )}
+                        onClick={() => openTask(task)}
+                        title={
+                          preview && task.dueDate
+                            ? `${task.title} · Due ${formatDate(task.dueDate)} · Shows every day until due`
+                            : task.title
+                        }
+                      >
+                        <span className={cx("cal-chip-dot", task.status === "done" && "is-done")} />
+                        {preview ? (
+                          <span className="cal-chip-daily" aria-hidden="true">
+                            <Icon name="sun" size={9} />
+                          </span>
+                        ) : null}
+                        <span>{task.title}</span>
+                      </button>
+                    );
+                  })}
                   {dayTasks.length > 3 ? (
                     <button type="button" className="cal-more" onClick={() => setSelected(key)}>
                       +{dayTasks.length - 3} more
@@ -213,7 +220,7 @@ export function CalendarTaskView({ tasks, lists, showList, listId }: CalendarTas
                         <button type="button" className="task-title-btn" onClick={() => openTask(task)}>
                           <span className="task-title">{task.title}</span>
                         </button>
-                        <TaskMeta task={task} showList={showList} hideDate listName={list?.name} listColor={list?.color} />
+                        <TaskMeta task={task} showList={showList} hideDate={task.dueDate === selected} listName={list?.name} listColor={list?.color} />
                       </div>
                       <TaskMenu task={task} lists={lists} />
                     </SwipeRow>

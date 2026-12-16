@@ -67,7 +67,7 @@ export function TaskMeta({ task, showList, showPriority = true, hideDate, listNa
         </span>
       ) : null}
       {task.showDailyUntilDue && task.dueDate ? (
-        <span className="meta-chip is-daily" title="Shows in Today every day until its due date">
+        <span className="meta-chip is-daily" title="Shows in Today and Calendar every day until its due date">
           <Icon name="sun" size={12} />
           {!compact ? "Daily until due" : null}
         </span>

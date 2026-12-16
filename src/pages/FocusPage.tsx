@@ -6,7 +6,7 @@ import { useTaskDialog } from "../components/TaskDialog";
 import { useApp } from "../state/AppContext";
 import { usePomodoro } from "../hooks/usePomodoro";
 import { focusMinutesToday } from "../state/selectors";
-import { minutesToLabel, todayKey } from "../lib/date";
+import { isoDayKey, minutesToLabel, todayKey } from "../lib/date";
 import { sortByTime } from "../lib/recurrence";
 import { cx } from "../lib/utils";
 
@@ -21,7 +21,7 @@ export function FocusPage() {
   const { openTask } = useTaskDialog();
   const timer = usePomodoro();
   const today = todayKey();
-  const sessionsToday = state.sessions.filter((session) => session.endedAt.slice(0, 10) === today);
+  const sessionsToday = state.sessions.filter((session) => isoDayKey(session.endedAt) === today);
   const minutesToday = focusMinutesToday(state);
   const linkedTask = state.tasks.find((task) => task.id === timer.linkedTaskId);
   const openTasks = sortByTime(state.tasks.filter((task) => task.status !== "done"));

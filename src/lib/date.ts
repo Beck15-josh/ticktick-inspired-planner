@@ -19,6 +19,13 @@ export function todayKey(): string {
   return toKey(new Date());
 }
 
+/** Local calendar day for a stored ISO timestamp. */
+export function isoDayKey(iso: string | null | undefined): string {
+  if (!iso) return "";
+  const date = new Date(iso);
+  return Number.isNaN(date.getTime()) ? "" : toKey(date);
+}
+
 export function nowIso(): string {
   return new Date().toISOString();
 }

@@ -5,7 +5,7 @@ import { PageHeader } from "../components/PageHeader";
 import { Icon } from "../components/Icon";
 import { TaskRow } from "../components/task/TaskRow";
 import { useApp } from "../state/AppContext";
-import { TASK_SORTS, type TaskSort } from "../state/selectors";
+import { completedToday, TASK_SORTS, type TaskSort } from "../state/selectors";
 import { todayKey } from "../lib/date";
 import { cx, plural } from "../lib/utils";
 
@@ -64,7 +64,7 @@ export function CompletedPage() {
   });
   const tasks = sortCompleted(filtered, sort);
   const today = todayKey();
-  const doneToday = all.filter((task) => (task.completedAt ?? "").slice(0, 10) === today).length;
+  const doneToday = completedToday(state, today);
 
   return (
     <>

@@ -3210,7 +3210,14 @@ h3 {
     animation-duration: 0.001ms !important;
   }
 
-  .task-check.is-done .check-box {
+  .task-check.is-done .check-box,
+  .today-meter-stat strong,
+  .pulse-card-head strong {
     animation: none !important;
+  }
+
+  .today-meter-track span,
+  .pulse-bar span {
+    transition: none !important;
   }
 }

@@ -11,10 +11,8 @@ import { useTaskDialog } from "../components/TaskDialog";
 import { useApp } from "../state/AppContext";
 import { useToast } from "../components/Toast";
 import {
-  completedToday,
   focusMinutesToday,
   habitDoneToday,
-  overdueTasks,
   todayOverview,
   upcomingTasks,
 } from "../state/selectors";
@@ -37,15 +35,16 @@ export function TodayPage() {
 
   const data = useMemo(() => {
     const overview = todayOverview(state, today);
-    const overdue = overdueTasks(state);
     // Completed tasks move to their own section, so active lists stay active.
-    const tasks = [...overdue, ...sortByTime(overview.openDueToday), ...sortByTime(overview.early)];
+    const tasks = [...
+      overview.overdue,
+      ...sortByTime(overview.openDueToday),
+      ...sortByTime(overview.early),
+    ];
     const habits = habitDoneToday(state);
     return {
       ...overview,
-      overdue,
       tasks,
-      doneToday: completedToday(state),
       focus: focusMinutesToday(state),
       habits,
       habitPercent: habits.total ? habits.done / habits.total : 1,
@@ -53,37 +52,69 @@ export function TodayPage() {
       hasCheckInToday: state.habits.some((habit) => habit.log.includes(today)),
     };
   }, [state, today]);
-  const { openDueToday, early, overdue, tasks, doneToday, focus, habits, habitPercent, nextDeadlines, hasCheckInToday, progress, left, done, total } = data;
+  const {
+    openDueToday,
+    early,
+    overdue,
+    completedToday,
+    tasks,
+    focus,
+    habits,
+    habitPercent,
+    nextDeadlines,
+    hasCheckInToday,
+    progress,
+    done,
+    total,
+  } = data;
 
   return (
     <>
       <PageHeader
         eyebrow={formatLongDate(today)}
         title={`${greeting()}.`}
-        subtitle={
-          overdue.length
-            ? `${overdue.length} overdue · ${openDueToday.length} due today${early.length ? ` · ${early.length} daily until due` : ""}`
-            : `${openDueToday.length} due today${early.length ? ` · ${early.length} daily until due` : ""} · ${doneToday} completed`
-        }
+        subtitle={`${openDueToday.length} due today${early.length ? ` · ${early.length} daily until due` : ""} · ${overdue.length} overdue · ${completedToday} completed`}
       />
 
       <QuickAdd dueDate={today} placeholder="Add something for today…" />
 
-      <div className="today-meter" aria-label={`${done} of ${total} tasks for today completed`}>
+      <div className="today-meter" role="group" aria-label="Today's progress">
         <div className="today-meter-copy">
-          <span>
-            <strong>{left}</strong> left
+          <span className="today-meter-stat">
+            <strong key={`due-${openDueToday.length}`}>{openDueToday.length}</strong> due today
           </span>
-          {overdue.length ? <span className="is-overdue">{overdue.length} overdue</span> : <span>On track</span>}
-          <span>{doneToday} done</span>
+          {early.length > 0 ? (
+            <span className="today-meter-stat">
+              <strong key={`daily-${early.length}`}>{early.length}</strong> daily until due
+            </span>
+          ) : null}
+          <span className={cx("today-meter-stat", overdue.length > 0 && "is-overdue")}>
+            <strong key={`overdue-${overdue.length}`}>{overdue.length}</strong> overdue
+          </span>
+          <span className="today-meter-stat">
+            <strong key={`completed-${completedToday}`}>{completedToday}</strong> completed
+          </span>
           {focus > 0 ? (
             <span className="today-meter-focus">
               <Icon name="timer" size={12} /> {focus}m
             </span>
           ) : null}
         </div>
-        <div className="today-meter-track" aria-hidden="true">
-          <span style={{ width: `${progress}%` }} />
+        <div className="today-meter-progress">
+          <div
+            className="today-meter-track"
+            role="progressbar"
+            aria-label="Today's scheduled tasks completed"
+            aria-valuemin={0}
+            aria-valuemax={Math.max(total, 1)}
+            aria-valuenow={total ? done : 0}
+            aria-valuetext={total ? `${done} of ${total} scheduled tasks completed` : "Nothing scheduled today"}
+          >
+            <span style={{ width: `${progress}%` }} />
+          </div>
+          <span className="today-meter-fraction" aria-hidden="true">
+            {total > 0 ? `${done} of ${total} today` : "Nothing scheduled today"}
+          </span>
         </div>
       </div>
 

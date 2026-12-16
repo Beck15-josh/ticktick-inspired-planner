@@ -398,10 +398,12 @@
   letter-spacing: 0.02em;
 }
 .pulse-card-head strong {
+  display: inline-block;
   font-family: var(--font-display);
   font-size: 16px;
   font-weight: 500;
   color: var(--accent);
+  animation: today-stat-tick 180ms var(--ease);
 }
 .pulse-bar {
   height: 4px;

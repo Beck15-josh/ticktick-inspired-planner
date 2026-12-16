@@ -1,5 +1,5 @@
 import type { AppState, Habit, Task } from "../types";
-import { addDays, isoDaysAgo, todayKey, weekDays } from "../lib/date";
+import { addDays, isoDayKey, isoDaysAgo, todayKey, weekDays } from "../lib/date";
 import { habitIsScheduledOn, habitSchedule } from "../lib/habits";
 
 export function activeTasks(tasks: Task[]): Task[] {
@@ -70,18 +70,26 @@ export function completedDailyUntilDueToday(task: Task, today = todayKey()): boo
     task.status === "done" &&
     task.dueDate !== null &&
     task.dueDate > today &&
-    (task.completedAt ?? "").slice(0, 10) === today
+    isoDayKey(task.completedAt) === today
   );
 }
 
 export interface TodayOverview {
   /** Every task due today, open or done. */
   dueToday: Task[];
+  /** Open tasks due today. */
   openDueToday: Task[];
+  /** Tasks due today that are already done. */
+  doneDueToday: number;
   /** Open tasks with a future due date that show in Today every day. */
   early: Task[];
   /** Daily-until-due tasks completed today, before their due date. */
   doneEarlyToday: number;
+  /** Unfinished tasks past their due date. */
+  overdue: Task[];
+  /** Tasks completed today, counted once per task. */
+  completedToday: number;
+  /** Today's scheduled work: due-today tasks plus active or early-completed daily tasks. */
   total: number;
   done: number;
   left: number;
@@ -91,25 +99,32 @@ export interface TodayOverview {
 /** One shared count for the Today page, its nav badge, and the daily pulse. */
 export function todayOverview(state: AppState, today = todayKey()): TodayOverview {
   const dueToday: Task[] = [];
+  const openDueToday: Task[] = [];
   const early: Task[] = [];
+  const overdue: Task[] = [];
   let doneEarlyToday = 0;
   for (const task of state.tasks) {
+    const open = task.status !== "done";
+    if (open && task.dueDate !== null && task.dueDate < today) overdue.push(task);
     if (task.dueDate === today) {
       dueToday.push(task);
+      if (open) openDueToday.push(task);
     } else if (task.showDailyUntilDue === true) {
       if (showsDailyUntilDue(task, today)) early.push(task);
       else if (completedDailyUntilDueToday(task, today)) doneEarlyToday += 1;
     }
   }
-  const openDueToday = dueToday.filter((task) => task.status !== "done");
   const doneDueToday = dueToday.length - openDueToday.length;
   const total = dueToday.length + early.length + doneEarlyToday;
   const done = doneDueToday + doneEarlyToday;
   return {
     dueToday,
     openDueToday,
+    doneDueToday,
     early,
     doneEarlyToday,
+    overdue: sortTasks(overdue),
+    completedToday: completedToday(state, today),
     total,
     done,
     left: openDueToday.length + early.length,
@@ -117,17 +132,12 @@ export function todayOverview(state: AppState, today = todayKey()): TodayOvervie
   };
 }
 
-export function todayTasks(state: AppState): Task[] {
-  const today = todayKey();
-  return sortTasks(
-    state.tasks.filter(
-      (task) => task.status !== "done" && (task.dueDate === today || showsDailyUntilDue(task, today)),
-    ),
-  );
+export function todayTasks(state: AppState, today = todayKey()): Task[] {
+  const overview = todayOverview(state, today);
+  return sortTasks([...overview.openDueToday, ...overview.early]);
 }
 
-export function overdueTasks(state: AppState): Task[] {
-  const today = todayKey();
+export function overdueTasks(state: AppState, today = todayKey()): Task[] {
   return sortTasks(
     state.tasks.filter((task) => task.status !== "done" && task.dueDate !== null && task.dueDate < today),
   );
@@ -140,15 +150,26 @@ export function upcomingTasks(state: AppState): Task[] {
   );
 }
 
-export function completedToday(state: AppState): number {
-  const today = todayKey();
-  return state.completions.filter((entry) => entry.at.slice(0, 10) === today).length;
+export function completedToday(state: AppState, today = todayKey()): number {
+  const completed = new Set<string>();
+  for (const entry of state.completions) {
+    if (typeof entry.at === "string" && isoDayKey(entry.at) === today) {
+      completed.add(entry.taskId || entry.id);
+    }
+  }
+  // Older backups can have a finished task without a completion record.
+  for (const task of state.tasks) {
+    if (task.status === "done" && isoDayKey(task.completedAt) === today) {
+      completed.add(task.id);
+    }
+  }
+  return completed.size;
 }
 
 export function focusMinutesToday(state: AppState): number {
   const today = todayKey();
   return state.sessions
-    .filter((session) => session.endedAt.slice(0, 10) === today)
+    .filter((session) => isoDayKey(session.endedAt) === today)
     .reduce((total, session) => total + session.minutes, 0);
 }
 
@@ -210,5 +231,5 @@ export function recurringDueSoon(state: AppState): Task[] {
 
 export function recentCompletions(state: AppState, days = 7): AppState["completions"] {
   const window = new Set(isoDaysAgo(days));
-  return state.completions.filter((entry) => window.has(entry.at.slice(0, 10)));
+  return state.completions.filter((entry) => window.has(isoDayKey(entry.at)));
 }

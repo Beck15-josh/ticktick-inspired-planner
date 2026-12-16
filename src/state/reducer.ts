@@ -138,6 +138,9 @@ export function appReducer(state: AppState, action: AppAction): AppState {
               ? { ...item, status: action.status, completedAt: null, updatedAt: new Date().toISOString() }
               : item,
           ),
+          // Reopening from the status menu must undo today's completion count too.
+          completions:
+            task.status === "done" ? removeLatestCompletion(state.completions, task.id) : state.completions,
         };
       }
       return state;

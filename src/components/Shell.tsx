@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useApp } from "../state/AppContext";
-import { completedToday, focusMinutesToday, habitDoneToday, todayOverview } from "../state/selectors";
+import { focusMinutesToday, habitDoneToday, todayOverview } from "../state/selectors";
 import { LIST_COLORS } from "../types";
 import { INBOX_ID } from "../data/seed";
 import { formatLongDate, todayKey } from "../lib/date";
@@ -85,14 +85,15 @@ export function Shell() {
       pulse: {
         todayDone: today.done,
         todayTotal: today.total,
-        done: completedToday(state),
+        todayProgress: today.progress,
+        completed: today.completedToday,
         focusMinutes: focusMinutesToday(state),
         habits: habitDoneToday(state),
       },
     };
   }, [state]);
   const { counts, listCounts, pulse } = summary;
-  const { done: doneCount, focusMinutes, habits } = pulse;
+  const { completed: completedCount, focusMinutes, habits } = pulse;
   const theme = state.settings.theme;
 
   const listMatch = location.pathname.match(/^\/lists\/([^/]+)$/);
@@ -202,8 +203,8 @@ export function Shell() {
               <p className="side-heading">Today at a glance</p>
               <div className="pulse-row">
                 <div>
-                  <strong>{doneCount}</strong>
-                  <span>done</span>
+                  <strong>{completedCount}</strong>
+                  <span>completed</span>
                 </div>
                 <div>
                   <strong>{focusMinutes}</strong>
@@ -239,7 +240,8 @@ interface SidebarContentProps {
   pulse: {
     todayDone: number;
     todayTotal: number;
-    done: number;
+    todayProgress: number;
+    completed: number;
     focusMinutes: number;
     habits: { done: number; total: number };
   };
@@ -255,10 +257,6 @@ function SidebarContent({ counts, listCounts, pulse, onSearch, onNavigate }: Sid
   const [listName, setListName] = useState("");
   const listSubmitRef = useRef(0);
   const theme = state.settings.theme;
-  const pulsePercent = pulse.todayTotal
-    ? Math.round((pulse.todayDone / pulse.todayTotal) * 100)
-    : 0;
-
   const cycleTheme = () => {
     const next = theme === "light" ? "dark" : theme === "dark" ? "system" : "light";
     dispatch({ type: "settings/update", patch: { theme: next } });
@@ -381,13 +379,15 @@ function SidebarContent({ counts, listCounts, pulse, onSearch, onNavigate }: Sid
         <div className="pulse-card">
           <div className="pulse-card-head">
             <span>Daily pulse</span>
-            <strong>{pulsePercent}%</strong>
+            <strong key={pulse.todayProgress}>{pulse.todayProgress}%</strong>
           </div>
           <div className="pulse-bar">
-            <span style={{ width: `${pulsePercent}%` }} />
+            <span style={{ width: `${pulse.todayProgress}%` }} />
           </div>
           <p>
-            {pulse.todayDone} of {pulse.todayTotal} tasks · {pulse.habits.done}/{pulse.habits.total} habits
+            {pulse.todayTotal
+              ? `${pulse.todayDone} of ${pulse.todayTotal} today · ${pulse.habits.done}/${pulse.habits.total} habits`
+              : `Nothing scheduled today · ${pulse.habits.done}/${pulse.habits.total} habits`}
           </p>
         </div>
         <NavLink to="/settings" onClick={onNavigate} className={({ isActive }) => cx("side-link settings-link", isActive && "is-active")}>

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type MouseEvent as ReactMouseEvent } from "react";
 import { Link } from "react-router-dom";
-import type { CalendarMode, ImportantEvent } from "../types";
+import type { CalendarMode, ImportantEvent, Task, TaskList } from "../types";
 import type { ExternalEvent } from "../calendar/types";
 import { useCalendar } from "../calendar/CalendarContext";
 import { EventItem, eventTimeLabel } from "../components/calendar/EventItem";
@@ -50,6 +50,16 @@ function monthAbbrev(key: string): string {
   return new Intl.DateTimeFormat(undefined, { month: "short" }).format(
     new Date(Number(key.slice(0, 4)), Number(key.slice(5, 7)) - 1, Number(key.slice(8, 10))),
   );
+}
+
+/** Short list count for the mobile month dots, such as "Schoolwork (2), Personal (1)". */
+function listDotSummary(tasks: Task[], listMap: Map<string, TaskList>): string {
+  const counts = new Map<string, number>();
+  for (const task of tasks) {
+    const name = listMap.get(task.listId)?.name ?? "No list";
+    counts.set(name, (counts.get(name) ?? 0) + 1);
+  }
+  return [...counts.entries()].map(([name, count]) => `${name} (${count})`).join(", ");
 }
 
 export function CalendarPage() {
@@ -335,6 +345,21 @@ export function CalendarPage() {
                           </button>
                         );
                       })}
+                      {dayTasks.length > 0 ? (
+                        <div
+                          className="month-cell-dots"
+                          role="img"
+                          aria-label={`Tasks by list: ${listDotSummary(dayTasks, listMap)}`}
+                        >
+                          {dayTasks.map((task) => (
+                            <span
+                              key={task.id}
+                              className={cx("month-list-dot", task.status === "done" && "is-done")}
+                              style={{ background: listMap.get(task.listId)?.color ?? "var(--line-strong)" }}
+                            />
+                          ))}
+                        </div>
+                      ) : null}
                       {extra > 0 ? (
                         <button
                           type="button"

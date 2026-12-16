@@ -2731,6 +2731,10 @@ h3 {
   display: none;
 }
 
+.month-cell-dots {
+  display: none;
+}
+
 [data-theme="dark"] .month-chip.is-assignment,
 [data-theme="dark"] .week-task.is-assignment,
 [data-theme="dark"] .day-task.is-assignment {
@@ -2744,6 +2748,32 @@ h3 {
 @media (max-width: 860px) {
   [data-theme="dark"] .month-chip.is-assignment {
     background: #b296e6;
+  }
+
+  /* On phones, one round dot per task uses the color of its list. */
+  .month-cell-tasks > .month-chip {
+    display: none;
+  }
+
+  .month-cell-dots {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    width: 100%;
+  }
+
+  .month-list-dot {
+    width: 5px;
+    height: 5px;
+    flex: none;
+    border-radius: 50%;
+    background: var(--line-strong);
+  }
+
+  .month-list-dot.is-done {
+    opacity: 0.45;
   }
 }
 

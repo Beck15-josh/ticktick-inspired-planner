@@ -19,6 +19,13 @@ interface ModalProps {
 export function Modal({ open, onClose, title, eyebrow, children, footer, size = "md", headerAside, closing }: ModalProps) {
   const panelRef = useRef<HTMLDivElement>(null);
   const lastFocused = useRef<HTMLElement | null>(null);
+  const onCloseRef = useRef(onClose);
+
+  // Parent re-renders (such as typing in a list name) must not rerun the focus
+  // effect, or the phone keyboard closes and reopens on each keystroke.
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  });
 
   // On iPhone the keyboard shrinks the visual viewport without always changing
   // dvh. Track it so the sheet stays above the keyboard.
@@ -53,7 +60,7 @@ export function Modal({ open, onClose, title, eyebrow, children, footer, size = 
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         event.stopPropagation();
-        onClose();
+        onCloseRef.current();
         return;
       }
       if (event.key !== "Tab" || !panelRef.current) return;
@@ -84,7 +91,7 @@ export function Modal({ open, onClose, title, eyebrow, children, footer, size = 
       cancelAnimationFrame(raf);
       lastFocused.current?.focus?.();
     };
-  }, [open, onClose]);
+  }, [open]);
 
   if (!open) return null;
 

@@ -23,10 +23,10 @@ export function ListDetailPage() {
     return (
       <div className="not-found panel">
         <p className="page-eyebrow">Not found</p>
-        <h1>That list is gone.</h1>
+        <h1>That goal is gone.</h1>
         <p className="page-sub">It may have been deleted. Your tasks were moved to the Inbox.</p>
         <Link className="btn btn-primary" to="/lists">
-          Back to lists
+          Back to goals
         </Link>
       </div>
     );
@@ -42,7 +42,7 @@ export function ListDetailPage() {
         eyebrow={
           <span className="eyebrow-inline">
             <span className="list-dot" style={{ background: list.color }} />
-            {list.id === INBOX_ID ? "Inbox" : "List"}
+            {list.id === INBOX_ID ? "Inbox" : "Goal"}
           </span>
         }
         title={
@@ -57,7 +57,7 @@ export function ListDetailPage() {
         actions={
           <>
             <button type="button" className="btn btn-ghost" onClick={() => setEditing(true)}>
-              <Icon name="edit" size={15} /> Edit list
+              <Icon name="edit" size={15} /> Edit goal
             </button>
             <button type="button" className="btn btn-primary" onClick={() => openNew({ listId: list.id })}>
               <Icon name="plus" size={16} /> Add task
@@ -70,7 +70,7 @@ export function ListDetailPage() {
         tasks={tasks}
         listId={list.id}
         emptyTitle={`${list.name} is empty`}
-        emptyHint="Add the first task to this list."
+        emptyHint="Add the first task to this goal."
         addDefaults={{ listId: list.id }}
       />
       {editing ? <ListDialog list={list} onClose={() => setEditing(false)} /> : null}

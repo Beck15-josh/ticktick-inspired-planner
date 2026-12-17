@@ -32,6 +32,18 @@ export function TaskMeta({ task, showList, showPriority = true, hideDate, listNa
       {showPriority && task.priority === "high" && task.status !== "done" ? (
         <span className="meta-chip prio-high-chip">High</span>
       ) : null}
+      {task.important ? (
+        <span className="meta-chip is-important" title="Important">
+          <Icon name="star" size={12} />
+          {!compact ? "Important" : null}
+        </span>
+      ) : null}
+      {task.liked ? (
+        <span className="meta-chip is-liked" title="Liked">
+          <Icon name="heart" size={12} />
+          {!compact ? "Liked" : null}
+        </span>
+      ) : null}
       {task.notes.trim() ? (
         <span
           className="meta-icon meta-note-icon"

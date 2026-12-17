@@ -8,6 +8,8 @@ import { useApp } from "../state/AppContext";
 import { useCalendar } from "../calendar/CalendarContext";
 import { useToast } from "../components/Toast";
 import { useConfirm } from "../components/Confirm";
+import { usePremium } from "../components/Premium";
+import { SCENERIES } from "../lib/done";
 import { normalizeState } from "../data/repository";
 import { useInstallPrompt } from "../hooks/useInstallPrompt";
 import { todayKey } from "../lib/date";
@@ -25,6 +27,7 @@ export function SettingsPage() {
   const { settings: calendarSettings, status: googleStatus, events } = useCalendar();
   const { notify } = useToast();
   const confirm = useConfirm();
+  const { premium, openPaywall } = usePremium();
   const { canInstall, installed, promptInstall } = useInstallPrompt();
   const fileInput = useRef<HTMLInputElement>(null);
   const [notificationState, setNotificationState] = useState(
@@ -47,10 +50,10 @@ export function SettingsPage() {
       setNotificationState(permission);
       if (permission === "granted") {
         update({ notifications: true });
-        new Notification("Tempo reminders are on", { body: "You will get a quiet nudge before tasks are due.", icon: "/icons/icon-192.png" });
+        new Notification("Done! reminders are on", { body: "You will get a quiet nudge before tasks are due.", icon: "/icons/icon-192.png" });
         notify("Notifications turned on", { tone: "success" });
       } else {
-        notify("Notifications were not allowed. Reminders still appear inside Tempo.");
+        notify("Notifications were not allowed. Reminders still appear inside Done!.");
       }
     } catch {
       notify("Could not request notification permission.");
@@ -59,7 +62,7 @@ export function SettingsPage() {
 
   const sendTest = () => {
     try {
-      new Notification("A quiet reminder from Tempo", { body: "This is how a reminder will look.", icon: "/icons/icon-192.png" });
+      new Notification("A quiet reminder from Done!", { body: "This is how a reminder will look.", icon: "/icons/icon-192.png" });
       notify("Test notification sent", { tone: "success" });
     } catch {
       notify("The browser blocked the test notification.");
@@ -88,7 +91,7 @@ export function SettingsPage() {
       const text = await file.text();
       const imported = normalizeState(JSON.parse(text));
       if (!imported) {
-        notify("That file is not a Tempo backup.");
+        notify("That file is not a Done! backup.");
         return;
       }
       const ok = await confirm({
@@ -100,7 +103,7 @@ export function SettingsPage() {
       dispatch({ type: "state/import", state: imported });
       notify("Backup imported", { tone: "success" });
     } catch {
-      notify("Could not read that file. Use a Tempo JSON backup.");
+      notify("Could not read that file. Use a Done! JSON backup.");
     } finally {
       if (fileInput.current) fileInput.current.value = "";
     }
@@ -225,8 +228,60 @@ export function SettingsPage() {
           <p className="accent-note">
             {isHexColor(settings.accent)
               ? `Custom color ${settings.accent.toUpperCase()}`
-              : `${accentName ?? "Forest"} accent`}
+              : `${accentName ?? "Sky"} accent`}
           </p>
+
+          <div className="settings-row scenery-heading">
+            <div>
+              <p className="settings-label">Today scenery</p>
+              <p className="settings-hint">
+                {premium
+                  ? "Choose the artwork behind the Today header."
+                  : "Dusk peaks is free. Unlock three more sceneries with Premium."}
+              </p>
+            </div>
+            {!premium ? (
+              <button type="button" className="text-btn" onClick={openPaywall}>
+                Unlock
+              </button>
+            ) : null}
+          </div>
+          <div className="scenery-picker" role="group" aria-label="Today scenery">
+            {SCENERIES.map((scenery) => {
+              const locked = scenery.premium && !premium;
+              const active = settings.scenery === scenery.id;
+              return (
+                <button
+                  key={scenery.id}
+                  type="button"
+                  className={cx(
+                    "scenery-option",
+                    `scenery-${scenery.id}`,
+                    active && "is-active",
+                    locked && "is-locked",
+                  )}
+                  aria-pressed={active}
+                  aria-label={locked ? `${scenery.label}, Premium` : scenery.label}
+                  onClick={() => {
+                    if (locked) {
+                      openPaywall();
+                      return;
+                    }
+                    update({ scenery: scenery.id });
+                  }}
+                >
+                  <span className="scenery-thumb" aria-hidden="true">
+                    <span className="scenery-thumb-sun" />
+                    <span className="scenery-thumb-hills" />
+                  </span>
+                  <span className="scenery-option-label">
+                    {scenery.label}
+                    {locked ? <Icon name="lock" size={12} /> : null}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
         </section>
 
         <section className="settings-card">
@@ -528,8 +583,49 @@ export function SettingsPage() {
             </button>
           </div>
           <p className="settings-footnote">
-            New planners start empty. Load the sample only if you want to explore Tempo first.
+            New planners start empty. Load the sample only if you want to explore Done! first.
           </p>
+        </section>
+
+        <section className="settings-card settings-premium-card">
+          <header className="settings-head">
+            <span className="settings-icon">
+              <Icon name="crown" size={18} />
+            </span>
+            <div>
+              <h2>Done! Premium</h2>
+              <p>{premium ? "Active on this device." : "Mood tracker, advanced insights and premium sceneries."}</p>
+            </div>
+          </header>
+          <div className="settings-row">
+            <div>
+              <p className="settings-label">Local preview</p>
+              <p className="settings-hint">
+                {premium
+                  ? "All premium tools are unlocked. No payment was taken."
+                  : "Unlock every premium tool with one tap. No payment is taken in this local build."}
+              </p>
+            </div>
+            <span className={cx("status-pill", premium && "is-on")}>{premium ? "Unlocked" : "Locked"}</span>
+          </div>
+          <div className="settings-actions">
+            {premium ? (
+              <button
+                type="button"
+                className="btn btn-ghost"
+                onClick={() => {
+                  update({ premium: false });
+                  notify("Premium preview turned off");
+                }}
+              >
+                Turn off preview
+              </button>
+            ) : (
+              <button type="button" className="btn btn-primary" onClick={openPaywall}>
+                <Icon name="sparkle" size={15} /> Upgrade to Done! Premium
+              </button>
+            )}
+          </div>
         </section>
 
         <section className="settings-card">
@@ -539,7 +635,7 @@ export function SettingsPage() {
             </span>
             <div>
               <h2>App</h2>
-              <p>Install Tempo and use it offline.</p>
+              <p>Install Done! and use it offline.</p>
             </div>
           </header>
           <div className="settings-row">
@@ -547,9 +643,9 @@ export function SettingsPage() {
               <p className="settings-label">Install on this device</p>
               <p className="settings-hint">
                 {installed
-                  ? "Tempo is already installed. It opens in its own window."
+                  ? "Done! is already installed. It opens in its own window."
                   : canInstall
-                    ? "Add Tempo to your home screen for a full-screen app."
+                    ? "Add Done! to your home screen for a full-screen app."
                     : isAppleMobile
                       ? "In Safari, tap Share, then Add to Home Screen."
                       : "Use your browser menu to install this app."}
@@ -561,7 +657,7 @@ export function SettingsPage() {
               disabled={!canInstall || installed}
               onClick={async () => {
                 const accepted = await promptInstall();
-                notify(accepted ? "Installing Tempo" : "Install was dismissed");
+                notify(accepted ? "Installing Done!" : "Install was dismissed");
               }}
             >
               <Icon name="download" size={15} /> Install
@@ -569,8 +665,8 @@ export function SettingsPage() {
           </div>
           <div className="about-list">
             <div>
-              <span>Tempo</span>
-              <span>Version 1.13</span>
+              <span>Done! — Happy Productivity</span>
+              <span>Version 1.14</span>
             </div>
             <div>
               <span>Storage</span>

@@ -147,6 +147,10 @@ function TaskEditor({ task, defaults, closing, onClose }: TaskEditorProps) {
     String(task?.reminder ?? defaults.reminder ?? ""),
   );
   const [priority, setPriority] = useState<Priority>(task?.priority ?? defaults.priority ?? "none");
+  const [important, setImportant] = useState(
+    task ? task.important === true : defaults.important === true,
+  );
+  const [liked, setLiked] = useState(task ? task.liked === true : defaults.liked === true);
   const [repeatKey, setRepeatKey] = useState(repeatToKey(task?.repeat ?? defaults.repeat ?? null));
   const [showDailyUntilDue, setShowDailyUntilDue] = useState(
     task
@@ -207,6 +211,8 @@ function TaskEditor({ task, defaults, closing, onClose }: TaskEditorProps) {
           showDailyUntilDue: dailyUntilDue,
           reminder: finalDue ? reminderValue : null,
           priority,
+          important,
+          liked,
           repeat,
           kind,
           subtasks: cleanSubtasks,
@@ -228,6 +234,8 @@ function TaskEditor({ task, defaults, closing, onClose }: TaskEditorProps) {
           showDailyUntilDue: dailyUntilDue,
           reminder: finalDue ? reminderValue : null,
           priority,
+          important,
+          liked,
           repeat,
           kind,
           source,
@@ -244,7 +252,7 @@ function TaskEditor({ task, defaults, closing, onClose }: TaskEditorProps) {
     const ok = await confirm({
       title: source ? `Delete this imported ${noun}?` : `Delete this ${noun}?`,
       message: source
-        ? `“${task.title}” will be removed from Tempo. The original event in ${source.calendarName ?? "its calendar"} is not deleted, and Tempo will keep it hidden from this calendar view.`
+        ? `“${task.title}” will be removed from Done!. The original event in ${source.calendarName ?? "its calendar"} is not deleted, and Done! will keep it hidden from this calendar view.`
         : `“${task.title}” will be removed from every view. This cannot be undone.`,
       confirmLabel: `Delete ${noun}`,
       danger: true,
@@ -488,11 +496,34 @@ function TaskEditor({ task, defaults, closing, onClose }: TaskEditorProps) {
         </div>
 
         <div className="form-section">
+          <p className="field-label">Highlights</p>
+          <div className="task-flag-row">
+            <button
+              type="button"
+              className={cx("task-flag-btn", "is-important", important && "is-active")}
+              aria-pressed={important}
+              onClick={() => setImportant((value) => !value)}
+            >
+              <Icon name="star" size={15} /> Important
+            </button>
+            <button
+              type="button"
+              className={cx("task-flag-btn", "is-liked", liked && "is-active")}
+              aria-pressed={liked}
+              onClick={() => setLiked((value) => !value)}
+            >
+              <Icon name="heart" size={15} /> Liked
+            </button>
+          </div>
+          <p className="field-hint">Important and liked tasks show on the Done! page.</p>
+        </div>
+
+        <div className="form-section">
           <label className="field">
             <span className="field-label">
-              <Icon name="folder" size={14} /> List
+              <Icon name="folder" size={14} /> Goal
             </span>
-            <select value={listId} onChange={(event) => setListId(event.target.value)} aria-label="List">
+            <select value={listId} onChange={(event) => setListId(event.target.value)} aria-label="Goal">
               {state.lists.map((list) => (
                 <option key={list.id} value={list.id}>
                   {list.name}

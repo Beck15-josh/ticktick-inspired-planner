@@ -7,6 +7,8 @@ export type ViewMode = "list" | "board" | "calendar" | "timeline" | "grid";
 export type RepeatFreq = "daily" | "weekdays" | "weekly" | "monthly" | "yearly";
 export type CalendarMode = "month" | "week" | "day";
 export type GridDensity = "compact" | "comfortable";
+export type SceneryId = "dusk" | "dawn" | "forest" | "night";
+export type HabitGroup = "morning" | "afternoon" | "evening";
 
 export interface RepeatRule {
   freq: RepeatFreq;
@@ -19,7 +21,7 @@ export interface Subtask {
   done: boolean;
 }
 
-/** Where an imported task came from. The task stays a normal Tempo record. */
+/** Where an imported task came from. The task stays a normal Done! record. */
 export interface TaskSource {
   type: "canvas" | "google" | "calendar";
   eventId?: string;
@@ -49,6 +51,10 @@ export interface Task {
   showDailyUntilDue?: boolean;
   reminder: number | null;
   priority: Priority;
+  /** Marked with a star as important. Older tasks have no value. */
+  important?: boolean;
+  /** Marked with a heart as liked. Older tasks have no value. */
+  liked?: boolean;
   status: TaskStatus;
   completedAt: string | null;
   subtasks: Subtask[];
@@ -89,6 +95,14 @@ export interface Habit {
   log: string[];
   /** Missing on older habits. They keep working as Every day. */
   schedule?: HabitSchedule;
+  /** Times to complete each scheduled day. Older habits have no value and mean 1. */
+  dailyTarget?: number;
+  /** Optional daily reminder label shown on the habit row, for example "09:00". */
+  time?: string | null;
+  /** Time-of-day group used by the Habits filters. */
+  group?: HabitGroup;
+  /** Per-day completion counts for habits with a daily target above 1. */
+  countLog?: Record<string, number>;
 }
 
 export interface ImportantEvent {
@@ -98,6 +112,18 @@ export interface ImportantEvent {
   time: string | null;
   notes: string;
   createdAt: string;
+  updatedAt: string;
+}
+
+export interface MoodEntry {
+  id: string;
+  /** Local YYYY-MM-DD. One mood entry per day. */
+  date: string;
+  /** 1 = rough ... 5 = great. */
+  mood: number;
+  /** 1 = low ... 5 = charged. */
+  energy: number;
+  note: string;
   updatedAt: string;
 }
 
@@ -129,6 +155,12 @@ export interface Settings {
   sessionsBeforeLongBreak: number;
   autoStartBreaks: boolean;
   notifications: boolean;
+  /** Unlocks the local premium preview: mood tracker, advanced insights and sceneries. */
+  premium: boolean;
+  /** Artwork behind the Today header. */
+  scenery: SceneryId;
+  /** Internal marker for one-time visual migrations. */
+  uiRevision?: number;
 }
 
 export interface AppState {
@@ -140,6 +172,8 @@ export interface AppState {
   sessions: FocusSession[];
   /** Local tests, exams, appointments and other dates to remember. */
   events: ImportantEvent[];
+  /** Daily mood and energy check-ins for the premium Mood Tracker. */
+  moods: MoodEntry[];
   settings: Settings;
 }
 
@@ -154,6 +188,8 @@ export interface TaskDraft {
   showDailyUntilDue?: boolean;
   reminder?: number | null;
   priority?: Priority;
+  important?: boolean;
+  liked?: boolean;
   subtasks?: Subtask[];
   repeat?: RepeatRule | null;
   status?: TaskStatus;
@@ -196,6 +232,7 @@ export const REMINDER_META: { label: string; value: number | null }[] = [
 ];
 
 export const ACCENT_PRESETS: { id: string; label: string; color: string }[] = [
+  { id: "sky", label: "Sky", color: "#2eaeea" },
   { id: "tickblue", label: "Blue", color: "#3b66e8" },
   { id: "forest", label: "Forest", color: "#1f7a55" },
   { id: "emerald", label: "Emerald", color: "#087a55" },

@@ -109,7 +109,7 @@ export function TaskMenu({
     const ok = await confirm({
       title: task.source ? `Delete this imported ${noun}?` : `Delete this ${noun}?`,
       message: task.source
-        ? `“${task.title}” will be removed from Tempo. The original event in ${task.source.calendarName ?? "its calendar"} is not deleted, and Tempo will keep it hidden from this calendar view.`
+        ? `“${task.title}” will be removed from Done!. The original event in ${task.source.calendarName ?? "its calendar"} is not deleted, and Done! will keep it hidden from this calendar view.`
         : `“${task.title}” will be removed from every view. This cannot be undone.`,
       confirmLabel: `Delete ${noun}`,
       danger: true,
@@ -135,7 +135,7 @@ export function TaskMenu({
     setOpen(false);
     const ok = await confirm({
       title: "Remove the Google Calendar copy?",
-      message: `The Tempo task stays. Only “${task.title}” is removed from Google Calendar.`,
+      message: `The Done! task stays. Only “${task.title}” is removed from Google Calendar.`,
       confirmLabel: "Remove copy",
       danger: true,
     });
@@ -175,6 +175,32 @@ export function TaskMenu({
         >
           <button type="button" role="menuitem" onClick={() => { setOpen(false); openTask(task); }}>
             <Icon name="edit" size={15} /> Edit {noun}
+          </button>
+          <button
+            type="button"
+            role="menuitemcheckbox"
+            aria-checked={task.important === true}
+            onClick={() => {
+              dispatch({ type: "task/update", id: task.id, patch: { important: task.important !== true } });
+              notify(task.important ? "Removed from Important" : "Marked as Important");
+              setOpen(false);
+            }}
+          >
+            <Icon name="star" size={15} /> {task.important ? "Remove important" : "Mark important"}
+            {task.important ? <Icon name="check" size={14} /> : null}
+          </button>
+          <button
+            type="button"
+            role="menuitemcheckbox"
+            aria-checked={task.liked === true}
+            onClick={() => {
+              dispatch({ type: "task/update", id: task.id, patch: { liked: task.liked !== true } });
+              notify(task.liked ? "Removed from Liked" : "Marked as Liked");
+              setOpen(false);
+            }}
+          >
+            <Icon name="heart" size={15} /> {task.liked ? "Unlike" : "Like"}
+            {task.liked ? <Icon name="check" size={14} /> : null}
           </button>
           <div className="menu-divider" />
           <p className="menu-label">Status</p>

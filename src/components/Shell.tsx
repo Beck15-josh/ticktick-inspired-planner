@@ -11,27 +11,50 @@ import { useTaskDialog } from "./TaskDialog";
 import { Icon } from "./Icon";
 import { ListIcon } from "./EntityIcon";
 import { SearchPalette } from "./SearchPalette";
+import { YearInReview } from "./YearInReview";
 import { useReminderEngine } from "../hooks/useReminders";
+import {
+  OPEN_NAV_EVENT,
+  OPEN_SEARCH_EVENT,
+  OPEN_YEAR_REVIEW_EVENT,
+} from "../lib/uiEvents";
 
 const PRIMARY_NAV = [
-  { to: "/today", label: "Today", icon: "sun" },
+  { to: "/today", label: "Today", icon: "calendar" },
+  { to: "/done", label: "Done!", icon: "checkCircle" },
+  { to: "/calendar", label: "Calendar", icon: "calendarDays" },
+  { to: "/lists", label: "Goals", icon: "folder" },
+  { to: "/habits", label: "Habits", icon: "grid" },
   { to: "/inbox", label: "Inbox", icon: "inbox" },
   { to: "/upcoming", label: "Upcoming", icon: "calendarDays" },
-  { to: "/completed", label: "Completed", icon: "checkCircle" },
-  { to: "/calendar", label: "Calendar", icon: "calendar" },
+  { to: "/completed", label: "Completed", icon: "check" },
+  { to: "/focus", label: "Flow Timer", icon: "timer" },
   { to: "/calendars", label: "Calendars", icon: "link" },
-  { to: "/habits", label: "Habits", icon: "leaf" },
-  { to: "/focus", label: "Focus", icon: "timer" },
 ];
 
 const BOTTOM_NAV = [
-  { to: "/today", label: "Today", icon: "sun" },
-  { to: "/calendar", label: "Calendar", icon: "calendar" },
-  { to: "/lists", label: "Lists", icon: "folder" },
-  { to: "/habits", label: "Habits", icon: "leaf" },
+  { to: "/lists", label: "Goals", icon: "folder" },
+  { to: "/today", label: "Today", icon: "calendar" },
+  { to: "/habits", label: "Habits", icon: "grid" },
+  { to: "/done", label: "Done!", icon: "check" },
 ];
 
-const MORE_PATHS = ["/inbox", "/upcoming", "/completed", "/focus", "/settings", "/calendars"];
+const OWN_HEAD_PATHS = ["/today", "/done", "/habits", "/lists"];
+
+function Brand() {
+  return (
+    <div className="brand">
+      <span className="brandmark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none">
+          <path d="m6 12.5 4 4L18 7.5" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </span>
+      <span className="brand-name done-brand-name">
+        Done!<sup>™</sup>
+      </span>
+    </div>
+  );
+}
 
 export function Shell() {
   const { state, dispatch } = useApp();
@@ -40,6 +63,7 @@ export function Shell() {
   const navigate = useNavigate();
   const [searchOpen, setSearchOpen] = useState(false);
   const [navOpen, setNavOpen] = useState(false);
+  const [yearReviewOpen, setYearReviewOpen] = useState(false);
   useReminderEngine();
 
   useEffect(() => {
@@ -57,6 +81,20 @@ export function Shell() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  useEffect(() => {
+    const onSearch = () => setSearchOpen(true);
+    const onNav = () => setNavOpen(true);
+    const onReview = () => setYearReviewOpen(true);
+    window.addEventListener(OPEN_SEARCH_EVENT, onSearch);
+    window.addEventListener(OPEN_NAV_EVENT, onNav);
+    window.addEventListener(OPEN_YEAR_REVIEW_EVENT, onReview);
+    return () => {
+      window.removeEventListener(OPEN_SEARCH_EVENT, onSearch);
+      window.removeEventListener(OPEN_NAV_EVENT, onNav);
+      window.removeEventListener(OPEN_YEAR_REVIEW_EVENT, onReview);
+    };
   }, []);
 
   useEffect(() => {
@@ -96,16 +134,20 @@ export function Shell() {
   const { completed: completedCount, focusMinutes, habits } = pulse;
   const theme = state.settings.theme;
 
-  const listMatch = location.pathname.match(/^\/lists\/([^/]+)$/);
+  const pathname = location.pathname;
+  const listMatch = pathname.match(/^\/lists\/([^/]+)$/);
   const activeList = listMatch ? state.lists.find((list) => list.id === listMatch[1]) : undefined;
   const mobileTitle = activeList
     ? activeList.name
-    : location.pathname === "/lists"
-      ? "Lists"
-      : location.pathname === "/settings"
-        ? "Settings"
-        : (PRIMARY_NAV.find((item) => item.to === location.pathname)?.label ?? "Tempo");
-  const moreActive = navOpen || MORE_PATHS.some((path) => location.pathname.startsWith(path));
+    : pathname === "/lists"
+      ? "Goals"
+      : pathname === "/done"
+        ? "Done!"
+        : pathname === "/settings"
+          ? "Settings"
+          : (PRIMARY_NAV.find((item) => item.to === pathname)?.label ?? "Done!");
+  const ownHead = OWN_HEAD_PATHS.includes(pathname);
+  const showTopbar = !ownHead;
 
   const cycleTheme = () => {
     const next = theme === "light" ? "dark" : theme === "dark" ? "system" : "light";
@@ -113,6 +155,12 @@ export function Shell() {
   };
 
   const closeNav = () => setNavOpen(false);
+
+  const isBottomActive = (to: string, isActive: boolean) => {
+    if (to === "/lists") return pathname === "/lists" || pathname.startsWith("/lists/");
+    if (to === "/done") return pathname === "/done" || pathname === "/completed";
+    return isActive;
+  };
 
   return (
     <div className="app-shell">
@@ -122,68 +170,68 @@ export function Shell() {
           listCounts={listCounts}
           pulse={pulse}
           onSearch={() => setSearchOpen(true)}
-          onNavigate={undefined}
         />
       </aside>
 
       <div className="app-main">
-        <header className="mobile-topbar">
-          <button type="button" className="icon-btn" onClick={() => setNavOpen(true)} aria-label="Open navigation">
-            <Icon name="menu" size={20} />
-          </button>
-          <button type="button" className="mobile-title" onClick={() => navigate("/today")}>
-            {mobileTitle}
-          </button>
-          <div className="mobile-topbar-actions">
-            <button type="button" className="icon-btn" aria-label="Search" onClick={() => setSearchOpen(true)}>
-              <Icon name="search" size={19} />
+        {showTopbar ? (
+          <header className="mobile-topbar">
+            <button type="button" className="icon-btn" onClick={() => setNavOpen(true)} aria-label="Open navigation">
+              <Icon name="menu" size={20} />
             </button>
-            <button
-              type="button"
-              className="icon-btn accent"
-              aria-label="Add task"
-              onClick={() => openNew({ listId: activeList?.id, dueDate: location.pathname === "/today" ? todayKey() : undefined })}
-            >
-              <Icon name="plus" size={20} />
+            <button type="button" className="mobile-title" onClick={() => navigate("/today")}>
+              {mobileTitle}
             </button>
-          </div>
-        </header>
+            <div className="mobile-topbar-actions">
+              <button type="button" className="icon-btn" aria-label="Search" onClick={() => setSearchOpen(true)}>
+                <Icon name="search" size={19} />
+              </button>
+              <button
+                type="button"
+                className="icon-btn accent"
+                aria-label="Add task"
+                onClick={() => openNew({ listId: activeList?.id, dueDate: pathname === "/today" ? todayKey() : undefined })}
+              >
+                <Icon name="plus" size={20} />
+              </button>
+            </div>
+          </header>
+        ) : null}
 
-        <main className="page" key={location.pathname}>
+        <main className={cx("page", ownHead && "page-ownhead", pathname === "/today" && "page-today")} key={pathname}>
           <Outlet />
         </main>
       </div>
 
-      <nav className="bottom-nav" aria-label="Mobile navigation">
-        {BOTTOM_NAV.map((item) => (
-          <NavLink key={item.to} to={item.to} className={({ isActive }) => cx("bottom-nav-item", isActive && "is-active")}>
-            <Icon name={item.icon} size={21} />
-            <span>{item.label}</span>
-          </NavLink>
-        ))}
+      <div className="bottom-dock">
+        <nav className="bottom-nav" aria-label="Mobile navigation">
+          {BOTTOM_NAV.map((item) => (
+            <NavLink
+              key={item.to}
+              to={item.to}
+              end={item.to !== "/lists"}
+              className={({ isActive }) => cx("bottom-nav-item", isBottomActive(item.to, isActive) && "is-active")}
+            >
+              <Icon name={item.icon} size={22} />
+              <span>{item.label}</span>
+            </NavLink>
+          ))}
+        </nav>
         <button
           type="button"
-          className={cx("bottom-nav-item", moreActive && "is-active")}
-          onClick={() => setNavOpen(true)}
-          aria-label="More sections"
+          className="bottom-add"
+          onClick={() => openNew({ listId: activeList?.id, dueDate: pathname === "/today" ? todayKey() : undefined })}
+          aria-label="Add task"
         >
-          <Icon name="menu" size={21} />
-          <span>More</span>
+          <Icon name="plus" size={27} />
         </button>
-      </nav>
+      </div>
 
       <div className={cx("drawer-layer", navOpen && "is-open")} aria-hidden={!navOpen}>
         <div className="drawer-backdrop" onClick={closeNav} />
         <div className="drawer-panel" role="dialog" aria-modal="true" aria-label="All sections">
           <div className="drawer-head">
-            <div className="brand">
-              <span className="brandmark" aria-hidden="true">
-                <svg viewBox="0 0 24 24" width="22" height="22" fill="none">
-                  <path d="m6 12.5 4 4L18 7.5" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-              </span>
-              <span className="brand-name">Tempo</span>
-            </div>
+            <Brand />
             <button type="button" className="icon-btn close-btn" onClick={closeNav} aria-label="Close navigation">
               <Icon name="close" size={20} />
             </button>
@@ -230,6 +278,7 @@ export function Shell() {
       </div>
 
       <SearchPalette open={searchOpen} onClose={() => setSearchOpen(false)} />
+      <YearInReview open={yearReviewOpen} onClose={() => setYearReviewOpen(false)} />
     </div>
   );
 }
@@ -265,7 +314,7 @@ function SidebarContent({ counts, listCounts, pulse, onSearch, onNavigate }: Sid
   const createList = () => {
     const name = listName.trim();
     if (!name) return;
-    // A fast double Enter must not make two lists.
+    // A fast double Enter must not make two goals.
     if (Date.now() - listSubmitRef.current < 500) return;
     listSubmitRef.current = Date.now();
     dispatch({
@@ -273,24 +322,17 @@ function SidebarContent({ counts, listCounts, pulse, onSearch, onNavigate }: Sid
       name,
       color: LIST_COLORS[state.lists.length % LIST_COLORS.length],
       emoji: "📋",
-      icon: "list",
+      icon: "target",
     });
     setListName("");
     setNewListOpen(false);
-    notify("List created", { tone: "success" });
+    notify("Goal created", { tone: "success" });
   };
 
   return (
     <>
       <div className="side-brand">
-        <div className="brand">
-          <span className="brandmark" aria-hidden="true">
-            <svg viewBox="0 0 24 24" width="22" height="22" fill="none">
-              <path d="m6 12.5 4 4L18 7.5" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-          </span>
-          <span className="brand-name">Tempo</span>
-        </div>
+        <Brand />
         <p className="side-date">{formatLongDate(todayKey())}</p>
       </div>
 
@@ -317,11 +359,11 @@ function SidebarContent({ counts, listCounts, pulse, onSearch, onNavigate }: Sid
 
       <div className="side-lists">
         <div className="side-heading-row">
-          <p className="side-heading">Lists</p>
+          <p className="side-heading">Goals</p>
           <button
             type="button"
             className="icon-btn tiny"
-            aria-label="New list"
+            aria-label="New goal"
             onClick={() => setNewListOpen((value) => !value)}
           >
             <Icon name="plus" size={15} />
@@ -338,14 +380,14 @@ function SidebarContent({ counts, listCounts, pulse, onSearch, onNavigate }: Sid
             <input
               value={listName}
               onChange={(event) => setListName(event.target.value)}
-              placeholder="List name"
-              aria-label="New list name"
+              placeholder="Goal name"
+              aria-label="New goal name"
               autoFocus
               onKeyDown={(event) => {
                 if (event.key === "Escape") setNewListOpen(false);
               }}
             />
-            <button type="submit" className="icon-btn tiny" aria-label="Create list">
+            <button type="submit" className="icon-btn tiny" aria-label="Create goal">
               <Icon name="check" size={14} />
             </button>
           </form>
@@ -371,7 +413,7 @@ function SidebarContent({ counts, listCounts, pulse, onSearch, onNavigate }: Sid
           })}
         </div>
         <NavLink to="/lists" onClick={onNavigate} className="side-more-link">
-          All lists <Icon name="arrowRight" size={13} />
+          All goals <Icon name="arrowRight" size={13} />
         </NavLink>
       </div>
 

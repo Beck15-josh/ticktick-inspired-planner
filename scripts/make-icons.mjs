@@ -1,4 +1,4 @@
-// Renders the Tempo app icon to PNG with no third-party dependencies.
+// Renders the Done! app icon to PNG with no third-party dependencies.
 // Run: npm run icons
 import { deflateSync } from "node:zlib";
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -77,8 +77,6 @@ function drawIcon(size, { markScale = 1, rounded = true } = {}) {
   const p2 = { x: 0.5 + (0.44 - 0.5) * mark, y: 0.5 + (0.69 - 0.5) * mark };
   const p3 = { x: 0.5 + (0.74 - 0.5) * mark, y: 0.5 + (0.35 - 0.5) * mark };
   const strokeHalf = 0.056 * mark;
-  const dot = { x: 0.5 + (0.735 - 0.5) * mark, y: 0.5 + (0.245 - 0.5) * mark, r: 0.028 * mark };
-  const ring = { x: dot.x, y: dot.y, r: 0.075 * mark };
 
   for (let y = 0; y < size; y += 1) {
     for (let x = 0; x < size; x += 1) {
@@ -91,25 +89,16 @@ function drawIcon(size, { markScale = 1, rounded = true } = {}) {
           const px = (x + (sx + 0.5) / samples) / size;
           const py = (y + (sy + 0.5) / samples) / size;
 
-          // Background gradient.
-          const t = clamp((px * 0.6 + py * 0.7));
-          let cr = mix(0x16 / 255, 0x08 / 255, t) * 255;
-          let cg = mix(0x38 / 255, 0x16 / 255, t) * 255;
-          let cb = mix(0x2a / 255, 0x11 / 255, t) * 255;
+          // Done! sky-blue gradient.
+          const t = clamp(px * 0.55 + py * 0.65);
+          let cr = mix(0x63, 0x0a, t);
+          let cg = mix(0xcc, 0x84, t);
+          let cb = mix(0xff, 0xff, t);
           let ca = 255;
 
           if (rounded) {
             const sdf = roundedRectSdf(px, py, 0.5, 0.5, 0.5, 0.5, 0.22);
             if (sdf > 0) ca = 0;
-          }
-
-          // Soft rings behind the mark.
-          const distToDot = Math.hypot(px - dot.x, py - dot.y);
-          if (Math.abs(distToDot - ring.r) < 0.006 * mark) {
-            const ringAlpha = 0.22 * mark;
-            cr = mix(cr, 0x7f, ringAlpha);
-            cg = mix(cg, 0xe3, ringAlpha);
-            cb = mix(cb, 0xb0, ringAlpha);
           }
 
           const checkDist = Math.min(
@@ -119,16 +108,9 @@ function drawIcon(size, { markScale = 1, rounded = true } = {}) {
           if (checkDist < strokeHalf) {
             const edge = clamp((strokeHalf - checkDist) * size * 0.6);
             const alpha = edge;
-            cr = mix(cr, 0xf4, alpha);
-            cg = mix(cg, 0xf0, alpha);
-            cb = mix(cb, 0xe4, alpha);
-          }
-
-          if (distToDot < dot.r) {
-            const edge = clamp((dot.r - distToDot) * size * 0.8);
-            cr = mix(cr, 0x7f, edge);
-            cg = mix(cg, 0xe3, edge);
-            cb = mix(cb, 0xb0, edge);
+            cr = mix(cr, 0xff, alpha);
+            cg = mix(cg, 0xff, alpha);
+            cb = mix(cb, 0xff, alpha);
           }
 
           r += cr * (ca / 255);

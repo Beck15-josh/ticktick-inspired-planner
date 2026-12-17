@@ -58,7 +58,7 @@ export function usePomodoro() {
   const notifyBrowser = (title: string) => {
     if (settings.notifications && "Notification" in window && Notification.permission === "granted") {
       try {
-        new Notification(title, { body: "Tempo focus timer", tag: "tempo-timer" });
+        new Notification(title, { body: "Done! focus timer", tag: "tempo-timer" });
       } catch {
         // Ignore restricted contexts.
       }
@@ -126,10 +126,10 @@ export function usePomodoro() {
     if (running) {
       document.title = `${String(Math.floor(remaining / 60)).padStart(2, "0")}:${String(remaining % 60).padStart(2, "0")} · ${MODE_LABEL[mode]}`;
     } else {
-      document.title = "Tempo — Personal Planner";
+      document.title = "Done! — Personal Planner";
     }
     return () => {
-      document.title = "Tempo — Personal Planner";
+      document.title = "Done! — Personal Planner";
     };
   }, [running, remaining, mode]);
 

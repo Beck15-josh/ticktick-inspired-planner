@@ -1,6 +1,6 @@
-import type { AppState, HabitSchedule, ImportantEvent, Settings, Task } from "../types";
+import type { AppState, HabitGroup, HabitSchedule, ImportantEvent, MoodEntry, Settings, Task } from "../types";
 import { todayKey } from "../lib/date";
-import { habitCanCheckInOn, normalizeHabitSchedule } from "../lib/habits";
+import { habitCanCheckInOn, habitCountOn, habitDailyTarget, normalizeHabitSchedule } from "../lib/habits";
 import { nextRepeatDate } from "../lib/recurrence";
 import { uid } from "../lib/utils";
 import { INBOX_ID, makeEmptyState, makeSeedState } from "../data/seed";
@@ -18,14 +18,32 @@ export type AppAction =
   | { type: "list/add"; name: string; color: string; emoji: string; icon?: string }
   | { type: "list/update"; id: string; patch: Partial<Pick<AppState["lists"][number], "name" | "color" | "emoji" | "icon">> }
   | { type: "list/delete"; id: string }
-  | { type: "habit/add"; name: string; emoji: string; color: string; icon?: string; schedule?: HabitSchedule }
+  | {
+      type: "habit/add";
+      name: string;
+      emoji: string;
+      color: string;
+      icon?: string;
+      schedule?: HabitSchedule;
+      dailyTarget?: number;
+      time?: string | null;
+      group?: HabitGroup;
+    }
   | {
       type: "habit/update";
       id: string;
-      patch: Partial<Pick<AppState["habits"][number], "name" | "emoji" | "color" | "icon" | "schedule">>;
+      patch: Partial<
+        Pick<
+          AppState["habits"][number],
+          "name" | "emoji" | "color" | "icon" | "schedule" | "dailyTarget" | "time" | "group"
+        >
+      >;
     }
   | { type: "habit/toggle"; id: string; date: string }
+  | { type: "habit/count"; id: string; date: string }
   | { type: "habit/delete"; id: string }
+  | { type: "mood/save"; entry: MoodEntry }
+  | { type: "mood/delete"; date: string }
   | { type: "event/add"; event: ImportantEvent }
   | { type: "event/update"; id: string; patch: Partial<Pick<ImportantEvent, "title" | "date" | "time" | "notes">> }
   | { type: "event/delete"; id: string }
@@ -233,6 +251,10 @@ export function appReducer(state: AppState, action: AppAction): AppState {
         createdAt: new Date().toISOString(),
         log: [],
         schedule: normalizeHabitSchedule(action.schedule),
+        dailyTarget: Math.min(12, Math.max(1, Math.round(action.dailyTarget ?? 1))),
+        time: action.time && /^\d{2}:\d{2}$/.test(action.time) ? action.time : null,
+        group: action.group,
+        countLog: {},
       };
       return { ...state, habits: [...state.habits, habit] };
     }
@@ -241,10 +263,19 @@ export function appReducer(state: AppState, action: AppAction): AppState {
       const patch = action.patch.schedule
         ? { ...action.patch, schedule: normalizeHabitSchedule(action.patch.schedule) }
         : action.patch;
+      const normalized = {
+        ...patch,
+        ...(patch.dailyTarget !== undefined
+          ? { dailyTarget: Math.min(12, Math.max(1, Math.round(patch.dailyTarget))) }
+          : {}),
+        ...(patch.time !== undefined
+          ? { time: patch.time && /^\d{2}:\d{2}$/.test(patch.time) ? patch.time : null }
+          : {}),
+      };
       return {
         ...state,
         habits: state.habits.map((habit) =>
-          habit.id === action.id ? { ...habit, ...patch } : habit,
+          habit.id === action.id ? { ...habit, ...normalized } : habit,
         ),
       };
     }
@@ -257,12 +288,61 @@ export function appReducer(state: AppState, action: AppAction): AppState {
           const has = habit.log.includes(action.date);
           // Keep old logs editable, but do not add a check-in on a rest day.
           if (!has && !habitCanCheckInOn(habit, action.date)) return habit;
+          const target = habitDailyTarget(habit);
+          const countLog = { ...(habit.countLog ?? {}) };
+          if (has) delete countLog[action.date];
+          else if (target > 1) countLog[action.date] = target;
           return {
             ...habit,
             log: has ? habit.log.filter((date) => date !== action.date) : [...habit.log, action.date],
+            countLog,
           };
         }),
       };
+
+    case "habit/count":
+      return {
+        ...state,
+        habits: state.habits.map((habit) => {
+          if (habit.id !== action.id) return habit;
+          const target = habitDailyTarget(habit);
+          const current = habitCountOn(habit, action.date);
+          const alreadyDone = habit.log.includes(action.date);
+          if (!alreadyDone && !habitCanCheckInOn(habit, action.date)) return habit;
+          const countLog = { ...(habit.countLog ?? {}) };
+          const next = current >= target ? 0 : Math.min(target, current + 1);
+          if (next <= 0) {
+            delete countLog[action.date];
+            return { ...habit, log: habit.log.filter((date) => date !== action.date), countLog };
+          }
+          countLog[action.date] = next;
+          const complete = next >= target;
+          const log = complete
+            ? habit.log.includes(action.date)
+              ? habit.log
+              : [...habit.log, action.date]
+            : habit.log.filter((date) => date !== action.date);
+          return { ...habit, log, countLog };
+        }),
+      };
+
+    case "mood/save": {
+      const clean: MoodEntry = {
+        ...action.entry,
+        mood: Math.min(5, Math.max(1, Math.round(action.entry.mood))),
+        energy: Math.min(5, Math.max(1, Math.round(action.entry.energy))),
+        note: action.entry.note.trim().slice(0, 400),
+        updatedAt: new Date().toISOString(),
+      };
+      const exists = state.moods.some((entry) => entry.date === clean.date);
+      const moods = exists
+        ? state.moods.map((entry) => (entry.date === clean.date ? { ...entry, ...clean } : entry))
+        : [clean, ...state.moods];
+      return { ...state, moods: moods.sort((a, b) => b.date.localeCompare(a.date)).slice(0, 400) };
+    }
+
+    case "mood/delete":
+      return { ...state, moods: state.moods.filter((entry) => entry.date !== action.date) };
 
     case "habit/delete":
       return { ...state, habits: state.habits.filter((habit) => habit.id !== action.id) };

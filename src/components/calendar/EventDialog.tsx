@@ -80,7 +80,7 @@ export function EventDialog({ event, onClose }: { event: ExternalEvent; onClose:
           <Icon name="folder" size={16} />
           <div>
             <strong>{event.calendarName}</strong>
-            <span>Imported from {event.source === "google" ? "Google Calendar" : "an .ics file"}. Read only in Tempo.</span>
+            <span>Imported from {event.source === "google" ? "Google Calendar" : "an .ics file"}. Read only in Done!.</span>
           </div>
         </div>
         {event.location ? (
@@ -99,7 +99,7 @@ export function EventDialog({ event, onClose }: { event: ExternalEvent; onClose:
         {event.isCanvas ? (
           <div className="event-detail-canvas">
             <span className="event-canvas-badge">Canvas</span>
-            <p>This assignment comes from Canvas. Tempo adds it to your tasks on its due date.</p>
+            <p>This assignment comes from Canvas. Done! adds it to your tasks on its due date.</p>
           </div>
         ) : null}
         {sameDayOccurrences.length > 1 ? (
@@ -110,7 +110,7 @@ export function EventDialog({ event, onClose }: { event: ExternalEvent; onClose:
         {!converted ? (
           <div className="event-detail-dismiss">
             <div>
-              <strong>Hide from Tempo</strong>
+              <strong>Hide from Done!</strong>
               <span>The original event stays in {event.calendarName}.</span>
             </div>
             <button

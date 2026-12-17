@@ -36,7 +36,7 @@ export function useReminderEngine() {
         notify(message);
         if (notifications && "Notification" in window && Notification.permission === "granted") {
           try {
-            new Notification("Tempo reminder", { body: message, icon: "/icons/icon-192.png", tag: key });
+            new Notification("Done! reminder", { body: message, icon: "/icons/icon-192.png", tag: key });
           } catch {
             // Notifications can fail silently in some Safari contexts.
           }

@@ -1,61 +1,64 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import type { Habit, HabitSchedule, HabitScheduleType } from "../types";
+import type { Habit, HabitGroup, HabitSchedule, HabitScheduleType } from "../types";
 import { HABIT_ICONS, LIST_COLORS } from "../types";
-import { habitIconName } from "../lib/entityIcons";
-import { PageHeader } from "../components/PageHeader";
-import { Ring } from "../components/Ring";
-import { Modal } from "../components/Modal";
+import { emojiForHabitIcon, habitEmoji } from "../lib/entityIcons";
 import { Icon } from "../components/Icon";
+import { Modal } from "../components/Modal";
+import { MoodTracker } from "../components/MoodTracker";
 import { SwipeRow } from "../components/task/SwipeRow";
 import { useConfirm } from "../components/Confirm";
 import { useToast } from "../components/Toast";
 import { useApp } from "../state/AppContext";
-import { habitDoneToday } from "../state/selectors";
 import {
   HABIT_SCHEDULE_OPTIONS,
   habitCanCheckInOn,
+  habitCountOn,
+  habitDailyTarget,
+  habitGroup,
   habitIsScheduledOn,
   habitSchedule,
   habitScheduleLabel,
   habitStreak,
   habitWeekProgress,
   weekdayOptions,
-  type HabitStreak,
 } from "../lib/habits";
-import { formatDate, formatWeekday, todayKey, weekDays } from "../lib/date";
+import { formatDate, formatTime, formatWeekday, todayKey, weekDays } from "../lib/date";
+import { openMobileNav } from "../lib/uiEvents";
 import { cx } from "../lib/utils";
+
+const GROUPS: { id: HabitGroup; label: string; icon: string }[] = [
+  { id: "morning", label: "Morning", icon: "sunrise" },
+  { id: "afternoon", label: "Afternoon", icon: "sun" },
+  { id: "evening", label: "Evening", icon: "moon" },
+];
+
+const CATEGORIES: { id: HabitScheduleType; label: string; icon: string }[] = [
+  { id: "daily", label: "Daily", icon: "sun" },
+  { id: "weekdays", label: "Weekdays", icon: "briefcase" },
+  { id: "selected", label: "Selected days", icon: "calendarDays" },
+  { id: "weekly", label: "Weekly target", icon: "target" },
+];
 
 export function HabitsPage() {
   const { state, dispatch } = useApp();
   const { notify } = useToast();
   const confirm = useConfirm();
   const [dialog, setDialog] = useState<Habit | "new" | null>(null);
+  const [moodOpen, setMoodOpen] = useState(true);
+  const [groupsOpen, setGroupsOpen] = useState(true);
+  const [dailyOpen, setDailyOpen] = useState(true);
+  const [categoriesOpen, setCategoriesOpen] = useState(true);
+  const [groupFilter, setGroupFilter] = useState<HabitGroup | "all">("all");
+  const [categoryFilter, setCategoryFilter] = useState<HabitScheduleType | "all">("all");
+  const [expanded, setExpanded] = useState<string | null>(null);
   const today = todayKey();
   const week = weekDays(today, state.settings.weekStartsOn);
-  const todayProgress = habitDoneToday(state, today);
-  const doneToday = todayProgress.done;
-  const scheduledToday = todayProgress.total;
-  const flexibleToday = todayProgress.flexibleDone;
-  const flexibleTotal = todayProgress.flexibleTotal;
-  const percent = scheduledToday ? doneToday / scheduledToday : 1;
-  const bestStreak = state.habits.reduce<HabitStreak>(
-    (best, habit) => {
-      const streak = habitStreak(habit, state.settings.weekStartsOn);
-      return streak.count > best.count ? streak : best;
-    },
-    { count: 0, unit: "day" },
-  );
-  const weekProgress = state.habits.reduce(
-    (total, habit) => {
-      const progress = habitWeekProgress(habit, state.settings.weekStartsOn, week);
-      return {
-        done: total.done + Math.min(progress.done, progress.target),
-        target: total.target + progress.target,
-      };
-    },
-    { done: 0, target: 0 },
-  );
-  const weekPercent = weekProgress.target ? Math.round((weekProgress.done / weekProgress.target) * 100) : 0;
+
+  const visibleHabits = state.habits.filter((habit) => {
+    if (groupFilter !== "all" && habitGroup(habit) !== groupFilter) return false;
+    if (categoryFilter !== "all" && habitSchedule(habit).type !== categoryFilter) return false;
+    return true;
+  });
 
   const removeHabit = async (habit: Habit) => {
     const ok = await confirm({
@@ -69,204 +72,310 @@ export function HabitsPage() {
     notify("Habit deleted");
   };
 
-  return (
-    <>
-      <PageHeader
-        title="Habits"
-        subtitle="Check in on the days that fit. Keep the chain going."
-        actions={
-          <button type="button" className="btn btn-primary" onClick={() => setDialog("new")}>
-            <Icon name="plus" size={16} /> New habit
-          </button>
-        }
-      />
+  const toggleToday = (habit: Habit) => {
+    const target = habitDailyTarget(habit);
+    const count = habitCountOn(habit, today);
+    const done = count >= target;
+    if (!habitCanCheckInOn(habit, today)) return;
+    dispatch({ type: "habit/count", id: habit.id, date: today });
+    if (done) notify(`${habit.name} reset for today`);
+    else if (count + 1 >= target) notify(`${habit.name} done today`, { tone: "success" });
+    else notify(`${habit.name} ${count + 1}/${target}`);
+  };
 
-      <section className="habit-summary">
-        <Ring progress={percent} size={118} stroke={8}>
-          <div className="habit-ring-text">
-            <strong>{scheduledToday ? `${Math.round(percent * 100)}%` : "—"}</strong>
-            <span>{scheduledToday ? "today" : "rest day"}</span>
-          </div>
-        </Ring>
-        <div className="habit-summary-copy">
-          <p className="aside-eyebrow">{formatDate(today)}</p>
-          <h2>
-            {scheduledToday
-              ? `${doneToday} of ${scheduledToday} scheduled ${scheduledToday === 1 ? "habit" : "habits"} checked in`
-              : "No habits scheduled today"}
-          </h2>
-          <p>
-            {state.habits.length === 0
-              ? "Start with one habit you can repeat tomorrow."
-              : scheduledToday === 0
-                ? flexibleTotal > 0
-                  ? flexibleToday > 0
-                    ? `A rest day. ${flexibleToday} of ${flexibleTotal} flexible ${
-                        flexibleTotal === 1 ? "habit" : "habits"
-                      } checked in today.`
-                    : "A rest day. Flexible habits can still be checked in."
-                  : "A rest day. Nothing is due today."
-                : doneToday === scheduledToday
-                  ? flexibleTotal > 0 && flexibleToday > 0
-                    ? `All scheduled habits are done. ${flexibleToday} of ${flexibleTotal} flexible ${
-                        flexibleTotal === 1 ? "habit" : "habits"
-                      } checked in today.`
-                    : "All scheduled habits are done for today. Keep it up."
-                  : flexibleTotal > 0
-                    ? "One check at a time. Flexible habits count toward their weekly target."
-                    : "One check at a time. A short streak still counts."}
-          </p>
+  const clearFilters = () => {
+    setGroupFilter("all");
+    setCategoryFilter("all");
+  };
+
+  const activeFilter = groupFilter !== "all" || categoryFilter !== "all";
+
+  return (
+    <div className="habits-page">
+      <header className="done-page-head habits-page-head">
+        <h1>Habits</h1>
+        <div className="done-head-actions">
+          <button type="button" className="done-head-icon" onClick={openMobileNav} aria-label="Open all sections">
+            <Icon name="grid" size={23} />
+          </button>
+          <button type="button" className="done-head-icon" onClick={() => setDialog("new")} aria-label="New habit">
+            <Icon name="plus" size={27} />
+          </button>
         </div>
-        <div className="habit-summary-stats">
-          <div>
-            <span>Best streak</span>
-            <strong>
-              {bestStreak.count} {bestStreak.unit}
-              {bestStreak.count === 1 ? "" : "s"}
-            </strong>
-          </div>
-          <div title={`${weekProgress.done} of ${weekProgress.target} scheduled check-ins`}>
-            <span>This week</span>
-            <strong>{weekPercent}%</strong>
-          </div>
-        </div>
+      </header>
+
+      <section className="done-section mood-section">
+        <button
+          type="button"
+          className="done-section-head done-section-head-btn"
+          aria-expanded={moodOpen}
+          onClick={() => setMoodOpen((value) => !value)}
+        >
+          <h2>MOOD TRACKER</h2>
+          <Icon name="chevronDown" size={22} className={cx("done-section-toggle-icon", !moodOpen && "is-collapsed")} />
+        </button>
+        {moodOpen ? <MoodTracker /> : null}
       </section>
 
-      {state.habits.length === 0 ? (
-        <div className="empty-state">
-          <div className="empty-mark" aria-hidden="true">
-            <Icon name="sprout" size={21} />
+      <section className="done-section habits-groups-section">
+        <button
+          type="button"
+          className="done-section-head done-section-head-btn"
+          aria-expanded={groupsOpen}
+          onClick={() => setGroupsOpen((value) => !value)}
+        >
+          <h2>GROUPS</h2>
+          <Icon name="chevronDown" size={22} className={cx("done-section-toggle-icon", !groupsOpen && "is-collapsed")} />
+        </button>
+        {groupsOpen ? (
+          <div className="habit-group-row" role="group" aria-label="Filter habits by time of day">
+            {GROUPS.map((group) => (
+              <button
+                key={group.id}
+                type="button"
+                className={cx("habit-group-chip", groupFilter === group.id && "is-active")}
+                aria-pressed={groupFilter === group.id}
+                onClick={() => setGroupFilter((value) => (value === group.id ? "all" : group.id))}
+              >
+                <Icon name={group.icon} size={19} />
+                {group.label}
+              </button>
+            ))}
           </div>
-          <h3>Plant a small habit</h3>
-          <p>Try ten pages, a walk, or a glass of water. Choose one and repeat it tomorrow.</p>
-          <button type="button" className="btn btn-primary" onClick={() => setDialog("new")}>
-            <Icon name="plus" size={15} /> Create your first habit
+        ) : null}
+      </section>
+
+      <section className="done-section habits-daily-section">
+        <header className="done-section-head">
+          <div className="done-section-title">
+            <h2>DAILY</h2>
+            {activeFilter ? (
+              <button type="button" className="done-selected-chip" onClick={clearFilters}>
+                Clear filters
+              </button>
+            ) : null}
+          </div>
+          <button
+            type="button"
+            className="done-section-toggle"
+            aria-expanded={dailyOpen}
+            aria-label={dailyOpen ? "Collapse daily habits" : "Expand daily habits"}
+            onClick={() => setDailyOpen((value) => !value)}
+          >
+            <Icon name="chevronDown" size={22} className={cx(!dailyOpen && "is-collapsed")} />
           </button>
-        </div>
-      ) : (
-        <div className="habit-list">
-          {state.habits.map((habit) => {
-            const schedule = habitSchedule(habit);
-            const scheduleLabel = habitScheduleLabel(schedule, state.settings.weekStartsOn);
-            const streak = habitStreak(habit, state.settings.weekStartsOn);
-            const progress = habitWeekProgress(habit, state.settings.weekStartsOn, week);
-            const checkedToday = habit.log.includes(today);
-            const scheduledToday = habitIsScheduledOn(habit, today);
-            const flexible = schedule.type === "weekly";
-            const canCheckToday = habitCanCheckInOn(habit, today);
-            const restDay = !scheduledToday && !flexible;
-            const streakLabel =
-              streak.count > 0
-                ? `${streak.count} ${streak.unit}${streak.count === 1 ? "" : "s"} streak`
-                : "No streak yet";
-            const toggleToday = () => {
-              if (!canCheckToday) return;
-              dispatch({ type: "habit/toggle", id: habit.id, date: today });
-              if (!checkedToday) notify(`${habit.name} checked in`, { tone: "success" });
-            };
-            return (
-              <article className="habit-card" key={habit.id}>
-                <SwipeRow
-                  onComplete={toggleToday}
-                  completed={checkedToday}
-                  label={restDay ? "Rest day" : "Check in"}
-                  className="habit-card-swipe"
+        </header>
+
+        {dailyOpen ? (
+          <div className="done-section-body">
+            {state.habits.length === 0 ? (
+              <div className="done-empty-card">
+                <span className="done-empty-icon">
+                  <Icon name="sprout" size={20} />
+                </span>
+                <div>
+                  <strong>Plant a small habit</strong>
+                  <p>Try ten pages, a walk, or a glass of water. Choose one and repeat it tomorrow.</p>
+                </div>
+                <button type="button" className="done-empty-add" onClick={() => setDialog("new")}>
+                  <Icon name="plus" size={14} /> Add
+                </button>
+              </div>
+            ) : visibleHabits.length === 0 ? (
+              <div className="done-empty-card">
+                <span className="done-empty-icon">
+                  <Icon name="target" size={20} />
+                </span>
+                <div>
+                  <strong>No habits match this filter</strong>
+                  <p>Show all groups and categories to see every habit again.</p>
+                </div>
+                <button type="button" className="done-empty-add" onClick={clearFilters}>
+                  Clear
+                </button>
+              </div>
+            ) : (
+              <ul className="habit-done-list">
+                {visibleHabits.map((habit) => {
+                  const schedule = habitSchedule(habit);
+                  const scheduleLabel = habitScheduleLabel(schedule, state.settings.weekStartsOn);
+                  const streak = habitStreak(habit, state.settings.weekStartsOn);
+                  const progress = habitWeekProgress(habit, state.settings.weekStartsOn, week);
+                  const target = habitDailyTarget(habit);
+                  const countToday = habitCountOn(habit, today);
+                  const checkedToday = countToday >= target;
+                  const scheduledToday = habitIsScheduledOn(habit, today);
+                  const flexible = schedule.type === "weekly";
+                  const canCheckToday = habitCanCheckInOn(habit, today);
+                  const restDay = !scheduledToday && !flexible;
+                  const percent = target > 0 ? Math.round((countToday / target) * 100) : 0;
+                  const isOpen = expanded === habit.id;
+                  const streakLabel =
+                    streak.count > 0
+                      ? `${streak.count} ${streak.unit}${streak.count === 1 ? "" : "s"} streak`
+                      : "No streak yet";
+                  return (
+                    <li key={habit.id} className={cx("habit-done-item", isOpen && "is-open")}>
+                      <article className={cx("done-habit-card", checkedToday && "is-done", restDay && "is-rest")}>
+                        <SwipeRow
+                          onComplete={() => toggleToday(habit)}
+                          completed={checkedToday}
+                          label={restDay ? "Rest day" : "Check in"}
+                          className="done-habit-swipe"
+                        >
+                          <div className="done-habit-card-main">
+                            <button
+                              type="button"
+                              className="done-habit-check"
+                              style={{ ["--habit-progress" as string]: `${percent}%` }}
+                              disabled={!canCheckToday}
+                              aria-pressed={checkedToday}
+                              aria-label={
+                                restDay
+                                  ? `${habit.name} is a rest day`
+                                  : checkedToday
+                                    ? `Reset ${habit.name} for today`
+                                    : `Progress ${habit.name}, ${countToday} of ${target}`
+                              }
+                              onClick={() => toggleToday(habit)}
+                            >
+                              <span className="done-habit-check-inner">
+                                <Icon name="check" size={15} />
+                              </span>
+                            </button>
+                            <button
+                              type="button"
+                              className="done-habit-main"
+                              aria-expanded={isOpen}
+                              onClick={() => setExpanded((value) => (value === habit.id ? null : habit.id))}
+                            >
+                              <span className="done-habit-emoji" aria-hidden="true">
+                                {habitEmoji(habit)}
+                              </span>
+                              <span className="done-habit-name">{habit.name}</span>
+                              <span className="done-habit-count">
+                                {countToday}/{target}
+                              </span>
+                              {habit.time ? (
+                                <span className="done-time-pill done-habit-time">
+                                  <Icon name="sunrise" size={12} />
+                                  {formatTime(habit.time)}
+                                </span>
+                              ) : null}
+                              <Icon name="chevronDown" size={16} className={cx("done-habit-chevron", isOpen && "is-open")} />
+                            </button>
+                          </div>
+                        </SwipeRow>
+
+                        {isOpen ? (
+                          <div className="done-habit-detail">
+                            <p className="done-habit-meta">
+                              {scheduleLabel} · {streakLabel} · {progress.done}/{progress.target} this week
+                            </p>
+                            <div className="habit-week" role="group" aria-label={`${habit.name} this week`}>
+                              {week.map((day) => {
+                                const checked = habit.log.includes(day);
+                                const scheduled = habitIsScheduledOn(habit, day);
+                                const future = day > today;
+                                const canToggle = !future && habitCanCheckInOn(habit, day);
+                                const off = !scheduled && !checked && !flexible;
+                                const status = checked ? "done" : scheduled ? "scheduled" : flexible ? "flexible" : "rest day";
+                                return (
+                                  <button
+                                    type="button"
+                                    key={day}
+                                    className={cx(
+                                      "habit-day",
+                                      checked && "is-checked",
+                                      day === today && "is-today",
+                                      future && "is-future",
+                                      off && "is-off",
+                                      checked && !scheduled && !flexible && "is-extra",
+                                    )}
+                                    disabled={!canToggle}
+                                    aria-pressed={checked}
+                                    aria-label={`${formatWeekday(day)} ${formatDate(day)}, ${status}`}
+                                    onClick={() => dispatch({ type: "habit/toggle", id: habit.id, date: day })}
+                                  >
+                                    <span className="habit-day-label">{formatWeekday(day).slice(0, 1)}</span>
+                                    <span className="habit-day-num">{Number(day.slice(8, 10))}</span>
+                                  </button>
+                                );
+                              })}
+                            </div>
+                            <div className="done-habit-detail-actions">
+                              <button
+                                type="button"
+                                className="btn btn-primary btn-sm habit-check-btn"
+                                onClick={() => toggleToday(habit)}
+                                disabled={!canCheckToday}
+                              >
+                                <Icon name={checkedToday ? "check" : restDay ? "moon" : "plus"} size={15} />
+                                {checkedToday ? "Done today" : restDay ? "Rest day" : target > 1 ? `${countToday}/${target} · Add one` : "Check in"}
+                              </button>
+                              <button type="button" className="btn btn-ghost btn-sm" onClick={() => setDialog(habit)}>
+                                <Icon name="edit" size={15} /> Edit
+                              </button>
+                              <button
+                                type="button"
+                                className="btn btn-ghost btn-sm btn-danger-ghost"
+                                onClick={() => void removeHabit(habit)}
+                              >
+                                <Icon name="trash" size={15} /> Delete
+                              </button>
+                            </div>
+                          </div>
+                        ) : null}
+                      </article>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </div>
+        ) : null}
+      </section>
+
+      <section className="done-section habits-categories-section">
+        <button
+          type="button"
+          className="done-section-head done-section-head-btn"
+          aria-expanded={categoriesOpen}
+          onClick={() => setCategoriesOpen((value) => !value)}
+        >
+          <h2>CATEGORIES</h2>
+          <Icon name="chevronDown" size={22} className={cx("done-section-toggle-icon", !categoriesOpen && "is-collapsed")} />
+        </button>
+        {categoriesOpen ? (
+          <div className="habit-category-grid" role="group" aria-label="Filter habits by schedule">
+            {CATEGORIES.map((category) => {
+              const count = state.habits.filter((habit) => habitSchedule(habit).type === category.id).length;
+              return (
+                <button
+                  key={category.id}
+                  type="button"
+                  className={cx("habit-category-card", categoryFilter === category.id && "is-active")}
+                  aria-pressed={categoryFilter === category.id}
+                  onClick={() => setCategoryFilter((value) => (value === category.id ? "all" : category.id))}
                 >
-                  <div className="habit-card-grid">
-                    <div className="habit-identity">
-                      <span
-                        className="habit-emoji"
-                        style={{
-                          background: `${habit.color}1c`,
-                          borderColor: `${habit.color}33`,
-                          color: habit.color,
-                        }}
-                      >
-                        <Icon name={habitIconName(habit)} size={19} />
-                      </span>
-                      <div>
-                        <h3>{habit.name}</h3>
-                        <p>
-                          {scheduleLabel} · {streakLabel} · {progress.done}/{progress.target} this week
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="habit-week" role="group" aria-label={`${habit.name} this week`}>
-                      {week.map((day) => {
-                        const checked = habit.log.includes(day);
-                        const scheduled = habitIsScheduledOn(habit, day);
-                        const future = day > today;
-                        const canToggle = !future && habitCanCheckInOn(habit, day);
-                        const off = !scheduled && !checked && !flexible;
-                        const status = checked ? "done" : scheduled ? "scheduled" : flexible ? "flexible" : "rest day";
-                        return (
-                          <button
-                            type="button"
-                            key={day}
-                            className={cx(
-                              "habit-day",
-                              checked && "is-checked",
-                              day === today && "is-today",
-                              future && "is-future",
-                              off && "is-off",
-                              checked && !scheduled && !flexible && "is-extra",
-                            )}
-                            disabled={!canToggle}
-                            aria-pressed={checked}
-                            aria-label={`${formatWeekday(day)} ${formatDate(day)}, ${status}`}
-                            onClick={() => dispatch({ type: "habit/toggle", id: habit.id, date: day })}
-                          >
-                            <span className="habit-day-label">{formatWeekday(day).slice(0, 1)}</span>
-                            <span className="habit-day-num">{Number(day.slice(8, 10))}</span>
-                          </button>
-                        );
-                      })}
-                    </div>
-
-                    <div className="habit-actions">
-                      <button
-                        type="button"
-                        className={cx(
-                          "btn habit-check-btn",
-                          checkedToday && "is-checked",
-                          restDay && "is-rest",
-                        )}
-                        onClick={toggleToday}
-                        disabled={!canCheckToday}
-                      >
-                        <Icon name={checkedToday ? "check" : restDay ? "moon" : "check"} size={15} />
-                        {checkedToday ? "Done today" : restDay ? "Rest day" : "Check in"}
-                      </button>
-                      <button
-                        type="button"
-                        className="icon-btn"
-                        aria-label={`Edit ${habit.name}`}
-                        onClick={() => setDialog(habit)}
-                      >
-                        <Icon name="edit" size={16} />
-                      </button>
-                      <button
-                        type="button"
-                        className="icon-btn danger"
-                        aria-label={`Delete ${habit.name}`}
-                        onClick={() => removeHabit(habit)}
-                      >
-                        <Icon name="trash" size={16} />
-                      </button>
-                    </div>
-                  </div>
-                </SwipeRow>
-              </article>
-            );
-          })}
-        </div>
-      )}
+                  <span className="habit-category-icon">
+                    <Icon name={category.icon} size={20} />
+                  </span>
+                  <span>
+                    <strong>{category.label}</strong>
+                    <small>{count} habit{count === 1 ? "" : "s"}</small>
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        ) : null}
+      </section>
 
       {dialog ? (
         <HabitDialog habit={dialog === "new" ? undefined : dialog} onClose={() => setDialog(null)} />
       ) : null}
-    </>
+    </div>
   );
 }
 
@@ -276,7 +385,7 @@ function HabitDialog({ habit, onClose }: { habit?: Habit; onClose: () => void })
   const confirm = useConfirm();
   const initialSchedule = habit ? habitSchedule(habit) : { type: "daily" as const };
   const [name, setName] = useState(habit?.name ?? "");
-  const [icon, setIcon] = useState(habit ? habitIconName(habit) : HABIT_ICONS[0]);
+  const [icon, setIcon] = useState(habit ? (habit.icon && HABIT_ICONS.includes(habit.icon) ? habit.icon : HABIT_ICONS[0]) : HABIT_ICONS[0]);
   const [color, setColor] = useState(habit?.color ?? LIST_COLORS[0]);
   const [scheduleType, setScheduleType] = useState<HabitScheduleType>(initialSchedule.type);
   const [selectedDays, setSelectedDays] = useState<number[]>(
@@ -285,6 +394,9 @@ function HabitDialog({ habit, onClose }: { habit?: Habit; onClose: () => void })
   const [weeklyTarget, setWeeklyTarget] = useState(
     initialSchedule.type === "weekly" ? initialSchedule.target ?? 3 : 3,
   );
+  const [dailyTarget, setDailyTarget] = useState(habit ? habitDailyTarget(habit) : 1);
+  const [time, setTime] = useState(habit?.time ?? "");
+  const [group, setGroup] = useState<HabitGroup>(habit ? habitGroup(habit) : "morning");
   const [error, setError] = useState("");
   const [scheduleError, setScheduleError] = useState("");
   const [closing, setClosing] = useState(false);
@@ -347,11 +459,27 @@ function HabitDialog({ habit, onClose }: { habit?: Habit; onClose: () => void })
         : scheduleType === "weekly"
           ? { type: "weekly", target: weeklyTarget }
           : { type: scheduleType };
+    const emoji = emojiForHabitIcon(icon);
+    const cleanTime = time && /^\d{2}:\d{2}$/.test(time) ? time : null;
     if (habit) {
-      dispatch({ type: "habit/update", id: habit.id, patch: { name: clean, icon, color, schedule } });
+      dispatch({
+        type: "habit/update",
+        id: habit.id,
+        patch: { name: clean, icon, emoji, color, schedule, dailyTarget, time: cleanTime, group },
+      });
       notify("Habit updated", { tone: "success" });
     } else {
-      dispatch({ type: "habit/add", name: clean, emoji: "🌱", icon, color, schedule });
+      dispatch({
+        type: "habit/add",
+        name: clean,
+        emoji,
+        icon,
+        color,
+        schedule,
+        dailyTarget,
+        time: cleanTime,
+        group,
+      });
       notify("Habit created", { tone: "success" });
     }
     close();
@@ -392,7 +520,7 @@ function HabitDialog({ habit, onClose }: { habit?: Habit; onClose: () => void })
         </>
       }
     >
-      <form id="habit-form" className="habit-form" onSubmit={submit}>
+      <form id="habit-form" className="habit-form habit-dialog" onSubmit={submit}>
         <label className="field">
           <span className="field-label">Name</span>
           <input
@@ -401,7 +529,7 @@ function HabitDialog({ habit, onClose }: { habit?: Habit; onClose: () => void })
               setName(event.target.value);
               if (error) setError("");
             }}
-            placeholder="e.g. Read ten pages"
+            placeholder="e.g. Drink water"
             maxLength={64}
             data-autofocus
           />
@@ -411,6 +539,39 @@ function HabitDialog({ habit, onClose }: { habit?: Habit; onClose: () => void })
             {error}
           </p>
         ) : null}
+
+        <div className="form-section">
+          <p className="field-label">Daily rhythm</p>
+          <div className="habit-target-grid">
+            <label className="habit-target-field">
+              <span>Times per day</span>
+              <select value={dailyTarget} onChange={(event) => setDailyTarget(Number(event.target.value))}>
+                {Array.from({ length: 10 }, (_, index) => index + 1).map((value) => (
+                  <option key={value} value={value}>
+                    {value} {value === 1 ? "time" : "times"}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="habit-target-field">
+              <span>Reminder time</span>
+              <input type="time" value={time} onChange={(event) => setTime(event.target.value)} />
+            </label>
+          </div>
+          <div className="habit-group-picker" role="group" aria-label="Time of day group">
+            {GROUPS.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                className={cx("habit-group-pick", group === item.id && "is-active")}
+                aria-pressed={group === item.id}
+                onClick={() => setGroup(item.id)}
+              >
+                <Icon name={item.icon} size={15} /> {item.label}
+              </button>
+            ))}
+          </div>
+        </div>
 
         <div className="form-section">
           <p className="field-label">Schedule</p>
@@ -454,8 +615,8 @@ function HabitDialog({ habit, onClose }: { habit?: Habit; onClose: () => void })
           ) : null}
 
           {scheduleType === "weekly" ? (
-            <label className="habit-target-field">
-              <span className="field-label">Completions per week</span>
+            <label className="habit-target-field habit-weekly-field">
+              <span>Completions per week</span>
               <select value={weeklyTarget} onChange={(event) => setWeeklyTarget(Number(event.target.value))}>
                 {[1, 2, 3, 4, 5, 6, 7].map((value) => (
                   <option key={value} value={value}>
@@ -483,8 +644,8 @@ function HabitDialog({ habit, onClose }: { habit?: Habit; onClose: () => void })
         </div>
 
         <div className="form-section">
-          <p className="field-label">Icon</p>
-          <div className="icon-grid">
+          <p className="field-label">Emoji</p>
+          <div className="icon-grid habit-emoji-grid">
             {HABIT_ICONS.map((item) => (
               <button
                 type="button"
@@ -494,7 +655,7 @@ function HabitDialog({ habit, onClose }: { habit?: Habit; onClose: () => void })
                 aria-pressed={icon === item}
                 aria-label={`Choose the ${item} icon`}
               >
-                <Icon name={item} size={19} />
+                <span aria-hidden="true">{emojiForHabitIcon(item)}</span>
               </button>
             ))}
           </div>
@@ -519,13 +680,12 @@ function HabitDialog({ habit, onClose }: { habit?: Habit; onClose: () => void })
         </div>
         <div className="habit-preview">
           <span className="habit-emoji" style={{ background: `${color}1c`, color }}>
-            <Icon name={icon} size={19} />
+            <span aria-hidden="true">{emojiForHabitIcon(icon)}</span>
           </span>
           <div>
             <strong>{name.trim() || "Your new habit"}</strong>
             <span>
-              {previewScheduleLabel} · {state.habits.length + (habit ? 0 : 1)}{" "}
-              {state.habits.length + (habit ? 0 : 1) === 1 ? "habit" : "habits"} tracked
+              {previewScheduleLabel} · {dailyTarget}× daily{time ? ` · ${formatTime(time)}` : ""}
             </span>
           </div>
         </div>

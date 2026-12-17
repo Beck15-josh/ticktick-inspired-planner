@@ -1,7 +1,8 @@
-import type { AppState, FocusSession, Habit, ImportantEvent, Task, TaskList } from "../types";
+import type { AppState, FocusSession, Habit, HabitGroup, ImportantEvent, MoodEntry, Task, TaskList } from "../types";
 import { DEFAULT_SETTINGS } from "./seed";
 import { normalizeAccent } from "../lib/accent";
 import { normalizeHabitSchedule } from "../lib/habits";
+import { normalizeScenery } from "../lib/done";
 
 const STORAGE_KEY = "tempo.state.v1";
 
@@ -49,6 +50,8 @@ function pickTasks(value: unknown): Task[] {
     subtasks: Array.isArray(item.subtasks) ? item.subtasks : [],
     status: item.status === "done" || item.status === "doing" ? item.status : "todo",
     priority: item.priority ?? "none",
+    important: item.important === true,
+    liked: item.liked === true,
     kind: item.kind === "assignment" ? "assignment" : "task",
     source:
       isObject(item.source) &&
@@ -92,14 +95,58 @@ function pickHabits(value: unknown): Habit[] {
   return value.filter(
     (item): item is Habit =>
       isObject(item) && typeof item.id === "string" && typeof item.name === "string",
-  ).map((item) => ({
-    ...item,
-    emoji: item.emoji || "🌱",
-    color: item.color || "#1f7a55",
-    log: Array.isArray(item.log) ? item.log.filter((d): d is string => typeof d === "string") : [],
-    schedule: normalizeHabitSchedule(item.schedule),
-    createdAt: item.createdAt || new Date().toISOString(),
-  }));
+  ).map((item) => {
+    const target =
+      typeof item.dailyTarget === "number" && Number.isFinite(item.dailyTarget)
+        ? Math.min(12, Math.max(1, Math.round(item.dailyTarget)))
+        : 1;
+    const countLog: Record<string, number> = {};
+    if (isObject(item.countLog)) {
+      Object.entries(item.countLog).forEach(([date, count]) => {
+        if (/^\d{4}-\d{2}-\d{2}$/.test(date) && typeof count === "number" && Number.isFinite(count)) {
+          countLog[date] = Math.min(target, Math.max(0, Math.round(count)));
+        }
+      });
+    }
+    const group: HabitGroup | undefined =
+      item.group === "morning" || item.group === "afternoon" || item.group === "evening"
+        ? item.group
+        : undefined;
+    return {
+      ...item,
+      emoji: item.emoji || "🌱",
+      color: item.color || "#2eaeea",
+      log: Array.isArray(item.log) ? item.log.filter((d): d is string => typeof d === "string") : [],
+      schedule: normalizeHabitSchedule(item.schedule),
+      dailyTarget: target,
+      time: typeof item.time === "string" && /^\d{2}:\d{2}$/.test(item.time) ? item.time : null,
+      group,
+      countLog,
+      createdAt: item.createdAt || new Date().toISOString(),
+    };
+  });
+}
+
+function pickMoods(value: unknown): MoodEntry[] {
+  if (!Array.isArray(value)) return [];
+  const byDate = new Map<string, MoodEntry>();
+  value.forEach((item) => {
+    if (!isObject(item)) return;
+    if (typeof item.date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(item.date)) return;
+    const mood = typeof item.mood === "number" ? Math.round(item.mood) : 0;
+    if (mood < 1 || mood > 5) return;
+    const energy = typeof item.energy === "number" ? Math.round(item.energy) : 3;
+    if (energy < 1 || energy > 5) return;
+    byDate.set(item.date, {
+      id: typeof item.id === "string" ? item.id : `mood_${item.date}`,
+      date: item.date,
+      mood,
+      energy,
+      note: typeof item.note === "string" ? item.note.slice(0, 400) : "",
+      updatedAt: typeof item.updatedAt === "string" ? item.updatedAt : new Date().toISOString(),
+    });
+  });
+  return [...byDate.values()].sort((a, b) => b.date.localeCompare(a.date));
 }
 
 function pickEvents(value: unknown): ImportantEvent[] {
@@ -144,6 +191,7 @@ function normalize(raw: unknown): AppState | null {
     tasks,
     habits: pickHabits(raw.habits),
     events: pickEvents(raw.events),
+    moods: pickMoods(raw.moods),
     sessions: pickSessions(raw.sessions),
     completions: Array.isArray(raw.completions)
       ? raw.completions.filter(
@@ -154,8 +202,19 @@ function normalize(raw: unknown): AppState | null {
     settings: {
       ...DEFAULT_SETTINGS,
       ...settings,
-      theme: settings.theme === "dark" || settings.theme === "system" ? settings.theme : "light",
-      accent: normalizeAccent(settings.accent),
+      theme:
+        settings.theme === "light" || settings.theme === "dark" || settings.theme === "system"
+          ? settings.theme
+          : DEFAULT_SETTINGS.theme,
+      // The first Done! revision moves the old default green accent to sky blue once.
+      accent: normalizeAccent(
+        settings.uiRevision !== 2 && (settings.accent === "forest" || settings.accent === undefined)
+          ? "sky"
+          : settings.accent,
+      ),
+      premium: settings.premium === true,
+      scenery: normalizeScenery(settings.scenery),
+      uiRevision: 2,
     },
   } as AppState;
 }

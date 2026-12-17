@@ -50,6 +50,40 @@ export function habitSchedule(habit: Pick<Habit, "schedule">): HabitSchedule {
   return normalizeHabitSchedule(habit.schedule);
 }
 
+/** Times per scheduled day. Older habits have no value and mean one. */
+export function habitDailyTarget(habit: Pick<Habit, "dailyTarget">): number {
+  const value = habit.dailyTarget;
+  if (typeof value !== "number" || !Number.isFinite(value)) return 1;
+  return Math.min(12, Math.max(1, Math.round(value)));
+}
+
+/** Progress for one local day. A completed older day counts as the full target. */
+export function habitCountOn(
+  habit: Pick<Habit, "dailyTarget" | "log" | "countLog">,
+  date: string,
+): number {
+  const target = habitDailyTarget(habit);
+  if (target <= 1) return habit.log.includes(date) ? 1 : 0;
+  const stored = habit.countLog?.[date];
+  if (typeof stored === "number" && Number.isFinite(stored)) {
+    return Math.max(0, Math.min(target, Math.round(stored)));
+  }
+  return habit.log.includes(date) ? target : 0;
+}
+
+export function habitGroup(habit: Pick<Habit, "group" | "time">): "morning" | "afternoon" | "evening" {
+  if (habit.group === "morning" || habit.group === "afternoon" || habit.group === "evening") {
+    return habit.group;
+  }
+  if (habit.time && /^\d{2}:\d{2}$/.test(habit.time)) {
+    const hour = Number(habit.time.slice(0, 2));
+    if (hour < 12) return "morning";
+    if (hour < 17) return "afternoon";
+    return "evening";
+  }
+  return "morning";
+}
+
 export function habitIsFlexible(habit: Pick<Habit, "schedule">): boolean {
   return habitSchedule(habit).type === "weekly";
 }

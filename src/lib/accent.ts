@@ -13,12 +13,12 @@ export function isHexColor(value: unknown): value is string {
 }
 
 export function normalizeAccent(value: unknown): string {
-  if (typeof value !== "string") return "forest";
+  if (typeof value !== "string") return "sky";
   const legacy = LEGACY_ACCENTS[value];
   if (legacy) return legacy;
   if (isHexColor(value)) return normalizeHex(value);
   if (ACCENT_PRESETS.some((preset) => preset.id === value)) return value;
-  return "forest";
+  return "sky";
 }
 
 export function normalizeHex(value: string): string {

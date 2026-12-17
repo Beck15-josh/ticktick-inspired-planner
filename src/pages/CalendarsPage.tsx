@@ -139,7 +139,7 @@ export function CalendarsPage() {
   const askRemoveSource = async (id: string, name: string) => {
     const ok = await confirm({
       title: `Remove ${name}?`,
-      message: "Its imported events will be removed from Tempo. Your Apple Calendar is not changed.",
+      message: "Its imported events will be removed from Done!. Your Apple Calendar is not changed.",
       confirmLabel: "Remove calendar",
       danger: true,
     });
@@ -152,7 +152,7 @@ export function CalendarsPage() {
     const ok = await confirm({
       title: "Disconnect Google Calendar?",
       message:
-        "Tempo will remove imported Google events and task copies from this device. Events already in Google Calendar stay there. You can reconnect later.",
+        "Done! will remove imported Google events and task copies from this device. Events already in Google Calendar stay there. You can reconnect later.",
       confirmLabel: "Disconnect Google",
       danger: true,
     });
@@ -172,7 +172,7 @@ export function CalendarsPage() {
     <>
       <PageHeader
         title="Calendars"
-        subtitle="Show Google and Apple events next to your tasks. Tempo never changes an imported event."
+        subtitle="Show Google and Apple events next to your tasks. Done! never changes an imported event."
         actions={
           <Link to="/calendar" className="btn btn-soft">
             <Icon name="calendar" size={15} /> Open calendar
@@ -198,7 +198,7 @@ export function CalendarsPage() {
             </span>
             <div className="calendars-card-title">
               <h2>Google Calendar</h2>
-              <p>Choose calendars and decide if Tempo tasks also get Google copies.</p>
+              <p>Choose calendars and decide if Done! tasks also get Google copies.</p>
             </div>
             <span className={cx("status-pill", connected && "is-on", status === "expired" && "is-warn")}>
               {statusLabel}
@@ -209,7 +209,7 @@ export function CalendarsPage() {
             <div className="setup-box">
               <p className="settings-label">First, add a Google OAuth client ID</p>
               <p className="settings-hint">
-                Tempo has no server, so it needs your own Google OAuth client ID. This ID is public. Do
+                Done! has no server, so it needs your own Google OAuth client ID. This ID is public. Do
                 not paste a client secret.
               </p>
               <div className="setup-steps">
@@ -314,7 +314,7 @@ export function CalendarsPage() {
 
           <p className="calendar-sync-line">
             {status === "connected"
-              ? `${syncTime(settings.googleLastSyncAt)} · Tempo refreshes while the app is open.`
+              ? `${syncTime(settings.googleLastSyncAt)} · Done! refreshes while the app is open.`
               : status === "expired"
                 ? "The Google connection expired. Your last imported events are still shown. Reconnect to refresh."
                 : "No Google account is connected on this device."}
@@ -375,7 +375,7 @@ export function CalendarsPage() {
                   <p className="settings-label">Add dated tasks to Google Calendar</p>
                   <p className="settings-hint">
                     One-way copy. Dated open tasks are added once and updated when you change them.
-                    Changes in Google do not affect Tempo.
+                    Changes in Google do not affect Done!.
                   </p>
                 </div>
                 <button
@@ -426,11 +426,11 @@ export function CalendarsPage() {
             <summary>Google setup and permission limits</summary>
             <p>
               Google may show a consent screen for reading calendars and adding events. Access tokens last
-              about one hour and are kept only for this browser session. Tempo cannot refresh them in the
-              background. Reconnect when Tempo asks.
+              about one hour and are kept only for this browser session. Done! cannot refresh them in the
+              background. Reconnect when Done! asks.
             </p>
             <p>
-              In a Home Screen app, Google can block the sign-in window. Open Tempo in Safari to connect,
+              In a Home Screen app, Google can block the sign-in window. Open Done! in Safari to connect,
               then open the Home Screen app again.
             </p>
             <p>
@@ -452,7 +452,7 @@ export function CalendarsPage() {
 
           <p className="settings-hint calendar-copy">
             A browser cannot read your Apple Calendar directly. Export a calendar from Apple Calendar,
-            choose the .ics file here, and its events appear in Tempo. Public .ics links can refresh on
+            choose the .ics file here, and its events appear in Done!. Public .ics links can refresh on
             their own. A private iCloud calendar usually cannot be read by a web app.
           </p>
 
@@ -495,8 +495,8 @@ export function CalendarsPage() {
             </button>
           </form>
           <p className="settings-footnote">
-            Paste the calendar's own .ics link. If the calendar blocks browser reads, Tempo asks its
-            own server to read it instead. The link stays on your device. If Tempo still cannot read the
+            Paste the calendar's own .ics link. If the calendar blocks browser reads, Done! asks its
+            own server to read it instead. The link stays on your device. If Done! still cannot read the
             link, download the .ics file instead.
           </p>
 
@@ -547,8 +547,8 @@ export function CalendarsPage() {
             <summary>Apple Calendar limits</summary>
             <p>
               A file import shows the events in the file at that moment. It does not update. Import the
-              file again to replace its events. A public .ics link refreshes on its own while Tempo is
-              open, about every 30 minutes. Tempo removes the old copy first, so a re-import or refresh
+              file again to replace its events. A public .ics link refreshes on its own while Done! is
+              open, about every 30 minutes. Done! removes the old copy first, so a re-import or refresh
               does not create duplicates.
             </p>
             <p>
@@ -566,7 +566,7 @@ export function CalendarsPage() {
             </span>
             <div className="calendars-card-title">
               <h2>Canvas assignments</h2>
-              <p>Use Google Calendar as the bridge. Tempo does not connect to Canvas directly.</p>
+              <p>Use Google Calendar as the bridge. Done! does not connect to Canvas directly.</p>
             </div>
             <span className="event-canvas-badge">Canvas</span>
           </header>
@@ -600,7 +600,7 @@ export function CalendarsPage() {
               <p className="settings-label">Add Canvas assignments to my tasks</p>
               <p className="settings-hint">
                 Assignments become normal tasks on the day they are due. A refresh never makes a second
-                copy. If you delete one here, Tempo remembers it and does not add it again. Your Google
+                copy. If you delete one here, Done! remembers it and does not add it again. Your Google
                 Calendar is not changed.
               </p>
             </div>
@@ -619,8 +619,8 @@ export function CalendarsPage() {
           <div className="canvas-note">
             <Icon name="info" size={16} />
             <p>
-              The Canvas feed link is the shorter route: paste it above and Tempo reads it for you.
-              Canvas changes then reach Tempo when it refreshes, about every 30 minutes while it is open.
+              The Canvas feed link is the shorter route: paste it above and Done! reads it for you.
+              Canvas changes then reach Done! when it refreshes, about every 30 minutes while it is open.
             </p>
           </div>
         </section>
@@ -638,10 +638,10 @@ export function CalendarsPage() {
           <ul className="calendar-limit-list">
             <li>Tasks, lists, habits, and settings remain in local browser storage.</li>
             <li>Google tokens stay in this browser session and are not saved in backups or source files.</li>
-            <li>Google events refresh while Tempo is open. iOS can pause background refresh.</li>
+            <li>Google events refresh while Done! is open. iOS can pause background refresh.</li>
             <li>Apple Calendar import and export are manual. Full two-way sync is not possible in a browser PWA.</li>
-            <li>Imported events are read only. You can dismiss one from its details sheet, or delete its Tempo task. Both keep the original calendar event.</li>
-            <li>Canvas assignments become normal Tempo tasks. Deleting one here never deletes the event in Canvas or Google Calendar, and it stays hidden after refresh.</li>
+            <li>Imported events are read only. You can dismiss one from its details sheet, or delete its Done! task. Both keep the original calendar event.</li>
+            <li>Canvas assignments become normal Done! tasks. Deleting one here never deletes the event in Canvas or Google Calendar, and it stays hidden after refresh.</li>
           </ul>
         </section>
       </div>

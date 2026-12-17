@@ -6,14 +6,16 @@ import { relativeDay } from "../lib/date";
 import { Icon } from "./Icon";
 
 const PAGE_LINKS = [
-  { to: "/today", label: "Today", icon: "sun" },
+  { to: "/today", label: "Today", icon: "calendar" },
+  { to: "/done", label: "Done! stats", icon: "checkCircle" },
   { to: "/inbox", label: "Inbox", icon: "inbox" },
   { to: "/upcoming", label: "Upcoming", icon: "calendarDays" },
   { to: "/calendar", label: "Calendar", icon: "calendar" },
   { to: "/calendars", label: "Calendars", icon: "link" },
-  { to: "/habits", label: "Habits", icon: "leaf" },
-  { to: "/focus", label: "Focus", icon: "timer" },
-  { to: "/lists", label: "Lists", icon: "folder" },
+  { to: "/habits", label: "Habits", icon: "grid" },
+  { to: "/focus", label: "Flow Timer", icon: "timer" },
+  { to: "/lists", label: "Goals", icon: "folder" },
+  { to: "/completed", label: "Completed", icon: "check" },
   { to: "/settings", label: "Settings", icon: "settings" },
 ];
 

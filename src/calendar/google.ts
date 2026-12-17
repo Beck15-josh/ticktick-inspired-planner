@@ -1,7 +1,7 @@
 /**
  * Google Calendar browser client.
  *
- * Tempo has no backend. This uses Google Identity Services to obtain a
+ * Done! has no backend. This uses Google Identity Services to obtain a
  * short-lived access token. The token stays in memory; nothing here writes it
  * to LocalStorage, the repository, or the page. Tokens normally expire after
  * about one hour, so the UI must offer a reconnect action.
@@ -225,7 +225,7 @@ function tokenErrorToMessage(error: TokenError): string {
     return "Google sign-in was closed before it finished.";
   }
   if (type === "popup_failed_to_open") {
-    return "The Google sign-in window did not open. Allow pop-ups, or open Tempo in Safari and try again.";
+    return "The Google sign-in window did not open. Allow pop-ups, or open Done! in Safari and try again.";
   }
   if (type === "access_denied") return "Google Calendar access was not allowed.";
   if (type === "interaction_required") return "Google needs you to sign in again.";
@@ -235,7 +235,7 @@ function tokenErrorToMessage(error: TokenError): string {
 /**
  * Request a Google access token. The popup must be started by a user action on
  * iPhone Safari. In a Home Screen app, Google may reject the popup; the UI
- * should suggest opening Tempo in Safari.
+ * should suggest opening Done! in Safari.
  */
 export async function requestGoogleToken(
   clientId: string,
@@ -597,9 +597,9 @@ function taskEventBody(task: Task): Record<string, unknown> {
     end = { date: addDays(task.dueDate, 1) };
   }
 
-  const description = [task.notes.trim(), "Added from Tempo."].filter(Boolean).join("\n\n");
+  const description = [task.notes.trim(), "Added from Done!."].filter(Boolean).join("\n\n");
   const body: Record<string, unknown> = {
-    summary: task.title.trim() || "Tempo task",
+    summary: task.title.trim() || "Done! task",
     description,
     start,
     end,
@@ -641,7 +641,7 @@ export async function createOrUpdateGoogleEvent(
   task: Task,
   existing: GoogleTaskLink | null = null,
 ): Promise<GoogleTaskLink> {
-  if (!calendarId) throw friendlyGoogleError("Choose a Google calendar for Tempo tasks.");
+  if (!calendarId) throw friendlyGoogleError("Choose a Google calendar for Done! tasks.");
   if (existing && existing.calendarId === calendarId) {
     try {
       return await patchGoogleTaskEvent(token, calendarId, existing.eventId, task);

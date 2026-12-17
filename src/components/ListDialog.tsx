@@ -49,16 +49,16 @@ export function ListDialog({ list, onClose }: ListDialogProps) {
     if (submittedRef.current) return;
     const clean = name.trim();
     if (!clean) {
-      setError("Enter a list name.");
+      setError("Enter a goal name.");
       return;
     }
     submittedRef.current = true;
     if (list) {
       dispatch({ type: "list/update", id: list.id, patch: { name: clean, icon, color } });
-      notify("List updated", { tone: "success" });
+      notify("Goal updated", { tone: "success" });
     } else {
       dispatch({ type: "list/add", name: clean, emoji: "📋", icon, color });
-      notify("List created", { tone: "success" });
+      notify("Goal created", { tone: "success" });
     }
     close();
   };
@@ -71,12 +71,12 @@ export function ListDialog({ list, onClose }: ListDialogProps) {
         count > 0
           ? `${count} task${count === 1 ? "" : "s"} will move to your Inbox. This cannot be undone.`
           : "This list is empty. This cannot be undone.",
-      confirmLabel: "Delete list",
+      confirmLabel: "Delete goal",
       danger: true,
     });
     if (!ok) return;
     dispatch({ type: "list/delete", id: list.id });
-    notify("List deleted — tasks moved to Inbox");
+    notify("Goal deleted — tasks moved to Inbox");
     close();
   };
 
@@ -85,7 +85,7 @@ export function ListDialog({ list, onClose }: ListDialogProps) {
       open
       onClose={close}
       closing={closing}
-      title={list ? "Edit list" : "New list"}
+      title={list ? "Edit goal" : "New goal"}
       size="sm"
       footer={
         <>
@@ -101,7 +101,7 @@ export function ListDialog({ list, onClose }: ListDialogProps) {
               Cancel
             </button>
             <button type="submit" form="list-form" className="btn btn-primary">
-              {list ? "Save list" : "Create list"}
+              {list ? "Save goal" : "Create goal"}
             </button>
           </div>
         </>
@@ -116,7 +116,7 @@ export function ListDialog({ list, onClose }: ListDialogProps) {
               setName(event.target.value);
               if (error) setError("");
             }}
-            placeholder="e.g. Studio, Home, Reading"
+            placeholder="e.g. Schoolwork, Fitness, Studio"
             maxLength={48}
             data-autofocus
           />
@@ -166,8 +166,8 @@ export function ListDialog({ list, onClose }: ListDialogProps) {
             <Icon name={icon} size={19} />
           </span>
           <div>
-            <strong>{name.trim() || "Your list"}</strong>
-            <span>{list ? `${count} task${count === 1 ? "" : "s"}` : "A fresh list"}</span>
+            <strong>{name.trim() || "Your goal"}</strong>
+            <span>{list ? `${count} task${count === 1 ? "" : "s"}` : "A fresh goal"}</span>
           </div>
         </div>
       </form>

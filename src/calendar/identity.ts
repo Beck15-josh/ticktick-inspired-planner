@@ -19,7 +19,7 @@ export function eventDaySignature(event: ExternalEvent): string {
 /**
  * A calendar id plus a provider series id names one external series. A recurring
  * event also needs its occurrence. A single event uses the series key, so a
- * changed display id does not create a second Tempo item.
+ * changed display id does not create a second Done! item.
  */
 export function calendarIdentity(
   calendarId: string | undefined,

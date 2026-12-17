@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
 import { useApp } from "../state/AppContext";
-import { usePremium } from "./Premium";
 import { useToast } from "./Toast";
 import { Icon } from "./Icon";
 import {
@@ -15,7 +14,6 @@ import { cx } from "../lib/utils";
 
 export function MoodTracker() {
   const { state, dispatch } = useApp();
-  const { premium, openPaywall } = usePremium();
   const { notify } = useToast();
   const today = todayKey();
   const entry = moodForDate(state.moods, today);
@@ -57,7 +55,7 @@ export function MoodTracker() {
       .slice(-21);
     const insights: string[] = [];
     if (entries.length === 0) {
-      return ["Log a mood a few times this week. Done! will look for patterns in your energy and output."];
+      return ["Log a mood a few times this week. Tempo will look for patterns in your energy and output."];
     }
     const average = (values: number[]) => values.reduce((a, b) => a + b, 0) / Math.max(1, values.length);
     const avgMood = average(entries.map((item) => item.mood));
@@ -103,27 +101,6 @@ export function MoodTracker() {
     return insights.slice(0, 3);
   }, [state.moods, state.completions]);
 
-  if (!premium) {
-    return (
-      <div className="mood-lock-card">
-        <h3>Unlock Mood Tracker &amp; Optimizer</h3>
-        <div className="mood-lock-visual" aria-hidden="true">
-          <svg viewBox="0 0 300 76" preserveAspectRatio="none">
-            <polyline points="34,48 84,64 134,34 172,14 220,26 266,44" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-          <span style={{ transform: "translateY(6px) rotate(-4deg)" }}>😊</span>
-          <span style={{ transform: "translateY(14px) rotate(3deg)" }}>😐</span>
-          <span style={{ transform: "translateY(-4px) rotate(-3deg)" }}>😎</span>
-          <span style={{ transform: "translateY(-14px) rotate(4deg)" }}>🤩</span>
-          <span style={{ transform: "translateY(2px) rotate(-2deg)" }}>😎</span>
-        </div>
-        <button type="button" className="btn done-upgrade-btn" onClick={openPaywall}>
-          Upgrade to Done! Premium
-        </button>
-      </div>
-    );
-  }
-
   const save = () => {
     if (!mood) {
       notify("Pick a mood first");
@@ -161,7 +138,7 @@ export function MoodTracker() {
         <div className="mood-checkin-head">
           <div>
             <h3>How are you feeling today?</h3>
-            <p>Tap a face, add your energy, and Done! will spot patterns.</p>
+            <p>Tap a face, add your energy, and Tempo will spot patterns.</p>
           </div>
           {savedMood ? <span className="mood-saved-pill"><Icon name="check" size={12} /> Saved</span> : null}
         </div>

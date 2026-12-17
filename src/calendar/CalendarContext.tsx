@@ -58,7 +58,7 @@ interface CalendarContextValue {
   settings: CalendarSettings;
   status: GoogleConnectionStatus;
   events: ExternalEvent[];
-  /** Events that do not already have a Done! task. */
+  /** Events that do not already have a Tempo task. */
   visibleEvents: ExternalEvent[];
   /** The one task that represents an event, if one exists. */
   taskForEvent: (eventId: string) => Task | undefined;
@@ -289,7 +289,7 @@ function linkChanged(a: EventTaskLink, b: EventTaskLink): boolean {
 }
 
 /** Copy only source fields that still hold the last imported value. A local edit
- *  in Done! is kept. Completion, list, priority, repeat and subtasks never change. */
+ *  in Tempo is kept. Completion, list, priority, repeat and subtasks never change. */
 function taskPatchFromEvent(
   event: ExternalEvent,
   link: EventTaskLink,
@@ -851,7 +851,7 @@ export function CalendarProvider({ children }: { children: ReactNode }) {
       anchor.click();
       anchor.remove();
       window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-      notify("Done! tasks exported as an .ics file", { tone: "success" });
+      notify("Tempo tasks exported as an .ics file", { tone: "success" });
     },
     [notify],
   );
@@ -866,7 +866,7 @@ export function CalendarProvider({ children }: { children: ReactNode }) {
       }
       if (!task.dueDate) throw new Error("Add a date to the task first.");
       if (task.source) {
-        throw new Error("This task came from a calendar. Done! does not copy it back.");
+        throw new Error("This task came from a calendar. Tempo does not copy it back.");
       }
       const calendarId = current.googleWriteCalendarId;
       if (!calendarId) throw new Error("Choose a Google calendar for tasks first.");
@@ -1083,7 +1083,7 @@ export function CalendarProvider({ children }: { children: ReactNode }) {
         ...previous,
         dismissedEvents: [...new Set([...previous.dismissedEvents, ...keys])].slice(-5000),
       }));
-      notify("Event dismissed from Done!. It stays in its calendar.", {
+      notify("Event dismissed from Tempo. It stays in its calendar.", {
         actionLabel: "Undo",
         onAction: () =>
           setSettings((previous) => ({
@@ -1121,7 +1121,7 @@ export function CalendarProvider({ children }: { children: ReactNode }) {
   );
 
   // Optional one-way copy. It runs only after the user turns it on, and it
-  // never changes the original Done! task from Google.
+  // never changes the original Tempo task from Google.
   useEffect(() => {
     if (
       !settings.googleAddTasks ||
@@ -1185,8 +1185,8 @@ export function CalendarProvider({ children }: { children: ReactNode }) {
   ]);
 
   // Imported tasks stay connected to their event. A refresh can change an id,
-  // move a date, or remove a Canvas item. This one effect keeps one Done! task
-  // per external item and remembers when the user removes it from Done!.
+  // move a date, or remove a Canvas item. This one effect keeps one Tempo task
+  // per external item and remembers when the user removes it from Tempo.
   useEffect(() => {
     const current = settings;
     const linkedEntries = Object.entries(current.eventTaskLinks);
@@ -1215,7 +1215,7 @@ export function CalendarProvider({ children }: { children: ReactNode }) {
       taskPatches.set(taskId, { ...(taskPatches.get(taskId) ?? {}), ...patch });
     };
 
-    // Existing links: follow updates and remember a deleted Done! task.
+    // Existing links: follow updates and remember a deleted Tempo task.
     linkedEntries.forEach(([eventId, link]) => {
       const task = tasksById.get(link.taskId);
       if (!task) {
@@ -1259,7 +1259,7 @@ export function CalendarProvider({ children }: { children: ReactNode }) {
       if (patch) mergePatch(task.id, patch);
     });
 
-    // Canvas assignments become normal Done! tasks on their due date. Only
+    // Canvas assignments become normal Tempo tasks on their due date. Only
     // today and later: an old term must not bury today's list. A deletion is
     // remembered, so a later refresh cannot bring the assignment back.
     const created: Task[] = [];

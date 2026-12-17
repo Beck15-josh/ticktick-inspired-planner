@@ -1,9 +1,9 @@
 {
   "name": "tempo",
   "private": true,
-  "version": "1.14.0",
+  "version": "1.15.0",
   "type": "module",
-  "description": "Done! — a joyful planner for tasks, goals, habits and focus.",
+  "description": "Tempo — a calm planner for tasks, goals, habits and focus.",
   "scripts": {
     "dev": "vite --host 0.0.0.0",
     "build": "tsc --noEmit && vite build",

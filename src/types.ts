@@ -21,7 +21,7 @@ export interface Subtask {
   done: boolean;
 }
 
-/** Where an imported task came from. The task stays a normal Done! record. */
+/** Where an imported task came from. The task stays a normal Tempo record. */
 export interface TaskSource {
   type: "canvas" | "google" | "calendar";
   eventId?: string;
@@ -155,7 +155,7 @@ export interface Settings {
   sessionsBeforeLongBreak: number;
   autoStartBreaks: boolean;
   notifications: boolean;
-  /** Unlocks the local premium preview: mood tracker, advanced insights and sceneries. */
+  /** Legacy field kept so old saves and backups still load. Every feature is free. */
   premium: boolean;
   /** Artwork behind the Today header. */
   scenery: SceneryId;
@@ -172,7 +172,7 @@ export interface AppState {
   sessions: FocusSession[];
   /** Local tests, exams, appointments and other dates to remember. */
   events: ImportantEvent[];
-  /** Daily mood and energy check-ins for the premium Mood Tracker. */
+  /** Daily mood and energy check-ins for the Mood Tracker. */
   moods: MoodEntry[];
   settings: Settings;
 }

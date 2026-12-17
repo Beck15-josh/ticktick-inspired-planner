@@ -7,7 +7,6 @@ import { calendarTaskMap } from "../state/selectors";
 import { useCalendar } from "../calendar/CalendarContext";
 import { useTaskDialog } from "../components/TaskDialog";
 import { useToast } from "../components/Toast";
-import { usePremium } from "../components/Premium";
 import { Icon } from "../components/Icon";
 import { TodayQuickActions } from "../components/TodayQuickActions";
 import { SelectDaySheet } from "../components/SelectDaySheet";
@@ -59,7 +58,6 @@ export function TodayPage() {
   const { eventsOnDate } = useCalendar();
   const { openNew, openTask } = useTaskDialog();
   const { notify } = useToast();
-  const { openPaywall } = usePremium();
   const navigate = useNavigate();
 
   const [selectedDate, setSelectedDate] = useState(today);
@@ -205,11 +203,11 @@ export function TodayPage() {
               <span>My {year}</span>
               <span aria-hidden="true">🌲</span>
             </button>
-            <button type="button" className="hero-promo is-offer" onClick={openPaywall}>
-              <span className="hero-offer-dot" aria-hidden="true">
-                <Icon name="bolt" size={11} />
+            <button type="button" className="hero-promo is-flow" onClick={() => navigate("/focus")}>
+              <span className="hero-flow-dot" aria-hidden="true">
+                <Icon name="timer" size={12} />
               </span>
-              <span>50% OFF</span>
+              <span>Flow timer</span>
             </button>
           </div>
         </div>

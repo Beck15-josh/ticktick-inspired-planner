@@ -7,7 +7,7 @@ import { Icon } from "./Icon";
 
 const PAGE_LINKS = [
   { to: "/today", label: "Today", icon: "calendar" },
-  { to: "/done", label: "Done! stats", icon: "checkCircle" },
+  { to: "/done", label: "Progress", icon: "checkCircle" },
   { to: "/inbox", label: "Inbox", icon: "inbox" },
   { to: "/upcoming", label: "Upcoming", icon: "calendarDays" },
   { to: "/calendar", label: "Calendar", icon: "calendar" },

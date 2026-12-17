@@ -21,7 +21,7 @@ import {
 
 const PRIMARY_NAV = [
   { to: "/today", label: "Today", icon: "calendar" },
-  { to: "/done", label: "Done!", icon: "checkCircle" },
+  { to: "/done", label: "Progress", icon: "checkCircle" },
   { to: "/calendar", label: "Calendar", icon: "calendarDays" },
   { to: "/lists", label: "Goals", icon: "folder" },
   { to: "/habits", label: "Habits", icon: "grid" },
@@ -36,7 +36,7 @@ const BOTTOM_NAV = [
   { to: "/lists", label: "Goals", icon: "folder" },
   { to: "/today", label: "Today", icon: "calendar" },
   { to: "/habits", label: "Habits", icon: "grid" },
-  { to: "/done", label: "Done!", icon: "check" },
+  { to: "/done", label: "Progress", icon: "check" },
 ];
 
 const OWN_HEAD_PATHS = ["/today", "/done", "/habits", "/lists"];
@@ -49,9 +49,7 @@ function Brand() {
           <path d="m6 12.5 4 4L18 7.5" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
       </span>
-      <span className="brand-name done-brand-name">
-        Done!<sup>™</sup>
-      </span>
+      <span className="brand-name done-brand-name">Tempo</span>
     </div>
   );
 }
@@ -142,10 +140,10 @@ export function Shell() {
     : pathname === "/lists"
       ? "Goals"
       : pathname === "/done"
-        ? "Done!"
+        ? "Progress"
         : pathname === "/settings"
           ? "Settings"
-          : (PRIMARY_NAV.find((item) => item.to === pathname)?.label ?? "Done!");
+          : (PRIMARY_NAV.find((item) => item.to === pathname)?.label ?? "Tempo");
   const ownHead = OWN_HEAD_PATHS.includes(pathname);
   const showTopbar = !ownHead;
 

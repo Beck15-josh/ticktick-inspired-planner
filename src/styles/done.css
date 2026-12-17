@@ -1,5 +1,5 @@
 /* ---------------------------------------------
-   Done! look & feel — loaded last
+   Tempo look & feel — loaded last
 ---------------------------------------------- */
 
 :root {
@@ -603,26 +603,26 @@
 }
 .hero-promo.is-year {
   color: #ffffff;
-  background: linear-gradient(135deg, #7f5ff3 0%, #5733de 55%, #4023bb 100%);
+  background: linear-gradient(135deg, #2f9a6c 0%, #1f7a55 55%, #14563b 100%);
   border: 1px solid rgba(255, 255, 255, 0.24);
-  box-shadow: 0 10px 22px rgba(30, 14, 92, 0.42);
+  box-shadow: 0 10px 22px rgba(10, 52, 35, 0.42);
   transform: rotate(-1.5deg);
 }
-.hero-promo.is-offer {
-  color: #ffd866;
-  background: linear-gradient(180deg, #4f4118 0%, #2b230a 100%);
-  border: 1.5px solid #f1c54a;
-  box-shadow: 0 10px 22px rgba(30, 20, 0, 0.4);
+.hero-promo.is-flow {
+  color: #eafff3;
+  background: linear-gradient(180deg, #1d3a2d 0%, #10241b 100%);
+  border: 1.5px solid #63d4a2;
+  box-shadow: 0 10px 22px rgba(8, 28, 19, 0.4);
   transform: rotate(1.5deg);
 }
-.hero-offer-dot {
+.hero-flow-dot {
   display: grid;
   place-items: center;
   width: 22px;
   height: 22px;
   border-radius: 50%;
-  background: #f4c84d;
-  color: #3d2c05;
+  background: #63d4a2;
+  color: #0b2a1d;
   flex: none;
 }
 
@@ -1211,7 +1211,7 @@
 }
 
 /* ---------------------------------------------
-   Done! statistics page
+   Tempo statistics page
 ---------------------------------------------- */
 .done-page-head {
   display: flex;
@@ -1275,8 +1275,8 @@
   border-radius: 18px;
   text-align: left;
   color: #ffffff;
-  background: linear-gradient(105deg, #3e23b8 0%, #5b34df 52%, #7d54f2 100%);
-  box-shadow: 0 12px 28px rgba(79, 45, 210, 0.28);
+  background: linear-gradient(105deg, #14563b 0%, #1f7a55 52%, #2f9a6c 100%);
+  box-shadow: 0 12px 28px rgba(20, 86, 59, 0.28);
   transition: transform 0.14s var(--ease);
 }
 .done-year-banner:active {
@@ -3081,7 +3081,7 @@
   border-radius: 32px;
   overflow: hidden;
   color: #ffffff;
-  background: linear-gradient(160deg, #4a2bd0 0%, #8a5cf6 100%);
+  background: linear-gradient(160deg, #14563b 0%, #2f9a6c 100%);
   box-shadow: 0 34px 90px rgba(0, 0, 0, 0.6);
   isolation: isolate;
 }
@@ -3107,8 +3107,8 @@
   background: radial-gradient(circle, rgba(255, 255, 255, 0.13), transparent 66%);
   z-index: -1;
 }
-.year-review-card.tone-violet {
-  background: linear-gradient(160deg, #3e22b4 0%, #8055f0 100%);
+.year-review-card.tone-forest {
+  background: linear-gradient(160deg, #0f4a32 0%, #2f9a6c 100%);
 }
 .year-review-card.tone-blue {
   background: linear-gradient(160deg, #0645ad 0%, #27a8f5 100%);

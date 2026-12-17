@@ -1,4 +1,4 @@
-// Renders the Done! app icon to PNG with no third-party dependencies.
+// Renders the Tempo app icon to PNG with no third-party dependencies.
 // Run: npm run icons
 import { deflateSync } from "node:zlib";
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -89,11 +89,11 @@ function drawIcon(size, { markScale = 1, rounded = true } = {}) {
           const px = (x + (sx + 0.5) / samples) / size;
           const py = (y + (sy + 0.5) / samples) / size;
 
-          // Done! sky-blue gradient.
+          // Tempo forest-green gradient.
           const t = clamp(px * 0.55 + py * 0.65);
-          let cr = mix(0x63, 0x0a, t);
-          let cg = mix(0xcc, 0x84, t);
-          let cb = mix(0xff, 0xff, t);
+          let cr = mix(0x2f, 0x14, t);
+          let cg = mix(0x9a, 0x56, t);
+          let cb = mix(0x6c, 0x3b, t);
           let ca = 255;
 
           if (rounded) {

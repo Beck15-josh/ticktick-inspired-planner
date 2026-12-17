@@ -2,7 +2,6 @@ import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { Icon } from "../components/Icon";
 import { Modal } from "../components/Modal";
-import { usePremium } from "../components/Premium";
 import { useApp } from "../state/AppContext";
 import { openYearReview } from "../lib/uiEvents";
 import {
@@ -39,7 +38,6 @@ function formatShare(value: number, count: number): string {
 
 export function DonePage() {
   const { state } = useApp();
-  const { premium, openPaywall } = usePremium();
   const today = todayKey();
   const [period, setPeriod] = useState<DonePeriod>("week");
   const [anchor, setAnchor] = useState(today);
@@ -86,9 +84,7 @@ export function DonePage() {
   return (
     <div className="done-page">
       <header className="done-page-head">
-        <h1 className="done-wordmark">
-          Done!<sup>™</sup>
-        </h1>
+        <h1 className="done-wordmark">Progress</h1>
         <Link to="/settings" className="done-head-icon" aria-label="Settings">
           <Icon name="settings" size={25} />
         </Link>
@@ -100,7 +96,7 @@ export function DonePage() {
         </span>
         <span className="done-year-copy">
           <span className="done-year-eyebrow">YEAR IN REVIEW</span>
-          <strong>Your {year} in Done! is ready. Take a look back.</strong>
+          <strong>Your {year} in Tempo is ready. Take a look back.</strong>
         </span>
         <Icon name="chevronRight" size={24} />
       </button>
@@ -265,14 +261,12 @@ export function DonePage() {
         </div>
       </section>
 
-      {premium ? (
-        <section className="done-card done-advanced" aria-label="Advanced insights and analytics">
+      <section className="done-card done-advanced" aria-label="Advanced insights and analytics">
           <header className="done-advanced-head">
             <div>
-              <p className="done-eyebrow">PREMIUM UNLOCKED</p>
+              <p className="done-eyebrow">YOUR PATTERNS</p>
               <h2>Advanced insights</h2>
             </div>
-            <span className="done-premium-pill"><Icon name="sparkle" size={13} /> Premium</span>
           </header>
 
           <div className="done-advanced-insight">
@@ -360,21 +354,6 @@ export function DonePage() {
             </div>
           </div>
         </section>
-      ) : (
-        <section className="done-upsell">
-          <div className="done-upsell-copy">
-            <h2>Unlock Advanced Insights &amp; Analytics</h2>
-            <button type="button" className="btn done-upgrade-btn" onClick={openPaywall}>
-              Upgrade to Done! Premium
-            </button>
-          </div>
-          <div className="done-upsell-chart" aria-hidden="true">
-            {[46, 72, 34, 92, 66, 50, 80].map((height, index) => (
-              <span key={index} style={{ height: `${height}%` }} />
-            ))}
-          </div>
-        </section>
-      )}
 
       <Modal
         open={detail !== null}

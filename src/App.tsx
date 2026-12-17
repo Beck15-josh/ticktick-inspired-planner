@@ -2,7 +2,6 @@ import { HashRouter, Navigate, Route, Routes, Link } from "react-router-dom";
 import { AppProvider } from "./state/AppContext";
 import { CalendarProvider } from "./calendar/CalendarContext";
 import { ToastProvider } from "./components/Toast";
-import { PremiumProvider } from "./components/Premium";
 import { ConfirmProvider } from "./components/Confirm";
 import { TaskDialogProvider } from "./components/TaskDialog";
 import { Shell } from "./components/Shell";
@@ -36,8 +35,7 @@ export default function App() {
   return (
     <AppProvider>
       <ToastProvider>
-        <PremiumProvider>
-          <CalendarProvider>
+        <CalendarProvider>
             <ConfirmProvider>
               <TaskDialogProvider>
                 <HashRouter>
@@ -62,8 +60,7 @@ export default function App() {
                 </HashRouter>
               </TaskDialogProvider>
             </ConfirmProvider>
-          </CalendarProvider>
-        </PremiumProvider>
+        </CalendarProvider>
       </ToastProvider>
     </AppProvider>
   );

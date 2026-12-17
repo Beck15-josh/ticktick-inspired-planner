@@ -15,15 +15,15 @@ import {
 } from "./date";
 import { habitEmoji } from "./entityIcons";
 
-export const SCENERIES: { id: SceneryId; label: string; hint: string; premium: boolean }[] = [
-  { id: "dusk", label: "Dusk peaks", hint: "Warm sunset mountains", premium: false },
-  { id: "dawn", label: "Rose dawn", hint: "Soft lilac sunrise", premium: true },
-  { id: "forest", label: "Pine mist", hint: "Cool green morning", premium: true },
-  { id: "night", label: "Starry night", hint: "Deep blue moonlight", premium: true },
+export const SCENERIES: { id: SceneryId; label: string; hint: string }[] = [
+  { id: "dusk", label: "Dusk peaks", hint: "Warm sunset mountains" },
+  { id: "dawn", label: "Rose dawn", hint: "Soft lilac sunrise" },
+  { id: "forest", label: "Pine mist", hint: "Cool green morning" },
+  { id: "night", label: "Starry night", hint: "Deep blue moonlight" },
 ];
 
 export function normalizeScenery(value: unknown): SceneryId {
-  return value === "dusk" || value === "dawn" || value === "forest" || value === "night" ? value : "dusk";
+  return value === "dusk" || value === "dawn" || value === "forest" || value === "night" ? value : "forest";
 }
 
 export const MOOD_OPTIONS: { value: number; emoji: string; label: string }[] = [

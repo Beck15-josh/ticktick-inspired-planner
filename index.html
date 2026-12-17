@@ -3,19 +3,19 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>Done! — Personal Planner</title>
-    <meta name="description" content="Done! is a focused personal planner: tasks, lists, habits, calendar and focus in one place." />
+    <title>Tempo — Personal Planner</title>
+    <meta name="description" content="Tempo is a focused personal planner: tasks, lists, habits, calendar and focus in one place." />
     <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <meta name="apple-mobile-web-app-title" content="Done!" />
+    <meta name="apple-mobile-web-app-title" content="Tempo" />
     <meta name="format-detection" content="telephone=no" />
     <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
     <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
-    <link rel="mask-icon" href="./favicon.svg" color="#4fc3ff" />
+    <link rel="mask-icon" href="./favicon.svg" color="#1f7a55" />
     <script>
       // Apply the saved appearance before first paint to avoid a flash.
       (function () {
@@ -29,7 +29,7 @@
           var root = document.documentElement;
           root.dataset.theme = resolved;
 
-          var accent = settings.accent || "sky";
+          var accent = settings.accent || "forest";
           var legacy = { indigo: "tickblue", clay: "orange", plum: "purple" };
           accent = legacy[accent] || accent;
           root.dataset.accent = accent;

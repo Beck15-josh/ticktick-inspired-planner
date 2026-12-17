@@ -6,7 +6,7 @@ export const INBOX_ID = "list_inbox";
 
 export const DEFAULT_SETTINGS: Settings = {
   theme: "dark",
-  accent: "sky",
+  accent: "forest",
   weekStartsOn: 0,
   defaultView: "list",
   gridDensity: "comfortable",
@@ -18,8 +18,8 @@ export const DEFAULT_SETTINGS: Settings = {
   autoStartBreaks: false,
   notifications: false,
   premium: false,
-  scenery: "dusk",
-  uiRevision: 2,
+  scenery: "forest",
+  uiRevision: 3,
 };
 
 export function makeTask(draft: TaskDraft, fallbackListId = INBOX_ID): Task {

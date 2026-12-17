@@ -57,7 +57,7 @@ export interface GoogleTaskLink {
   taskUpdatedAt?: string;
 }
 
-/** A Done! task made from a calendar event. The key is the event id. */
+/** A Tempo task made from a calendar event. The key is the event id. */
 export interface EventTaskLink {
   taskId: string;
   /** Title + due date, used to avoid a second copy if an event id changes. */
@@ -95,7 +95,7 @@ export interface CalendarSettings {
   googleAddTasks: boolean;
   convertedEventIds: string[];
   canvasAutoTasks: boolean;
-  /** Every calendar event that already has a Done! task, keyed by event id. */
+  /** Every calendar event that already has a Tempo task, keyed by event id. */
   eventTaskLinks: Record<string, EventTaskLink>;
   /** Stable keys for imported items the user dismissed or deleted. */
   dismissedEvents: string[];

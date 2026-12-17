@@ -35,14 +35,14 @@ export function YearInReview({ open, onClose }: { open: boolean; onClose: () => 
 
   const slides: { tone: string; eyebrow: string; content: ReactNode }[] = [
     {
-      tone: "violet",
+      tone: "forest",
       eyebrow: "Year in Review",
       content: (
         <>
           <span className="review-big-emoji" aria-hidden="true">
             ✨
           </span>
-          <p className="review-kicker">Your {year} in Done!</p>
+          <p className="review-kicker">Your {year} in Tempo</p>
           <h2 className="review-title">Small steps added up.</h2>
           <p className="review-copy">Take a quiet look back at what you finished, built and noticed.</p>
           <div className="review-hero-number">
@@ -189,7 +189,7 @@ export function YearInReview({ open, onClose }: { open: boolean; onClose: () => 
             Everything here stays on this device. Start the next chapter with one small task today.
           </p>
           <button type="button" className="btn btn-primary review-close-main" onClick={onClose}>
-            Back to Done!
+            Back to Tempo
           </button>
         </>
       ),

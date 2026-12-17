@@ -1,5 +1,5 @@
-/* Done! service worker: offline app shell with a network-first navigation. */
-const CACHE_NAME = "tempo-shell-v4";
+/* Tempo service worker: offline app shell with a network-first navigation. */
+const CACHE_NAME = "tempo-shell-v5";
 const PRECACHE = [
   "./",
   "./index.html",
@@ -19,7 +19,7 @@ async function offlineShell() {
     (await cache.match(indexUrl, { ignoreVary: true })) ||
     (await cache.match(rootUrl, { ignoreVary: true }));
   if (!cached) {
-    return new Response("Done! is offline and its app shell is not cached yet.", {
+    return new Response("Tempo is offline and its app shell is not cached yet.", {
       status: 503,
       headers: { "Content-Type": "text/plain; charset=utf-8" },
     });

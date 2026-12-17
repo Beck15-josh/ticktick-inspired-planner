@@ -252,7 +252,7 @@ function TaskEditor({ task, defaults, closing, onClose }: TaskEditorProps) {
     const ok = await confirm({
       title: source ? `Delete this imported ${noun}?` : `Delete this ${noun}?`,
       message: source
-        ? `“${task.title}” will be removed from Done!. The original event in ${source.calendarName ?? "its calendar"} is not deleted, and Done! will keep it hidden from this calendar view.`
+        ? `“${task.title}” will be removed from Tempo. The original event in ${source.calendarName ?? "its calendar"} is not deleted, and Tempo will keep it hidden from this calendar view.`
         : `“${task.title}” will be removed from every view. This cannot be undone.`,
       confirmLabel: `Delete ${noun}`,
       danger: true,
@@ -515,7 +515,7 @@ function TaskEditor({ task, defaults, closing, onClose }: TaskEditorProps) {
               <Icon name="heart" size={15} /> Liked
             </button>
           </div>
-          <p className="field-hint">Important and liked tasks show on the Done! page.</p>
+          <p className="field-hint">Important and liked tasks show on the Tempo page.</p>
         </div>
 
         <div className="form-section">

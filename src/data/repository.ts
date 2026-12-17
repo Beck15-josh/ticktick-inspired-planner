@@ -206,15 +206,15 @@ function normalize(raw: unknown): AppState | null {
         settings.theme === "light" || settings.theme === "dark" || settings.theme === "system"
           ? settings.theme
           : DEFAULT_SETTINGS.theme,
-      // The first Done! revision moves the old default green accent to sky blue once.
+      // Revision 3 moves the old default sky accent to Tempo forest green once.
       accent: normalizeAccent(
-        settings.uiRevision !== 2 && (settings.accent === "forest" || settings.accent === undefined)
-          ? "sky"
+        settings.uiRevision !== 3 && (settings.accent === "sky" || settings.accent === undefined)
+          ? "forest"
           : settings.accent,
       ),
       premium: settings.premium === true,
       scenery: normalizeScenery(settings.scenery),
-      uiRevision: 2,
+      uiRevision: 3,
     },
   } as AppState;
 }

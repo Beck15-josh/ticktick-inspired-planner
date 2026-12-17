@@ -109,7 +109,7 @@ export function TaskMenu({
     const ok = await confirm({
       title: task.source ? `Delete this imported ${noun}?` : `Delete this ${noun}?`,
       message: task.source
-        ? `“${task.title}” will be removed from Done!. The original event in ${task.source.calendarName ?? "its calendar"} is not deleted, and Done! will keep it hidden from this calendar view.`
+        ? `“${task.title}” will be removed from Tempo. The original event in ${task.source.calendarName ?? "its calendar"} is not deleted, and Tempo will keep it hidden from this calendar view.`
         : `“${task.title}” will be removed from every view. This cannot be undone.`,
       confirmLabel: `Delete ${noun}`,
       danger: true,
@@ -135,7 +135,7 @@ export function TaskMenu({
     setOpen(false);
     const ok = await confirm({
       title: "Remove the Google Calendar copy?",
-      message: `The Done! task stays. Only “${task.title}” is removed from Google Calendar.`,
+      message: `The Tempo task stays. Only “${task.title}” is removed from Google Calendar.`,
       confirmLabel: "Remove copy",
       danger: true,
     });

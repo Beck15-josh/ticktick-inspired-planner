@@ -636,7 +636,7 @@ export function buildTasksIcs(tasks: Task[], now = new Date()): string {
   const lines: string[] = [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
-    "PRODID:-//Done!//Done! Planner//EN",
+    "PRODID:-//Tempo//Tempo Planner//EN",
     "CALSCALE:GREGORIAN",
     "METHOD:PUBLISH",
   ];
@@ -652,7 +652,7 @@ export function buildTasksIcs(tasks: Task[], now = new Date()): string {
         ? new Date(start.getTime() + 30 * 60_000)
         : localTaskDate(addDays(dueDate, 1), null);
       const modified = task.updatedAt ? new Date(task.updatedAt) : now;
-      const description = [task.notes.trim(), "Added from Done!."].filter(Boolean).join("\n\n");
+      const description = [task.notes.trim(), "Added from Tempo."].filter(Boolean).join("\n\n");
       lines.push("BEGIN:VEVENT");
       lines.push(`UID:tempo-${escapeIcs(task.id)}@tempo.local`);
       lines.push(`DTSTAMP:${stamp}`);

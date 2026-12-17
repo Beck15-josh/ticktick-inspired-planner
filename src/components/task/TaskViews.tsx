@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { memo, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import type { Task, TaskDraft, ViewMode } from "../../types";
 import { VIEW_META } from "../../types";
@@ -41,7 +41,17 @@ const FILTER_EMPTY: Record<Exclude<TaskFilter, "all">, string> = {
   overdue: "Nothing overdue. You are up to date.",
 };
 
-export function TaskViews({ tasks, listId, showList, emptyTitle, emptyHint, addDefaults, earlyInToday }: TaskViewsProps) {
+// Memoized so local Today toggles (such as collapsing a section) do not
+// redraw every task view.
+export const TaskViews = memo(function TaskViews({
+  tasks,
+  listId,
+  showList,
+  emptyTitle,
+  emptyHint,
+  addDefaults,
+  earlyInToday,
+}: TaskViewsProps) {
   const { state, dispatch } = useApp();
   const navigate = useNavigate();
   const view = state.settings.defaultView;
@@ -190,4 +200,4 @@ export function TaskViews({ tasks, listId, showList, emptyTitle, emptyHint, addD
       )}
     </section>
   );
-}
+});

@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { useApp } from "../state/AppContext";
 import { buildYearReview } from "../lib/done";
 import { Icon } from "./Icon";
+import { MoodFace } from "./MoodFace";
 import { cx } from "../lib/utils";
 
 export function YearInReview({ open, onClose }: { open: boolean; onClose: () => void }) {
@@ -40,7 +41,7 @@ export function YearInReview({ open, onClose }: { open: boolean; onClose: () => 
       content: (
         <>
           <span className="review-big-emoji" aria-hidden="true">
-            ✨
+            <Icon name="sparkle" size={38} />
           </span>
           <p className="review-kicker">Your {year} in Tempo</p>
           <h2 className="review-title">Small steps added up.</h2>
@@ -58,7 +59,7 @@ export function YearInReview({ open, onClose }: { open: boolean; onClose: () => 
       content: (
         <>
           <span className="review-big-emoji" aria-hidden="true">
-            ✅
+            <Icon name="checkCircle" size={38} />
           </span>
           <p className="review-kicker">Tasks & subtasks</p>
           <h2 className="review-title">{data.completed} done this year.</h2>
@@ -85,7 +86,7 @@ export function YearInReview({ open, onClose }: { open: boolean; onClose: () => 
       content: (
         <>
           <span className="review-big-emoji" aria-hidden="true">
-            🎯
+            <Icon name="target" size={38} />
           </span>
           <p className="review-kicker">Where your energy went</p>
           <h2 className="review-title">
@@ -111,7 +112,7 @@ export function YearInReview({ open, onClose }: { open: boolean; onClose: () => 
       content: (
         <>
           <span className="review-big-emoji" aria-hidden="true">
-            🌟
+            <Icon name="star" size={38} />
           </span>
           <p className="review-kicker">Your brightest day</p>
           <h2 className="review-title">{data.busiestDay ? data.busiestDay.label : "Every day counts."}</h2>
@@ -129,7 +130,7 @@ export function YearInReview({ open, onClose }: { open: boolean; onClose: () => 
       content: (
         <>
           <span className="review-big-emoji" aria-hidden="true">
-            {data.bestHabit ? data.bestHabit.emoji : "🌱"}
+            <Icon name={data.bestHabit ? data.bestHabit.icon : "sprout"} size={38} />
           </span>
           <p className="review-kicker">Consistency</p>
           <h2 className="review-title">
@@ -159,7 +160,7 @@ export function YearInReview({ open, onClose }: { open: boolean; onClose: () => 
       content: (
         <>
           <span className="review-big-emoji" aria-hidden="true">
-            {data.topMood ? data.topMood.emoji : "🫶"}
+            {data.topMood ? <MoodFace level={data.topMood.mood} size={38} /> : <Icon name="heart" size={38} />}
           </span>
           <p className="review-kicker">How you felt</p>
           <h2 className="review-title">
@@ -181,7 +182,7 @@ export function YearInReview({ open, onClose }: { open: boolean; onClose: () => 
       content: (
         <>
           <span className="review-big-emoji" aria-hidden="true">
-            🚀
+            <Icon name="arrowUpRight" size={38} />
           </span>
           <p className="review-kicker">See you in {Number(year) + 1}</p>
           <h2 className="review-title">You did more than you think.</h2>

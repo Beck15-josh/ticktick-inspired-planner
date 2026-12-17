@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { cx } from "../lib/utils";
 
 interface PageHeaderProps {
   eyebrow?: ReactNode;
@@ -6,11 +7,12 @@ interface PageHeaderProps {
   subtitle?: string;
   actions?: ReactNode;
   aside?: ReactNode;
+  className?: string;
 }
 
-export function PageHeader({ eyebrow, title, subtitle, actions, aside }: PageHeaderProps) {
+export function PageHeader({ eyebrow, title, subtitle, actions, aside, className }: PageHeaderProps) {
   return (
-    <header className="page-head">
+    <header className={cx("page-head", className)}>
       <div className="page-head-main">
         {eyebrow ? <p className="page-eyebrow">{eyebrow}</p> : null}
         <h1>{title}</h1>

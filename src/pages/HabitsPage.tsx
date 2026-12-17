@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import type { Habit, HabitGroup, HabitSchedule, HabitScheduleType } from "../types";
 import { HABIT_ICONS, LIST_COLORS } from "../types";
-import { emojiForHabitIcon, habitEmoji } from "../lib/entityIcons";
+import { emojiForHabitIcon, habitIconName } from "../lib/entityIcons";
 import { Icon } from "../components/Icon";
 import { Modal } from "../components/Modal";
 import { Ring } from "../components/Ring";
@@ -47,7 +47,7 @@ export function HabitsPage() {
   const { notify } = useToast();
   const confirm = useConfirm();
   const [dialog, setDialog] = useState<Habit | "new" | null>(null);
-  const [moodOpen, setMoodOpen] = useState(true);
+  const [moodOpen, setMoodOpen] = useState(false);
   const [groupsOpen, setGroupsOpen] = useState(true);
   const [dailyOpen, setDailyOpen] = useState(true);
   const [categoriesOpen, setCategoriesOpen] = useState(true);
@@ -55,25 +55,34 @@ export function HabitsPage() {
   const [categoryFilter, setCategoryFilter] = useState<HabitScheduleType | "all">("all");
   const [expanded, setExpanded] = useState<string | null>(null);
   const today = todayKey();
-  const week = weekDays(today, state.settings.weekStartsOn);
-  const todayProgress = habitDoneToday(state, today);
+  const weekStartsOn = state.settings.weekStartsOn;
+  const week = useMemo(() => weekDays(today, weekStartsOn), [today, weekStartsOn]);
+  const todayProgress = useMemo(() => habitDoneToday(state, today), [state, today]);
   const percent = todayProgress.total ? todayProgress.done / todayProgress.total : 1;
-  const bestStreak = state.habits.reduce<HabitStreak>(
-    (best, habit) => {
-      const streak = habitStreak(habit, state.settings.weekStartsOn);
-      return streak.count > best.count ? streak : best;
-    },
-    { count: 0, unit: "day" },
+  const bestStreak = useMemo(
+    () =>
+      state.habits.reduce<HabitStreak>(
+        (best, habit) => {
+          const streak = habitStreak(habit, weekStartsOn);
+          return streak.count > best.count ? streak : best;
+        },
+        { count: 0, unit: "day" },
+      ),
+    [state.habits, weekStartsOn],
   );
-  const weekProgress = state.habits.reduce(
-    (total, habit) => {
-      const progress = habitWeekProgress(habit, state.settings.weekStartsOn, week);
-      return {
-        done: total.done + Math.min(progress.done, progress.target),
-        target: total.target + progress.target,
-      };
-    },
-    { done: 0, target: 0 },
+  const weekProgress = useMemo(
+    () =>
+      state.habits.reduce(
+        (total, habit) => {
+          const progress = habitWeekProgress(habit, weekStartsOn, week);
+          return {
+            done: total.done + Math.min(progress.done, progress.target),
+            target: total.target + progress.target,
+          };
+        },
+        { done: 0, target: 0 },
+      ),
+    [state.habits, weekStartsOn, week],
   );
   const weekPercent = weekProgress.target ? Math.round((weekProgress.done / weekProgress.target) * 100) : 0;
   const summaryCopy =
@@ -97,11 +106,15 @@ export function HabitsPage() {
             ? "One check at a time. Flexible habits count toward their weekly target."
             : "One check at a time. A short streak still counts.";
 
-  const visibleHabits = state.habits.filter((habit) => {
-    if (groupFilter !== "all" && habitGroup(habit) !== groupFilter) return false;
-    if (categoryFilter !== "all" && habitSchedule(habit).type !== categoryFilter) return false;
-    return true;
-  });
+  const visibleHabits = useMemo(
+    () =>
+      state.habits.filter((habit) => {
+        if (groupFilter !== "all" && habitGroup(habit) !== groupFilter) return false;
+        if (categoryFilter !== "all" && habitSchedule(habit).type !== categoryFilter) return false;
+        return true;
+      }),
+    [state.habits, groupFilter, categoryFilter],
+  );
 
   const removeHabit = async (habit: Habit) => {
     const ok = await confirm({
@@ -139,7 +152,7 @@ export function HabitsPage() {
         <h1>Habits</h1>
         <div className="done-head-actions">
           <button type="button" className="done-head-icon" onClick={openMobileNav} aria-label="Open all sections">
-            <Icon name="grid" size={23} />
+            <Icon name="menu" size={22} />
           </button>
           <button type="button" className="done-head-icon" onClick={() => setDialog("new")} aria-label="New habit">
             <Icon name="plus" size={27} />
@@ -180,19 +193,6 @@ export function HabitsPage() {
             <strong>{weekPercent}%</strong>
           </div>
         </div>
-      </section>
-
-      <section className="done-section mood-section">
-        <button
-          type="button"
-          className="done-section-head done-section-head-btn"
-          aria-expanded={moodOpen}
-          onClick={() => setMoodOpen((value) => !value)}
-        >
-          <h2>MOOD TRACKER</h2>
-          <Icon name="chevronDown" size={22} className={cx("done-section-toggle-icon", !moodOpen && "is-collapsed")} />
-        </button>
-        {moodOpen ? <MoodTracker /> : null}
       </section>
 
       <section className="done-section habits-groups-section">
@@ -327,20 +327,32 @@ export function HabitsPage() {
                               aria-expanded={isOpen}
                               onClick={() => setExpanded((value) => (value === habit.id ? null : habit.id))}
                             >
-                              <span className="done-habit-emoji" aria-hidden="true">
-                                {habitEmoji(habit)}
+                              <span
+                                className="done-habit-icon"
+                                style={{ background: `${habit.color}1f`, color: habit.color }}
+                                aria-hidden="true"
+                              >
+                                <Icon name={habitIconName(habit)} size={17} />
                               </span>
-                              <span className="done-habit-name">{habit.name}</span>
+                              <span className="today-habit-copy">
+                                <span className="done-habit-name">{habit.name}</span>
+                                <span className="today-habit-meta">
+                                  {scheduleLabel} · {progress.done}/{progress.target} this week
+                                </span>
+                              </span>
                               <span className="done-habit-count">
                                 {countToday}/{target}
                               </span>
                               {habit.time ? (
-                                <span className="done-time-pill done-habit-time">
-                                  <Icon name="sunrise" size={12} />
+                                <span className="done-habit-time-text" title={`Reminder at ${formatTime(habit.time)}`}>
                                   {formatTime(habit.time)}
                                 </span>
                               ) : null}
-                              <Icon name="chevronDown" size={16} className={cx("done-habit-chevron", isOpen && "is-open")} />
+                              <Icon
+                                name="chevronDown"
+                                size={16}
+                                className={cx("done-habit-chevron", isOpen && "is-open")}
+                              />
                             </button>
                           </div>
                         </SwipeRow>
@@ -372,7 +384,7 @@ export function HabitsPage() {
                                     )}
                                     disabled={!canToggle}
                                     aria-pressed={checked}
-                                    aria-label={`${formatWeekday(day)} ${formatDate(day)}, ${status}`}
+                                    aria-label={`${formatDate(day)}, ${status}`}
                                     onClick={() => dispatch({ type: "habit/toggle", id: habit.id, date: day })}
                                   >
                                     <span className="habit-day-label">{formatWeekday(day).slice(0, 1)}</span>
@@ -437,7 +449,7 @@ export function HabitsPage() {
                   onClick={() => setCategoryFilter((value) => (value === category.id ? "all" : category.id))}
                 >
                   <span className="habit-category-icon">
-                    <Icon name={category.icon} size={20} />
+                    <Icon name={category.icon} size={18} />
                   </span>
                   <span>
                     <strong>{category.label}</strong>
@@ -448,6 +460,22 @@ export function HabitsPage() {
             })}
           </div>
         ) : null}
+      </section>
+
+      <section className="done-section mood-section">
+        <button
+          type="button"
+          className="done-section-head done-section-head-btn"
+          aria-expanded={moodOpen}
+          onClick={() => setMoodOpen((value) => !value)}
+        >
+          <div className="done-section-title">
+            <h2>MOOD TRACKER</h2>
+            <span className="done-selected-note">Daily check-in</span>
+          </div>
+          <Icon name="chevronDown" size={22} className={cx("done-section-toggle-icon", !moodOpen && "is-collapsed")} />
+        </button>
+        {moodOpen ? <MoodTracker /> : null}
       </section>
 
       {dialog ? (
@@ -722,7 +750,7 @@ function HabitDialog({ habit, onClose }: { habit?: Habit; onClose: () => void })
         </div>
 
         <div className="form-section">
-          <p className="field-label">Emoji</p>
+          <p className="field-label">Icon</p>
           <div className="icon-grid habit-emoji-grid">
             {HABIT_ICONS.map((item) => (
               <button
@@ -731,9 +759,9 @@ function HabitDialog({ habit, onClose }: { habit?: Habit; onClose: () => void })
                 className={cx("icon-option", icon === item && "is-active")}
                 onClick={() => setIcon(item)}
                 aria-pressed={icon === item}
-                aria-label={`Choose the ${item} icon`}
+                aria-label={`Choose ${item} icon`}
               >
-                <span aria-hidden="true">{emojiForHabitIcon(item)}</span>
+                <Icon name={item} size={19} />
               </button>
             ))}
           </div>
@@ -758,7 +786,7 @@ function HabitDialog({ habit, onClose }: { habit?: Habit; onClose: () => void })
         </div>
         <div className="habit-preview">
           <span className="habit-emoji" style={{ background: `${color}1c`, color }}>
-            <span aria-hidden="true">{emojiForHabitIcon(icon)}</span>
+            <Icon name={icon} size={19} />
           </span>
           <div>
             <strong>{name.trim() || "Your new habit"}</strong>

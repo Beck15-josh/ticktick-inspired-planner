@@ -21,7 +21,6 @@ import {
   formatLongDate,
   formatMonth,
   formatTime,
-  formatWeekday,
   isSameMonth,
   isWeekend,
   monthMatrix,
@@ -36,6 +35,17 @@ import { cx } from "../lib/utils";
 const HOURS = Array.from({ length: 17 }, (_, index) => index + 6);
 const NO_EVENTS: ExternalEvent[] = [];
 const NO_IMPORTANT: ImportantEvent[] = [];
+const WEEKDAY_SHORT = new Intl.DateTimeFormat(undefined, { weekday: "short" });
+const MONTH_SHORT = new Intl.DateTimeFormat(undefined, { month: "short" });
+const HOUR_LABEL = new Intl.DateTimeFormat(undefined, { hour: "numeric" });
+
+function keyToDate(key: string): Date {
+  return new Date(Number(key.slice(0, 4)), Number(key.slice(5, 7)) - 1, Number(key.slice(8, 10)));
+}
+
+function weekdayAbbrev(key: string): string {
+  return WEEKDAY_SHORT.format(keyToDate(key));
+}
 
 function sortExternalEvents(a: ExternalEvent, b: ExternalEvent): number {
   if (a.allDay !== b.allDay) return a.allDay ? -1 : 1;
@@ -47,9 +57,7 @@ function sortImportant(a: ImportantEvent, b: ImportantEvent): number {
 }
 
 function monthAbbrev(key: string): string {
-  return new Intl.DateTimeFormat(undefined, { month: "short" }).format(
-    new Date(Number(key.slice(0, 4)), Number(key.slice(5, 7)) - 1, Number(key.slice(8, 10))),
-  );
+  return MONTH_SHORT.format(keyToDate(key));
 }
 
 /** Short list count for the mobile month dots, such as "Schoolwork (2), Personal (1)". */
@@ -75,11 +83,18 @@ export function CalendarPage() {
 
   const listMap = useMemo(() => new Map(state.lists.map((list) => [list.id, list])), [state.lists]);
   const today = todayKey();
-  const monthCells = monthMatrix(startOfMonth(anchor), weekStartsOn);
-  const week = weekDays(anchor, weekStartsOn);
-  const headerDays = weekDays(today, weekStartsOn);
+  const monthCells = useMemo(() => monthMatrix(startOfMonth(anchor), weekStartsOn), [anchor, weekStartsOn]);
+  const week = useMemo(() => weekDays(anchor, weekStartsOn), [anchor, weekStartsOn]);
+  const headerDays = useMemo(() => weekDays(today, weekStartsOn), [today, weekStartsOn]);
   // Visible dates include early daily-until-due previews without changing task records.
-  const byDate = calendarTaskMap(state.tasks, [...monthCells, ...week, anchor, selected], today);
+  const visibleDates = useMemo(
+    () => [...monthCells, ...week, anchor, selected],
+    [monthCells, week, anchor, selected],
+  );
+  const byDate = useMemo(
+    () => calendarTaskMap(state.tasks, visibleDates, today),
+    [state.tasks, visibleDates, today],
+  );
 
   // One pass over the calendars builds a day index. The month grid then does
   // simple lookups instead of filtering every event for each of its 42 cells.
@@ -111,10 +126,10 @@ export function CalendarPage() {
     return map;
   }, [state.events]);
 
-  const upcomingImportant = useMemo(() => {
-    const today = todayKey();
-    return state.events.filter((item) => item.date >= today).sort(sortImportant);
-  }, [state.events]);
+  const upcomingImportant = useMemo(
+    () => state.events.filter((item) => item.date >= today).sort(sortImportant),
+    [state.events, today],
+  );
 
   const selectedTasks = byDate.get(selected) ?? [];
   const selectedOpenTasks = selectedTasks.filter((task) => task.status !== "done");
@@ -129,16 +144,25 @@ export function CalendarPage() {
   const allDayEvents = anchorEvents.filter((event) => event.allDay);
   const dateForNew = mode === "month" ? selected : anchor;
 
+  // Moving the calendar also moves the selected day, so the day agenda never
+  // points at a date that is no longer on screen.
   const shift = (direction: number) => {
-    if (mode === "month") setAnchor(addMonths(anchor, direction));
-    else if (mode === "week") setAnchor(addDays(anchor, direction * 7));
-    else setAnchor(addDays(anchor, direction));
+    const next =
+      mode === "month" ? addMonths(anchor, direction) : mode === "week" ? addDays(anchor, direction * 7) : addDays(anchor, direction);
+    setAnchor(next);
+    setSelected(next);
+  };
+
+  const changeMode = (next: CalendarMode) => {
+    if (next === mode) return;
+    setMode(next);
+    if (next !== "month") setAnchor(selected);
   };
 
   const goToday = () => {
-    const today = todayKey();
-    setAnchor(today);
-    setSelected(today);
+    const now = todayKey();
+    setAnchor(now);
+    setSelected(now);
   };
 
   const closeAddMenu = (event: ReactMouseEvent<HTMLButtonElement>) => {
@@ -165,6 +189,7 @@ export function CalendarPage() {
   return (
     <>
       <PageHeader
+        className="cal-page-head"
         title="Calendar"
         subtitle="Your calendars and tasks, together."
         actions={
@@ -192,22 +217,24 @@ export function CalendarPage() {
           </button>
           <h2 className="cal-label">{label}</h2>
         </div>
-        <div className="segment" role="tablist" aria-label="Calendar layout">
-          {(["month", "week", "day"] as CalendarMode[]).map((item) => (
-            <button
-              key={item}
-              type="button"
-              role="tab"
-              aria-selected={mode === item}
-              className={cx(mode === item && "is-active")}
-              onClick={() => {
-                setMode(item);
-                if (item !== "month") setAnchor(item === "week" ? selected : anchor);
-              }}
-            >
-              {item[0].toUpperCase() + item.slice(1)}
-            </button>
-          ))}
+        <div className="cal-view-controls">
+          <div className="segment" role="tablist" aria-label="Calendar layout">
+            {(["month", "week", "day"] as CalendarMode[]).map((item) => (
+              <button
+                key={item}
+                type="button"
+                role="tab"
+                aria-selected={mode === item}
+                className={cx(mode === item && "is-active")}
+                onClick={() => changeMode(item)}
+              >
+                {item[0].toUpperCase() + item.slice(1)}
+              </button>
+            ))}
+          </div>
+          <Link to="/calendars" className="cal-calendars-link" aria-label="Calendars" title="Calendars">
+            <Icon name="link" size={18} />
+          </Link>
         </div>
       </div>
 
@@ -217,9 +244,7 @@ export function CalendarPage() {
             <div className="month-cal-days" role="row">
               {headerDays.map((day) => (
                 <span key={day} role="columnheader">
-                  {new Intl.DateTimeFormat(undefined, { weekday: "short" }).format(
-                    new Date(Number(day.slice(0, 4)), Number(day.slice(5, 7)) - 1, Number(day.slice(8, 10))),
-                  )}
+                  {weekdayAbbrev(day)}
                 </span>
               ))}
             </div>
@@ -247,7 +272,7 @@ export function CalendarPage() {
                     className={cx(
                       "month-cell",
                       !isSameMonth(key, anchor) && "is-outside",
-                      key === todayKey() && "is-today",
+                      key === today && "is-today",
                       key === selected && "is-selected",
                       isWeekend(key) && "is-weekend",
                     )}
@@ -358,6 +383,12 @@ export function CalendarPage() {
                               style={{ background: listMap.get(task.listId)?.color ?? "var(--line-strong)" }}
                             />
                           ))}
+                        </div>
+                      ) : null}
+                      {dayEvents.length || dayImportant.length ? (
+                        <div className="month-cell-markers" aria-hidden="true">
+                          {dayImportant.length ? <span className="month-marker is-important" /> : null}
+                          {dayEvents.length ? <span className="month-marker is-event" /> : null}
                         </div>
                       ) : null}
                       {extra > 0 ? (
@@ -560,18 +591,19 @@ export function CalendarPage() {
             return (
               <section
                 key={key}
-                className={cx("week-col", key === todayKey() && "is-today", isWeekend(key) && "is-weekend")}
+                className={cx("week-col", key === today && "is-today", isWeekend(key) && "is-weekend")}
               >
                 <button
                   type="button"
                   className="week-col-head"
+                  aria-label={`Open ${formatLongDate(key)} in day view`}
                   onClick={() => {
                     setAnchor(key);
                     setSelected(key);
                     setMode("day");
                   }}
                 >
-                  <span>{formatWeekday(key)}</span>
+                  <span>{weekdayAbbrev(key)}</span>
                   <strong>{dayNumber(key)}</strong>
                 </button>
                 <div className="week-col-tasks">
@@ -737,13 +769,11 @@ export function CalendarPage() {
                 if (hour === HOURS[HOURS.length - 1]) return eventHour >= HOURS[HOURS.length - 1];
                 return eventHour === hour;
               });
-              const isNow = anchor === todayKey() && new Date().getHours() === hour;
+              const isNow = anchor === today && new Date().getHours() === hour;
               return (
                 <div className={cx("day-hour", isNow && "is-now")} key={hour}>
                   <span className="day-hour-label">
-                    {new Intl.DateTimeFormat(undefined, { hour: "numeric" }).format(
-                      new Date(2020, 0, 1, hour, 0),
-                    )}
+                    {HOUR_LABEL.format(new Date(2020, 0, 1, hour, 0))}
                   </span>
                   <div className="day-hour-slot">
                     {hourEvents.map((calendarEvent) => (

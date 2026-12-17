@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import type { ImportantEvent, Task } from "../types";
+import type { ImportantEvent } from "../types";
 import type { ExternalEvent } from "../calendar/types";
 import { useApp } from "../state/AppContext";
 import {
@@ -30,10 +30,11 @@ import {
   habitDailyTarget,
   habitWeekProgress,
 } from "../lib/habits";
-import { habitEmoji } from "../lib/entityIcons";
+import { habitIconName } from "../lib/entityIcons";
 import {
   dayNumber,
   formatDate,
+  formatLongDate,
   formatTime,
   formatWeekday,
   relativeDay,
@@ -44,19 +45,13 @@ import {
 import { habitTimeIcon } from "../lib/done";
 import { openMobileNav, openSearchPalette, openYearReview } from "../lib/uiEvents";
 import { sortByTime } from "../lib/recurrence";
-import { completionMessage } from "../lib/taskText";
 import { cx } from "../lib/utils";
 
 type TodayEntry =
-  | { key: string; kind: "task"; task: Task }
   | { key: string; kind: "event"; event: ExternalEvent }
   | { key: string; kind: "important"; item: ImportantEvent };
 
 function entryTime(entry: TodayEntry): number {
-  if (entry.kind === "task") {
-    if (entry.task.status !== "done" && entry.task.dueDate && entry.task.dueDate < todayKey()) return -1;
-    return entry.task.dueTime ? timeToMinutes(entry.task.dueTime) : 0;
-  }
   if (entry.kind === "event") {
     return entry.event.allDay || !entry.event.startTime ? 0 : timeToMinutes(entry.event.startTime);
   }
@@ -67,7 +62,7 @@ export function TodayPage() {
   const today = todayKey();
   const { state, dispatch } = useApp();
   const { eventsOnDate } = useCalendar();
-  const { openNew, openTask } = useTaskDialog();
+  const { openTask } = useTaskDialog();
   const { notify } = useToast();
   const navigate = useNavigate();
 
@@ -103,7 +98,7 @@ export function TodayPage() {
     return [...overdue, ...due];
   }, [state.tasks, selectedDate, today]);
 
-  const calendarEvents = eventsOnDate(selectedDate);
+  const calendarEvents = useMemo(() => eventsOnDate(selectedDate), [eventsOnDate, selectedDate]);
   const importantToday = useMemo(
     () =>
       state.events
@@ -114,7 +109,6 @@ export function TodayPage() {
 
   const entries = useMemo<TodayEntry[]>(() => {
     const list: TodayEntry[] = [
-      ...dayTasks.map((task): TodayEntry => ({ key: `task-${task.id}`, kind: "task", task })),
       ...calendarEvents.map((event): TodayEntry => ({ key: `event-${event.id}`, kind: "event", event })),
       ...importantToday.map((item): TodayEntry => ({ key: `important-${item.id}`, kind: "important", item })),
     ];
@@ -123,9 +117,9 @@ export function TodayPage() {
       if (timeDiff !== 0) return timeDiff;
       return a.key.localeCompare(b.key);
     });
-  }, [dayTasks, calendarEvents, importantToday]);
+  }, [calendarEvents, importantToday]);
 
-  const visibleEntries = showAllEvents ? entries : entries.slice(0, 6);
+  const visibleEntries = showAllEvents ? entries : entries.slice(0, 4);
 
   const dayHabits = useMemo(() => {
     if (selectedDate === today) return state.habits;
@@ -136,11 +130,6 @@ export function TodayPage() {
         habit.log.includes(selectedDate),
     );
   }, [state.habits, selectedDate, today]);
-
-  const toggleTask = (task: Task) => {
-    dispatch({ type: "task/toggle", id: task.id });
-    if (task.status !== "done") notify(completionMessage(task), { tone: "success" });
-  };
 
   const toggleHabit = (habit: (typeof state.habits)[number]) => {
     const target = habitDailyTarget(habit);
@@ -162,13 +151,14 @@ export function TodayPage() {
   };
 
   const overview = useMemo(() => todayOverview(state, today), [state, today]);
-  const focusToday = focusMinutesToday(state);
-  const habitsToday = habitDoneToday(state, today);
+  const focusToday = useMemo(() => focusMinutesToday(state), [state]);
+  const habitsToday = useMemo(() => habitDoneToday(state, today), [state, today]);
   const todayTasksForViews = useMemo(
     () => [...overview.overdue, ...sortByTime(overview.openDueToday), ...sortByTime(overview.early)],
     [overview],
   );
   const planTasks = selectedDate === today ? todayTasksForViews : dayTasks;
+  const taskAddDefaults = useMemo(() => ({ dueDate: selectedDate }), [selectedDate]);
   const nextDeadlines = useMemo(() => upcomingTasks(state).slice(0, 4), [state]);
 
   const year = String(new Date().getFullYear());
@@ -205,20 +195,25 @@ export function TodayPage() {
         </div>
         <div className="today-hero-content">
           <div className="today-hero-top">
-            <h1>
-              <button type="button" onClick={() => setSelectedDate(today)} aria-label="Back to today">
-                Today
-              </button>
-            </h1>
+            <div className="today-hero-title">
+              <h1>
+                <button type="button" onClick={() => setSelectedDate(today)} aria-label="Back to today">
+                  Today
+                </button>
+              </h1>
+              <p className="today-hero-date">
+                {selectedDate === today ? formatLongDate(today) : formatLongDate(selectedDate)}
+              </p>
+            </div>
             <div className="today-hero-actions">
               <button type="button" onClick={openMobileNav} aria-label="Open all sections">
-                <Icon name="menu" size={26} />
+                <Icon name="menu" size={22} />
               </button>
               <button type="button" onClick={() => setPickerOpen(true)} aria-label="Select day">
-                <Icon name="calendar" size={26} />
+                <Icon name="calendar" size={22} />
               </button>
               <button type="button" onClick={openSearchPalette} aria-label="Search">
-                <Icon name="search" size={26} />
+                <Icon name="search" size={22} />
               </button>
             </div>
           </div>
@@ -226,7 +221,6 @@ export function TodayPage() {
             <button type="button" className="hero-promo is-year" onClick={openYearReview}>
               <Icon name="sparkle" size={14} />
               <span>My {year}</span>
-              <span aria-hidden="true">🌲</span>
             </button>
             <button type="button" className="hero-promo is-flow" onClick={() => navigate("/focus")}>
               <span className="hero-flow-dot" aria-hidden="true">
@@ -265,6 +259,25 @@ export function TodayPage() {
             placeholder={selectedDate === today ? "Add something for today…" : "Add something for this day…"}
           />
           <div className="today-meter" role="group" aria-label="Today's progress">
+            <div className="today-meter-top">
+              <span className="today-meter-label">Daily progress</span>
+              <span className="today-meter-fraction">
+                {overview.total ? `${overview.done} of ${overview.total} done · ${overview.progress}%` : "Nothing scheduled today"}
+              </span>
+            </div>
+            <div
+              className="today-meter-track"
+              role="progressbar"
+              aria-label="Today's scheduled tasks completed"
+              aria-valuemin={0}
+              aria-valuemax={Math.max(overview.total, 1)}
+              aria-valuenow={overview.total ? overview.done : 0}
+              aria-valuetext={
+                overview.total ? `${overview.done} of ${overview.total} scheduled tasks completed` : "Nothing scheduled today"
+              }
+            >
+              <span style={{ width: `${overview.progress}%` }} />
+            </div>
             <div className="today-meter-copy">
               <span className="today-meter-stat">
                 <strong>{overview.openDueToday.length}</strong> due today
@@ -278,33 +291,44 @@ export function TodayPage() {
                 <strong>{overview.overdue.length}</strong> overdue
               </span>
               <span className="today-meter-stat">
-                <strong>{overview.completedToday}</strong> completed
-              </span>
-              {focusToday > 0 ? (
-                <span className="today-meter-focus">
-                  <Icon name="timer" size={12} /> {focusToday}m
-                </span>
-              ) : null}
-            </div>
-            <div className="today-meter-progress">
-              <div
-                className="today-meter-track"
-                role="progressbar"
-                aria-label="Today's scheduled tasks completed"
-                aria-valuemin={0}
-                aria-valuemax={Math.max(overview.total, 1)}
-                aria-valuenow={overview.total ? overview.done : 0}
-                aria-valuetext={
-                  overview.total ? `${overview.done} of ${overview.total} scheduled tasks completed` : "Nothing scheduled today"
-                }
-              >
-                <span style={{ width: `${overview.progress}%` }} />
-              </div>
-              <span className="today-meter-fraction" aria-hidden="true">
-                {overview.total > 0 ? `${overview.done} of ${overview.total} today` : "Nothing scheduled today"}
+                <strong>{overview.completedToday}</strong> completed today
               </span>
             </div>
           </div>
+        </section>
+
+        <section className="done-section today-plan-section" aria-label="Task views">
+          <header className="done-section-head">
+            <div className="done-section-title">
+              <h2>TASKS</h2>
+              {selectedDate !== today ? <span className="done-selected-note">{formatWeekday(selectedDate)}</span> : null}
+            </div>
+            <button
+              type="button"
+              className="done-section-toggle"
+              aria-expanded={planOpen}
+              aria-label={planOpen ? "Collapse tasks" : "Expand tasks"}
+              onClick={() => setPlanOpen((value) => !value)}
+            >
+              <Icon name="chevronDown" size={22} className={cx(!planOpen && "is-collapsed")} />
+            </button>
+          </header>
+          {planOpen ? (
+            <div className="done-section-body today-plan-body">
+              <TaskViews
+                tasks={planTasks}
+                showList
+                earlyInToday={selectedDate === today}
+                emptyTitle={selectedDate === today ? "Today is clear" : "Nothing scheduled"}
+                emptyHint={
+                  selectedDate === today
+                    ? "Nothing is due today. Add a task or an assignment, or take a break."
+                    : "Add a task for this day, or pick another date above."
+                }
+                addDefaults={taskAddDefaults}
+              />
+            </div>
+          ) : null}
         </section>
 
         <div className="done-today-grid">
@@ -334,52 +358,17 @@ export function TodayPage() {
                 {visibleEntries.length > 0 ? (
                   <ul className="done-event-list">
                     {visibleEntries.map((entry) => {
-                      if (entry.kind === "task") {
-                        const { task } = entry;
-                        const done = task.status === "done";
-                        const overdue = !done && task.dueDate !== null && task.dueDate < today;
-                        return (
-                          <li key={entry.key} className={cx("done-event-card", done && "is-done")}>
-                            <button
-                              type="button"
-                              className={cx("done-event-check", done && "is-filled")}
-                              aria-label={done ? `Reopen ${task.title}` : `Complete ${task.title}`}
-                              aria-pressed={done}
-                              onClick={() => toggleTask(task)}
-                            >
-                              <Icon name="check" size={15} />
-                            </button>
-                            <div className="done-event-body">
-                              <button type="button" className="done-event-title" onClick={() => openTask(task)}>
-                                {task.title}
-                              </button>
-                              <div className="done-event-meta">
-                                <span className="done-time-pill">
-                                  <Icon name="clock" size={12} />
-                                  {task.dueTime ? formatTime(task.dueTime) : "All day"}
-                                </span>
-                                {task.kind === "assignment" ? (
-                                  <span className="done-time-pill is-assignment">
-                                    <Icon name="book" size={12} /> Assignment
-                                  </span>
-                                ) : null}
-                                {overdue ? <span className="done-time-pill is-overdue">Overdue</span> : null}
-                              </div>
-                            </div>
-                          </li>
-                        );
-                      }
                       if (entry.kind === "event") {
                         const { event } = entry;
                         return (
                           <li key={entry.key} className="done-event-card is-event">
                             <button
                               type="button"
-                              className="done-event-check is-filled"
+                              className="done-event-mark is-event"
                               aria-label={`Open ${event.title}`}
                               onClick={() => setEventDetail(event)}
                             >
-                              <Icon name="check" size={15} />
+                              <Icon name={event.isCanvas ? "book" : "calendar"} size={16} />
                             </button>
                             <div className="done-event-body">
                               <button type="button" className="done-event-title" onClick={() => setEventDetail(event)}>
@@ -394,6 +383,8 @@ export function TodayPage() {
                                   <span className="done-time-pill is-assignment">
                                     <Icon name="book" size={12} /> Canvas
                                   </span>
+                                ) : event.calendarName ? (
+                                  <span className="done-time-pill">{event.calendarName}</span>
                                 ) : null}
                               </div>
                             </div>
@@ -402,14 +393,14 @@ export function TodayPage() {
                       }
                       const { item } = entry;
                       return (
-                        <li key={entry.key} className="done-event-card is-event">
+                        <li key={entry.key} className="done-event-card is-important">
                           <button
                             type="button"
-                            className="done-event-check is-filled"
+                            className="done-event-mark is-important"
                             aria-label={`Open ${item.title}`}
                             onClick={() => setImportantDetail({ event: item, date: item.date })}
                           >
-                            <Icon name="flag" size={15} />
+                            <Icon name="flag" size={16} />
                           </button>
                           <div className="done-event-body">
                             <button
@@ -424,7 +415,7 @@ export function TodayPage() {
                                 <Icon name="clock" size={12} />
                                 {item.time ? formatTime(item.time) : "All day"}
                               </span>
-                              <span className="done-time-pill">Important date</span>
+                              <span className="done-time-pill is-important">Important date</span>
                             </div>
                           </div>
                         </li>
@@ -437,26 +428,22 @@ export function TodayPage() {
                       <Icon name="calendar" size={20} />
                     </span>
                     <div>
-                      <strong>Nothing scheduled</strong>
-                      <p>Keep the space open, or add one small thing for this day.</p>
+                      <strong>No events on this day</strong>
+                      <p>Calendar events and important dates for this day appear here.</p>
                     </div>
-                    <button
-                      type="button"
-                      className="done-empty-add"
-                      onClick={() => openNew({ dueDate: selectedDate })}
-                    >
-                      <Icon name="plus" size={14} /> Add
-                    </button>
+                    <Link to="/calendar" className="done-empty-add">
+                      <Icon name="calendar" size={14} /> Calendar
+                    </Link>
                   </div>
                 )}
 
-                {entries.length > 6 ? (
+                {entries.length > 4 ? (
                   <button
                     type="button"
                     className="done-show-more"
                     onClick={() => setShowAllEvents((value) => !value)}
                   >
-                    {showAllEvents ? "Show fewer" : `Show ${entries.length - 6} more`}
+                    {showAllEvents ? "Show fewer" : `Show ${entries.length - 4} more`}
                   </button>
                 ) : null}
               </div>
@@ -526,8 +513,12 @@ export function TodayPage() {
                             </span>
                           </button>
                           <button type="button" className="done-habit-main" onClick={() => navigate("/habits")}>
-                            <span className="done-habit-emoji" aria-hidden="true">
-                              {habitEmoji(habit)}
+                            <span
+                              className="done-habit-icon"
+                              style={{ background: `${habit.color}1f`, color: habit.color }}
+                              aria-hidden="true"
+                            >
+                              <Icon name={habitIconName(habit)} size={17} />
                             </span>
                             <span className="today-habit-copy">
                               <span className="done-habit-name">{habit.name}</span>
@@ -567,40 +558,6 @@ export function TodayPage() {
             ) : null}
           </section>
         </div>
-
-        <section className="done-section today-plan-section" aria-label="Task views">
-          <header className="done-section-head">
-            <div className="done-section-title">
-              <h2>TASKS</h2>
-              {selectedDate !== today ? <span className="done-selected-note">{formatWeekday(selectedDate)}</span> : null}
-            </div>
-            <button
-              type="button"
-              className="done-section-toggle"
-              aria-expanded={planOpen}
-              aria-label={planOpen ? "Collapse tasks" : "Expand tasks"}
-              onClick={() => setPlanOpen((value) => !value)}
-            >
-              <Icon name="chevronDown" size={22} className={cx(!planOpen && "is-collapsed")} />
-            </button>
-          </header>
-          {planOpen ? (
-            <div className="done-section-body today-plan-body">
-              <TaskViews
-                tasks={planTasks}
-                showList
-                earlyInToday={selectedDate === today}
-                emptyTitle={selectedDate === today ? "Today is clear" : "Nothing scheduled"}
-                emptyHint={
-                  selectedDate === today
-                    ? "Nothing is due today. Add a task or an assignment, or take a break."
-                    : "Add a task for this day, or pick another date above."
-                }
-                addDefaults={{ dueDate: selectedDate }}
-              />
-            </div>
-          ) : null}
-        </section>
 
         <div className="today-extras">
           <section className="done-card today-extras-card">

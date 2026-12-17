@@ -1,5 +1,5 @@
 /* Tempo service worker: offline app shell with a network-first navigation. */
-const CACHE_NAME = "tempo-shell-v6";
+const CACHE_NAME = "tempo-shell-v7";
 const PRECACHE = [
   "./",
   "./index.html",

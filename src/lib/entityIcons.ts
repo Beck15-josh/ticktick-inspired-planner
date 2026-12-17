@@ -21,6 +21,7 @@ const LEGACY_HABIT_ICONS: Record<string, string> = {
   "🌱": "sprout",
   "💧": "droplet",
   "📖": "book",
+  "📚": "book",
   "🏃": "run",
   "🧘": "lotus",
   "☀️": "sun",

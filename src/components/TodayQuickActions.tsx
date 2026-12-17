@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { QuickAdd } from "./QuickAdd";
 import { Icon } from "./Icon";
 import { useTaskDialog } from "./TaskDialog";
 import { openYearReview } from "../lib/uiEvents";
@@ -19,14 +18,11 @@ export function TodayQuickActions({ dueDate }: { dueDate: string }) {
       {open ? (
         <div className="today-quick-tray" id="today-quick-tray">
           <div className="today-quick-tray-head">
-            <span>
-              <span className="done-new-badge">NEW</span> Task Quick Actions
-            </span>
+            <span>Quick actions</span>
             <button type="button" className="icon-btn tiny" onClick={() => setOpen(false)} aria-label="Close quick actions">
               <Icon name="close" size={15} />
             </button>
           </div>
-          <QuickAdd dueDate={dueDate} placeholder="Add something for this day…" />
           <div className="today-quick-grid">
             <button
               type="button"
@@ -80,8 +76,8 @@ export function TodayQuickActions({ dueDate }: { dueDate: string }) {
         aria-controls="today-quick-tray"
         onClick={() => setOpen((value) => !value)}
       >
-        <span className="done-new-badge">NEW</span>
-        <span>Task Quick Actions</span>
+        <Icon name="sliders" size={15} />
+        <span>Quick actions</span>
         <Icon name="chevronDown" size={16} className={cx("quick-toggle-chevron", open && "is-open")} />
       </button>
     </div>

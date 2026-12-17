@@ -13,7 +13,7 @@ import {
   toKey,
   todayKey,
 } from "./date";
-import { habitEmoji } from "./entityIcons";
+import { habitIconName } from "./entityIcons";
 
 export const SCENERIES: { id: SceneryId; label: string; hint: string }[] = [
   { id: "dusk", label: "Dusk peaks", hint: "Warm sunset mountains" },
@@ -26,12 +26,12 @@ export function normalizeScenery(value: unknown): SceneryId {
   return value === "dusk" || value === "dawn" || value === "forest" || value === "night" ? value : "forest";
 }
 
-export const MOOD_OPTIONS: { value: number; emoji: string; label: string }[] = [
-  { value: 1, emoji: "😞", label: "Rough" },
-  { value: 2, emoji: "😕", label: "Low" },
-  { value: 3, emoji: "😐", label: "Okay" },
-  { value: 4, emoji: "😊", label: "Good" },
-  { value: 5, emoji: "🤩", label: "Great" },
+export const MOOD_OPTIONS: { value: number; label: string }[] = [
+  { value: 1, label: "Rough" },
+  { value: 2, label: "Low" },
+  { value: 3, label: "Okay" },
+  { value: 4, label: "Good" },
+  { value: 5, label: "Great" },
 ];
 
 export const ENERGY_OPTIONS: { value: number; label: string }[] = [
@@ -620,11 +620,11 @@ export interface YearReviewData {
   busiestDay: { date: string; label: string; count: number } | null;
   bestMonth: { label: string; count: number } | null;
   habitsCheckins: number;
-  bestHabit: { name: string; emoji: string; count: number } | null;
+  bestHabit: { name: string; icon: string; count: number } | null;
   focusMinutes: number;
   focusSessions: number;
   averageMood: number | null;
-  topMood: { emoji: string; label: string } | null;
+  topMood: { mood: number; label: string } | null;
 }
 
 export function buildYearReview(state: AppState, year: string): YearReviewData {
@@ -668,7 +668,7 @@ export function buildYearReview(state: AppState, year: string): YearReviewData {
     const count = habit.log.filter((date) => date.startsWith(`${year}-`)).length;
     habitsCheckins += count;
     if (count > 0 && (!bestHabit || count > bestHabit.count)) {
-      bestHabit = { name: habit.name, emoji: habitEmoji(habit), count };
+      bestHabit = { name: habit.name, icon: habitIconName(habit), count };
     }
   });
 
@@ -678,7 +678,8 @@ export function buildYearReview(state: AppState, year: string): YearReviewData {
   const averageMood = moods.length
     ? moods.reduce((total, entry) => total + entry.mood, 0) / moods.length
     : null;
-  const topMood = averageMood !== null ? moodOption(Math.round(averageMood)) : null;
+  const topMoodOption = averageMood !== null ? moodOption(Math.round(averageMood)) : null;
+  const topMood = topMoodOption ? { mood: topMoodOption.value, label: topMoodOption.label } : null;
 
   return {
     year,

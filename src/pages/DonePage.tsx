@@ -87,7 +87,7 @@ export function DonePage() {
         <h1 className="done-wordmark">Progress</h1>
         <div className="done-head-actions">
           <button type="button" className="done-head-icon" onClick={openMobileNav} aria-label="Open all sections">
-            <Icon name="grid" size={23} />
+            <Icon name="menu" size={22} />
           </button>
           <Link to="/settings" className="done-head-icon" aria-label="Settings">
             <Icon name="settings" size={25} />

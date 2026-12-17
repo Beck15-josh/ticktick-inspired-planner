@@ -297,33 +297,35 @@
 
   .bottom-dock {
     display: flex;
-    align-items: center;
-    gap: 10px;
+    justify-content: center;
     position: fixed;
     left: 0;
     right: 0;
     bottom: 0;
     z-index: 55;
-    padding: 0 14px calc(10px + var(--safe-bottom));
+    padding: 0 calc(12px + env(safe-area-inset-right, 0px)) calc(8px + var(--safe-bottom))
+      calc(12px + env(safe-area-inset-left, 0px));
     pointer-events: none;
   }
 
   .bottom-dock .bottom-nav {
-    display: flex;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 58px minmax(0, 1fr) minmax(0, 1fr);
+    align-items: center;
+    gap: 2px;
     position: relative;
     left: auto;
     right: auto;
     bottom: auto;
-    flex: 1;
+    width: 100%;
+    max-width: 440px;
     min-width: 0;
     height: 64px;
     z-index: auto;
-    padding: 4px;
-    gap: 2px;
-    align-items: stretch;
+    padding: 5px 6px;
     background: var(--dock-bg);
     border: 1px solid var(--dock-border);
-    border-radius: 34px;
+    border-radius: 32px;
     box-shadow: var(--dock-shadow);
     backdrop-filter: saturate(1.6) blur(22px);
     -webkit-backdrop-filter: saturate(1.6) blur(22px);
@@ -331,22 +333,22 @@
   }
 
   .bottom-dock .bottom-nav-item {
-    flex: 1;
     min-width: 0;
+    height: 100%;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 3px;
+    gap: 4px;
     padding: 0;
-    border-radius: 29px;
-    color: var(--dock-ink);
-    font-size: 11px;
-    font-weight: 650;
-    letter-spacing: -0.005em;
+    border-radius: 20px;
+    color: var(--muted);
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0;
     line-height: 1;
     position: relative;
-    transition: background-color 0.18s var(--ease), color 0.18s var(--ease);
+    transition: background-color 0.18s var(--ease), color 0.18s var(--ease), transform 0.14s var(--ease);
   }
 
   .bottom-dock .bottom-nav-item::before {
@@ -354,7 +356,7 @@
   }
 
   .bottom-dock .bottom-nav-item:active {
-    transform: scale(0.96);
+    transform: scale(0.95);
   }
 
   .bottom-dock .bottom-nav-item svg {
@@ -363,9 +365,10 @@
     position: relative;
     z-index: 1;
     stroke-width: 1.9;
+    transition: stroke-width 0.16s var(--ease), transform 0.18s var(--ease);
   }
 
-  .bottom-dock .bottom-nav-item span {
+  .bottom-dock .bottom-nav-item .bottom-nav-label {
     position: relative;
     z-index: 1;
     line-height: 1.05;
@@ -373,32 +376,35 @@
   }
 
   .bottom-dock .bottom-nav-item.is-active {
-    background: var(--dock-active-bg);
-    color: var(--dock-active-ink);
-    font-weight: 750;
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-weight: 700;
+  }
+
+  .bottom-dock .bottom-nav-item.is-active svg {
+    stroke-width: 2.15;
+    transform: translateY(-1px);
   }
 
   .bottom-add {
     pointer-events: auto;
-    flex: none;
     display: grid;
     place-items: center;
-    width: 64px;
-    height: 64px;
+    width: 50px;
+    height: 50px;
+    margin: 0 auto;
     border-radius: 50%;
-    background: var(--dock-add-bg);
-    color: var(--dock-add-ink);
-    border: 1px solid var(--dock-border);
-    box-shadow: var(--dock-shadow);
-    backdrop-filter: saturate(1.6) blur(22px);
-    -webkit-backdrop-filter: saturate(1.6) blur(22px);
+    background: var(--accent);
+    color: var(--accent-ink);
+    border: 0;
+    box-shadow: 0 6px 16px -4px color-mix(in srgb, var(--accent) 48%, transparent);
     transition: transform 0.14s var(--ease), background-color 0.16s var(--ease);
   }
   .bottom-add:hover {
-    background: var(--surface-3);
+    background: var(--accent-strong);
   }
   .bottom-add:active {
-    transform: scale(0.94);
+    transform: scale(0.92);
   }
 }
 
@@ -3974,20 +3980,22 @@
   .done-summary-label svg {
     display: none;
   }
-  .bottom-dock {
-    gap: 8px;
-    padding-left: 10px;
-    padding-right: 10px;
+  .bottom-dock .bottom-nav {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 52px minmax(0, 1fr) minmax(0, 1fr);
+    height: 60px;
+    padding: 4px 5px;
   }
   .bottom-dock .bottom-nav-item {
     font-size: 10px;
+    gap: 3px;
+  }
+  .bottom-dock .bottom-nav-item svg {
+    width: 20px;
+    height: 20px;
   }
   .bottom-add {
-    width: 58px;
-    height: 58px;
-  }
-  .bottom-dock .bottom-nav {
-    height: 58px;
+    width: 46px;
+    height: 46px;
   }
 }
 
@@ -3995,5 +4003,1399 @@
   .today-quick-tray,
   .year-review-body {
     animation: none;
+  }
+}
+
+/* ---------------------------------------------
+   Refinement pass — calmer hierarchy, mobile fit
+---------------------------------------------- */
+.done-section {
+  margin-top: 16px;
+}
+
+.done-section-head {
+  padding: 2px;
+}
+
+.done-section-head h2,
+.done-section-head-btn h2 {
+  font-size: 12.5px;
+  font-weight: 750;
+  letter-spacing: 0.075em;
+  color: var(--ink-2);
+}
+
+.done-section-head-btn {
+  padding: 6px 2px;
+}
+
+.done-section-head-btn h2 {
+  color: var(--done-muted);
+}
+
+.done-section-toggle {
+  width: 32px;
+  height: 32px;
+}
+
+.done-section-toggle svg,
+.done-section-toggle-icon {
+  width: 20px;
+  height: 20px;
+}
+
+.done-section-body {
+  margin-top: 6px;
+}
+
+.done-selected-note {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--muted);
+}
+
+.done-selected-chip {
+  height: 24px;
+  padding: 0 9px;
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.done-page-head h1,
+.done-wordmark {
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+
+.done-empty-card {
+  padding: 13px;
+  gap: 11px;
+  border-radius: 16px;
+}
+
+.done-empty-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+}
+
+.done-empty-card strong {
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.done-empty-card p {
+  font-size: 12px;
+}
+
+.done-empty-add {
+  height: 32px;
+  padding: 0 11px;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+/* Today: calmer hero and controls that do not compete with the day. */
+.today-hero {
+  min-height: 232px;
+}
+
+.today-hero-content {
+  min-height: 232px;
+  padding: calc(var(--safe-top) + 26px) 18px 38px;
+}
+
+.today-hero-title {
+  min-width: 0;
+}
+
+.today-hero-top {
+  gap: 10px;
+}
+
+.today-hero-top h1 button {
+  padding: 0 2px 2px 0;
+  font-size: 34px;
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  line-height: 1;
+  text-shadow: 0 2px 14px rgba(10, 20, 16, 0.28);
+}
+
+.today-hero-date {
+  margin-top: 6px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: rgba(255, 255, 255, 0.86);
+  text-shadow: 0 1px 8px rgba(10, 20, 16, 0.3);
+}
+
+.today-hero-actions {
+  gap: 4px;
+  padding-top: 0;
+}
+
+.today-hero-actions button {
+  width: 36px;
+  height: 36px;
+  background: rgba(10, 18, 14, 0.24);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  filter: none;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+.today-hero-actions button:hover {
+  background: rgba(10, 18, 14, 0.36);
+}
+
+.today-hero-promos {
+  justify-content: flex-start;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 16px;
+}
+
+.hero-promo {
+  height: 36px;
+  padding: 0 12px;
+  gap: 6px;
+  border-radius: 999px;
+  background: rgba(10, 18, 14, 0.3);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: #ffffff;
+  font-family: var(--font-ui);
+  font-size: 12.5px;
+  font-weight: 650;
+  letter-spacing: -0.005em;
+  box-shadow: none;
+  transform: none;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+.hero-promo.is-year,
+.hero-promo.is-flow {
+  background: rgba(10, 18, 14, 0.3);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: #ffffff;
+  box-shadow: none;
+  transform: none;
+}
+
+.hero-flow-dot {
+  width: 20px;
+  height: 20px;
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+/* Date strip: the current day and the selected day read differently. */
+.date-tile {
+  gap: 4px;
+  border-width: 1px;
+  border-radius: 16px;
+  background: var(--done-tile-bg);
+  border-color: var(--done-tile-border);
+}
+
+.date-tile-day {
+  font-size: 10.5px;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+  color: var(--done-tile-day);
+}
+
+.date-tile-num {
+  font-family: var(--font-ui);
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--done-tile-num);
+}
+
+.date-tile.is-today:not(.is-selected) {
+  border-color: color-mix(in srgb, var(--accent) 48%, var(--line));
+  background: var(--accent-soft);
+}
+
+.date-tile.is-today:not(.is-selected) .date-tile-day,
+.date-tile.is-today:not(.is-selected) .date-tile-num {
+  color: var(--accent);
+}
+
+.date-tile.is-selected {
+  background: var(--accent);
+  border-color: var(--accent);
+  box-shadow: 0 8px 16px -8px color-mix(in srgb, var(--accent) 60%, transparent);
+}
+
+.date-tile.is-selected .date-tile-day {
+  color: var(--accent-ink);
+  opacity: 0.8;
+}
+
+.date-tile.is-selected .date-tile-num {
+  color: var(--accent-ink);
+}
+
+/* Today overview, progress and quick actions. */
+.today-overview-card {
+  gap: 10px;
+}
+
+.today-overview-card .quick-add-form {
+  margin: 0;
+}
+
+.today-overview-card .quick-add {
+  min-height: 46px;
+  margin-bottom: 0;
+  border-radius: 13px;
+}
+
+.today-meter {
+  margin: 0;
+  gap: 7px;
+}
+
+.today-meter-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.today-meter-label {
+  font-size: 10.5px;
+  font-weight: 750;
+  letter-spacing: 0.075em;
+  text-transform: uppercase;
+  color: var(--done-muted);
+}
+
+.today-meter-fraction {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.today-meter-track {
+  flex: none;
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--done-pill);
+  overflow: hidden;
+}
+
+.today-meter-track span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+  transition: width 0.35s var(--ease);
+}
+
+.today-meter-copy {
+  margin-top: 1px;
+  gap: 4px 12px;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.today-meter-stat strong {
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.today-meter-stat.is-overdue strong {
+  color: var(--danger);
+}
+
+.today-quick-slot {
+  padding: 16px 0 4px;
+}
+
+.today-quick-toggle {
+  height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  box-shadow: none;
+  font-size: 12.5px;
+  font-weight: 650;
+  color: var(--ink-2);
+}
+
+.today-quick-toggle .quick-toggle-chevron {
+  color: var(--muted);
+}
+
+.today-quick-tray {
+  border-radius: 18px;
+  box-shadow: var(--shadow-md);
+}
+
+.today-quick-tray-head {
+  font-weight: 650;
+}
+
+/* Events on Today: compact rows with a clear type mark. */
+.done-event-list {
+  gap: 8px;
+}
+
+.done-event-card {
+  align-items: center;
+  gap: 11px;
+  padding: 11px 13px;
+  border-radius: 16px;
+  background: var(--done-card);
+  border: 1px solid var(--done-card-border);
+}
+
+.done-event-mark {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+  transition: transform 0.12s var(--ease);
+}
+
+.done-event-mark.is-event {
+  background: var(--accent-tint);
+  color: var(--accent);
+}
+
+.done-event-mark.is-important {
+  background: var(--warning-soft);
+  color: var(--warning);
+}
+
+.done-event-mark:active {
+  transform: scale(0.94);
+}
+
+.done-event-title {
+  font-size: 15px;
+  font-weight: 650;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+}
+
+.done-event-meta {
+  margin-top: 5px;
+  gap: 5px;
+}
+
+.done-time-pill {
+  min-height: 23px;
+  padding: 2px 8px;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.done-time-pill.is-important {
+  background: var(--warning-soft);
+  color: var(--warning);
+}
+
+.done-show-more {
+  margin-top: 8px;
+  padding: 7px 13px;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+/* Habit rows share one icon tile style on Today and Habits. */
+.done-habit-row {
+  gap: 6px;
+  padding: 9px 11px 9px 10px;
+  border-radius: 16px;
+}
+
+.done-habit-check {
+  width: 36px;
+  height: 36px;
+}
+
+.done-habit-main {
+  gap: 8px;
+  min-height: 42px;
+}
+
+.done-habit-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+}
+
+.done-habit-row .done-habit-main {
+  padding-left: 2px;
+}
+
+.done-habit-name {
+  font-size: 15.5px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+.done-habit-row.is-rest .done-habit-icon,
+.done-habit-card.is-rest .done-habit-icon {
+  opacity: 0.55;
+}
+
+.today-habit-copy {
+  gap: 1px;
+}
+
+.today-habit-meta {
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.done-habit-count {
+  font-size: 12.5px;
+  font-weight: 650;
+}
+
+.done-habit-time {
+  min-height: 24px;
+  padding: 2px 7px;
+  font-size: 11px;
+}
+
+.done-habit-time-text {
+  flex: none;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.done-habit-row .today-habit-copy .done-habit-name {
+  display: -webkit-box;
+  overflow: hidden;
+  white-space: normal;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.done-habit-row.is-done .done-habit-icon,
+.done-habit-card.is-done .done-habit-icon {
+  opacity: 0.68;
+}
+
+@keyframes habit-check-pop {
+  0% {
+    transform: scale(1);
+  }
+  45% {
+    transform: scale(1.12);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.done-habit-row.is-done .done-habit-check-inner,
+.done-habit-card.is-done .done-habit-check-inner {
+  animation: habit-check-pop 220ms var(--ease);
+}
+
+/* Today extras: quieter deadlines and one flat focus accent. */
+.today-extras {
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.today-extras-card,
+.today-focus-card {
+  border-radius: 18px;
+}
+
+.today-extras-card {
+  padding: 14px;
+}
+
+.today-deadline-item {
+  padding: 8px 6px;
+}
+
+.today-deadline-copy strong {
+  font-size: 13.5px;
+  font-weight: 650;
+}
+
+.today-focus-card {
+  padding: 13px 14px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  box-shadow: var(--shadow-sm);
+}
+
+.today-focus-mark {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--accent-ink) 14%, transparent);
+}
+
+.today-focus-copy strong {
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.today-focus-copy small {
+  font-size: 11.5px;
+  opacity: 0.82;
+}
+
+/* Task views: compact, consistent toolbar. */
+.today-plan-section {
+  margin-top: 14px;
+}
+
+.views-toolbar {
+  margin-bottom: 10px;
+}
+
+.view-switch {
+  padding: 2px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface-2);
+}
+
+.view-switch-btn {
+  height: 32px;
+  border-radius: 8px;
+  font-weight: 600;
+}
+
+.view-switch-btn.is-active {
+  background: var(--surface);
+  box-shadow: var(--shadow-xs);
+}
+
+.filter-chip {
+  font-weight: 600;
+}
+
+.views-empty {
+  padding: 22px 12px;
+}
+
+/* Habits page: summary, rows, filters and mood icons. */
+.habit-done-summary {
+  gap: 12px;
+  padding: 14px;
+  border-radius: 18px;
+  box-shadow: var(--shadow-xs);
+}
+
+.habit-ring-text strong {
+  font-size: 20px;
+  font-weight: 750;
+}
+
+.habit-done-summary-copy h2 {
+  font-size: 16.5px;
+  font-weight: 750;
+}
+
+.habit-done-summary-stats > div {
+  border-radius: 12px;
+}
+
+.done-habit-card {
+  border-radius: 16px;
+}
+
+.done-habit-card-main {
+  gap: 6px;
+  padding: 8px 10px 8px 10px;
+}
+
+.done-habit-card-main .done-habit-main {
+  gap: 9px;
+  padding: 4px 0 4px 2px;
+}
+
+.done-habit-chevron {
+  display: block;
+  flex: none;
+  color: var(--faint);
+  transition: transform 0.2s var(--ease), color 0.16s var(--ease);
+}
+
+.done-habit-chevron.is-open {
+  transform: rotate(180deg);
+  color: var(--muted);
+}
+
+.done-habit-detail {
+  gap: 10px;
+  padding: 12px 12px 13px;
+}
+
+.done-habit-meta {
+  font-size: 11.5px;
+}
+
+.habit-day {
+  height: 42px;
+  padding: 6px 0 5px;
+  border-radius: 11px;
+}
+
+.done-habit-detail-actions .btn {
+  height: 36px;
+  border-radius: 10px;
+  font-weight: 600;
+}
+
+.habit-group-row {
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.habit-group-chip {
+  height: 42px;
+  gap: 6px;
+  border-radius: 12px;
+  border: 1px solid var(--done-card-border);
+  background: var(--done-card);
+  font-size: 12.5px;
+  font-weight: 650;
+}
+
+.habit-group-chip.is-active {
+  border-color: color-mix(in srgb, var(--accent) 48%, var(--line));
+  background: var(--accent-soft);
+}
+
+.habit-category-grid {
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.habit-category-card {
+  gap: 9px;
+  padding: 10px;
+  border-radius: 14px;
+  border: 1px solid var(--done-card-border);
+  background: var(--done-card);
+}
+
+.habit-category-card.is-active {
+  border-color: color-mix(in srgb, var(--accent) 48%, var(--line));
+  background: var(--accent-soft);
+}
+
+.habit-category-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  background: var(--done-card-2);
+}
+
+.habit-category-card strong {
+  font-size: 12.5px;
+  font-weight: 650;
+}
+
+.habit-category-card small {
+  font-size: 10.5px;
+}
+
+.habit-emoji-grid .icon-option {
+  color: var(--ink-2);
+}
+
+.habit-emoji-grid .icon-option.is-active {
+  color: var(--accent);
+}
+
+.habit-preview .habit-emoji {
+  display: grid;
+  place-items: center;
+}
+
+.mood-checkin-card,
+.mood-insight-card {
+  border-radius: 18px;
+}
+
+.mood-checkin-head h3 {
+  font-weight: 700;
+}
+
+.mood-face-icon {
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+  opacity: 0.8;
+  transition: color 0.16s var(--ease), opacity 0.16s var(--ease), transform 0.16s var(--ease);
+}
+
+.mood-face-btn .mood-face-icon {
+  filter: none;
+  transform: none;
+  font-size: inherit;
+}
+
+.mood-face-btn.is-active .mood-face-icon {
+  color: var(--accent);
+  opacity: 1;
+  transform: scale(1.05);
+}
+
+.mood-face-btn small {
+  font-weight: 600;
+}
+
+/* Task details: highlight toggles had no layout rules. */
+.task-flag-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.task-flag-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 38px;
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  color: var(--ink-2);
+  font-size: 12.5px;
+  font-weight: 600;
+  transition: background-color 0.16s var(--ease), border-color 0.16s var(--ease),
+    color 0.16s var(--ease), transform 0.12s var(--ease);
+}
+
+.task-flag-btn:active {
+  transform: scale(0.97);
+}
+
+.task-flag-btn.is-important.is-active {
+  border-color: color-mix(in srgb, var(--warning) 50%, var(--line));
+  background: var(--warning-soft);
+  color: var(--warning);
+}
+
+.task-flag-btn.is-liked.is-active {
+  border-color: color-mix(in srgb, #c23d76 45%, var(--line));
+  background: rgba(194, 61, 118, 0.12);
+  color: #c23d76;
+}
+
+[data-theme="dark"] .task-flag-btn.is-liked.is-active {
+  border-color: rgba(255, 146, 191, 0.45);
+  background: rgba(255, 146, 191, 0.14);
+  color: #ff92bf;
+}
+
+/* Year in Review slides use the app icon style instead of emoji. */
+.review-big-emoji {
+  display: grid;
+  place-items: center;
+}
+
+.review-big-emoji svg {
+  width: 38px;
+  height: 38px;
+}
+
+/* Calendar layout controls. */
+.cal-view-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+
+.cal-view-controls > .segment {
+  flex: none;
+}
+
+.cal-view-controls > .segment button {
+  padding: 0 10px;
+}
+
+.cal-calendars-link {
+  display: none;
+}
+
+.month-cell-markers {
+  display: none;
+}
+
+.drawer-layer {
+  transition: visibility 0s linear 0.3s;
+}
+
+.drawer-layer.is-open {
+  transition: visibility 0s linear 0s;
+}
+
+.drawer-body {
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+.swipe-row.is-dragging .swipe-row-content {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+@media (max-width: 960px) {
+  .today-body {
+    padding: 0 12px 10px;
+  }
+
+  .done-date-strip {
+    position: relative;
+    z-index: 5;
+    gap: 5px;
+    margin-top: -26px;
+    padding: 6px;
+    border-radius: 20px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    box-shadow: var(--shadow-sm);
+  }
+
+  .date-tile {
+    height: 58px;
+    border-radius: 14px;
+    border-color: transparent;
+    background: var(--surface-2);
+  }
+
+  .date-tile.is-today:not(.is-selected) {
+    border-color: transparent;
+    background: var(--accent-soft);
+  }
+
+  .today-overview-card {
+    margin-top: 12px;
+    padding: 12px;
+    border-radius: 18px;
+    box-shadow: var(--shadow-xs);
+  }
+
+  .done-today-grid {
+    gap: 0;
+  }
+
+  .today-plan-section {
+    margin-top: 16px;
+  }
+
+  .done-habit-card-main .done-habit-main {
+    gap: 7px;
+  }
+
+  .cal-page-head {
+    display: none;
+  }
+
+  .cal-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  .cal-nav {
+    width: 100%;
+    gap: 4px;
+  }
+
+  .cal-label {
+    font-size: 16.5px;
+    font-weight: 700;
+  }
+
+  .cal-nav .icon-btn {
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+  }
+
+  .cal-nav .chip-btn {
+    height: 32px;
+    padding: 0 10px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  .cal-view-controls {
+    width: 100%;
+    gap: 6px;
+  }
+
+  .cal-view-controls > .segment {
+    flex: 1;
+    width: auto;
+    padding: 3px;
+    border-radius: 10px;
+    background: var(--surface-3);
+  }
+
+  .cal-view-controls > .segment button {
+    flex: 1;
+    height: 34px;
+    padding: 0 8px;
+    border-radius: 8px;
+    font-size: 12.5px;
+    font-weight: 600;
+  }
+
+  .cal-calendars-link {
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    width: 40px;
+    height: 40px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--surface);
+    color: var(--ink-2);
+  }
+
+  .cal-calendars-link:active {
+    background: var(--surface-2);
+  }
+}
+
+@media (max-width: 860px) {
+  .month-cal {
+    border-radius: 14px;
+  }
+
+  .month-cal-days span {
+    padding: 8px 1px;
+    font-size: 10px;
+    font-weight: 650;
+    letter-spacing: 0.03em;
+    color: var(--muted);
+  }
+
+  .month-cal-grid {
+    grid-auto-rows: minmax(54px, auto);
+  }
+
+  .month-cell {
+    padding: 4px 2px 3px;
+  }
+
+  .month-cell.is-selected {
+    background: var(--accent-tint);
+    box-shadow: inset 0 0 0 1.5px var(--accent);
+  }
+
+  .month-cell.is-selected .month-cell-date-label {
+    background: var(--accent);
+    color: var(--accent-ink);
+    font-weight: 700;
+  }
+
+  .month-cell.is-today:not(.is-selected) .month-cell-date-label {
+    background: var(--accent-soft);
+    color: var(--accent);
+    box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--accent) 50%, transparent);
+  }
+
+  .month-cell.is-outside {
+    opacity: 0.45;
+  }
+
+  .month-cell-tasks {
+    gap: 3px;
+  }
+
+  .month-cell-tasks > .month-chip,
+  .month-cell-tasks > .month-event,
+  .month-cell-tasks > .month-important,
+  .month-cell-tasks > .month-more {
+    display: none;
+  }
+
+  .month-cell-markers {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    width: 100%;
+  }
+
+  .month-marker {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+  }
+
+  .month-marker.is-important {
+    background: var(--warning);
+  }
+
+  .month-marker.is-event {
+    background: var(--accent);
+    box-shadow: 0 0 0 1px var(--surface);
+  }
+
+  .agenda-panel {
+    margin-top: 12px;
+    padding: 14px 2px 0;
+    border: 0;
+    border-top: 1px solid var(--line);
+    border-radius: 0;
+    background: transparent;
+  }
+
+  .agenda-head {
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+
+  .agenda-head .page-eyebrow {
+    margin-bottom: 3px;
+    font-size: 10.5px;
+    letter-spacing: 0.08em;
+  }
+
+  .agenda-head h2 {
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+  }
+
+  .agenda-actions .btn {
+    height: 34px;
+    border-radius: 9px;
+  }
+
+  .agenda-scroll {
+    max-height: none;
+    overflow: visible;
+  }
+
+  .agenda-subhead {
+    margin: 10px 2px 5px;
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .agenda-empty {
+    padding: 10px 2px 4px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  .week-cal {
+    border-radius: 14px;
+  }
+
+  .week-col {
+    grid-template-columns: 44px minmax(0, 1fr) 30px;
+    gap: 8px;
+    padding: 10px 10px 10px 12px;
+  }
+
+  .week-col.is-weekend:not(.is-today) {
+    background: var(--surface-2);
+  }
+
+  .week-col.is-today {
+    background: var(--accent-tint);
+  }
+
+  .week-col-head {
+    min-height: 44px;
+    justify-content: flex-start;
+  }
+
+  .week-col-head span {
+    font-size: 10px;
+    font-weight: 650;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .week-col-head strong {
+    font-size: 18px;
+    font-weight: 700;
+  }
+
+  .week-col.is-today .week-col-head span,
+  .week-col.is-today .week-col-head strong {
+    color: var(--accent);
+  }
+
+  .week-task,
+  .week-event {
+    border-radius: 8px;
+  }
+
+  .week-add {
+    width: 30px;
+    height: 30px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+  }
+
+  .day-cal {
+    padding: 0;
+    border: 0;
+    background: transparent;
+  }
+
+  .day-section {
+    margin-bottom: 6px;
+    padding: 2px 0 8px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .day-section-label {
+    padding: 8px 0 4px;
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+  }
+
+  .day-untimed {
+    gap: 6px;
+  }
+
+  .day-hours {
+    margin-top: 2px;
+  }
+
+  .day-hour {
+    grid-template-columns: 46px minmax(0, 1fr);
+    min-height: 46px;
+  }
+
+  .day-hour-label {
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--muted);
+  }
+
+  .day-hour-slot {
+    gap: 4px;
+    padding: 3px 0 3px 8px;
+  }
+
+  .day-task {
+    padding: 8px 9px;
+    border-radius: 9px;
+  }
+
+  .day-task-title {
+    font-weight: 600;
+  }
+
+  .day-hour.is-now .day-hour-label {
+    color: var(--accent);
+    font-weight: 700;
+  }
+}
+
+@media (max-width: 700px) {
+  .done-page-head {
+    margin-bottom: 10px;
+  }
+
+  .done-page-head h1,
+  .done-wordmark {
+    font-size: 28px;
+  }
+
+  .done-event-card {
+    padding: 10px 12px;
+  }
+
+  .done-event-title {
+    font-size: 14.5px;
+  }
+
+  .mood-face-btn {
+    padding: 7px 2px 6px;
+    border-radius: 12px;
+  }
+
+  .mood-face-btn small {
+    font-size: 10px;
+  }
+
+  .mood-energy-btn {
+    height: 34px;
+    font-size: 12.5px;
+  }
+
+  .habit-group-chip {
+    height: 42px;
+    font-size: 12px;
+  }
+
+  .view-switch-btn {
+    width: 38px;
+    height: 34px;
+  }
+
+  .filter-chip {
+    min-height: 34px;
+  }
+
+  .today-hero-actions button {
+    width: 36px;
+    height: 36px;
+  }
+
+  .page-today .today-quick-toggle {
+    height: 40px;
+  }
+
+  .task-flag-btn {
+    height: 40px;
+  }
+}
+
+@media (max-width: 380px) {
+  .date-tile {
+    height: 54px;
+    border-radius: 12px;
+  }
+
+  .date-tile-num {
+    font-size: 18px;
+  }
+
+  .date-tile-day {
+    font-size: 9.5px;
+  }
+
+  .done-date-strip {
+    gap: 4px;
+    padding: 5px;
+    border-radius: 17px;
+  }
+
+  .today-hero-top h1 button {
+    font-size: 32px;
+  }
+
+  .hero-promo {
+    height: 34px;
+    padding: 0 10px;
+    font-size: 12px;
+  }
+
+  .done-habit-icon {
+    width: 30px;
+    height: 30px;
+    border-radius: 9px;
+  }
+
+  .done-habit-check {
+    width: 34px;
+    height: 34px;
+  }
+
+  .done-habit-card .done-habit-time,
+  .done-habit-row .done-habit-time {
+    padding: 2px 6px;
+    font-size: 10.5px;
+  }
+
+  .today-meter-fraction {
+    font-size: 11px;
+  }
+
+  .today-meter-copy {
+    gap: 3px 9px;
+    font-size: 11px;
+  }
+}
+
+@media (min-width: 961px) {
+  .today-hero {
+    min-height: 256px;
+    border-radius: 24px;
+  }
+
+  .today-hero-content {
+    min-height: 256px;
+    padding: 38px 32px 24px;
+  }
+
+  .today-hero-top h1 button {
+    font-size: 44px;
+  }
+
+  .today-hero-actions button {
+    width: 40px;
+    height: 40px;
+  }
+
+  .today-hero-promos {
+    gap: 10px;
+    padding-left: 2px;
+  }
+
+  .date-tile {
+    height: 74px;
+    border-radius: 18px;
+  }
+
+  .date-tile-day {
+    font-size: 11.5px;
+  }
+
+  .date-tile-num {
+    font-size: 22px;
+  }
+
+  .done-page-head h1,
+  .done-wordmark {
+    font-size: 30px;
   }
 }

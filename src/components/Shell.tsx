@@ -20,7 +20,7 @@ import {
 } from "../lib/uiEvents";
 
 const PRIMARY_NAV = [
-  { to: "/today", label: "Today", icon: "calendar" },
+  { to: "/today", label: "Today", icon: "sun" },
   { to: "/done", label: "Progress", icon: "checkCircle" },
   { to: "/calendar", label: "Calendar", icon: "calendarDays" },
   { to: "/lists", label: "Goals", icon: "folder" },
@@ -32,11 +32,12 @@ const PRIMARY_NAV = [
   { to: "/calendars", label: "Calendars", icon: "link" },
 ];
 
+// Phone dock: Today, Calendar, central add button, Habits, Goals.
 const BOTTOM_NAV = [
-  { to: "/lists", label: "Goals", icon: "folder" },
-  { to: "/today", label: "Today", icon: "calendar" },
+  { to: "/today", label: "Today", icon: "sun" },
+  { to: "/calendar", label: "Calendar", icon: "calendarDays" },
   { to: "/habits", label: "Habits", icon: "grid" },
-  { to: "/done", label: "Progress", icon: "check" },
+  { to: "/lists", label: "Goals", icon: "folder" },
 ];
 
 const OWN_HEAD_PATHS = ["/today", "/done", "/habits", "/lists"];
@@ -62,6 +63,7 @@ export function Shell() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [navOpen, setNavOpen] = useState(false);
   const [yearReviewOpen, setYearReviewOpen] = useState(false);
+  const closeNavRef = useRef<HTMLButtonElement>(null);
   useReminderEngine();
 
   useEffect(() => {
@@ -98,6 +100,23 @@ export function Shell() {
   useEffect(() => {
     document.body.classList.toggle("nav-open", navOpen);
     return () => document.body.classList.remove("nav-open");
+  }, [navOpen]);
+
+  // The drawer closes with Escape and returns focus to the button that opened it.
+  useEffect(() => {
+    if (!navOpen) return;
+    const previous = document.activeElement as HTMLElement | null;
+    // Wait one frame so the sheet is visible before it takes focus.
+    const focusFrame = window.requestAnimationFrame(() => closeNavRef.current?.focus());
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setNavOpen(false);
+    };
+    document.addEventListener("keydown", onKey);
+    return () => {
+      window.cancelAnimationFrame(focusFrame);
+      document.removeEventListener("keydown", onKey);
+      previous?.focus?.();
+    };
   }, [navOpen]);
 
   // One pass over the task list feeds the navigation, the drawer and the
@@ -156,7 +175,7 @@ export function Shell() {
 
   const isBottomActive = (to: string, isActive: boolean) => {
     if (to === "/lists") return pathname === "/lists" || pathname.startsWith("/lists/");
-    if (to === "/done") return pathname === "/done" || pathname === "/completed";
+    if (to === "/calendar") return pathname === "/calendar" || pathname === "/calendars";
     return isActive;
   };
 
@@ -203,26 +222,37 @@ export function Shell() {
 
       <div className="bottom-dock">
         <nav className="bottom-nav" aria-label="Mobile navigation">
-          {BOTTOM_NAV.map((item) => (
+          {BOTTOM_NAV.slice(0, 2).map((item) => (
+            <NavLink
+              key={item.to}
+              to={item.to}
+              end
+              className={({ isActive }) => cx("bottom-nav-item", isBottomActive(item.to, isActive) && "is-active")}
+            >
+              <Icon name={item.icon} size={21} />
+              <span className="bottom-nav-label">{item.label}</span>
+            </NavLink>
+          ))}
+          <button
+            type="button"
+            className="bottom-add"
+            onClick={() => openNew({ listId: activeList?.id, dueDate: pathname === "/today" ? todayKey() : undefined })}
+            aria-label="Add task"
+          >
+            <Icon name="plus" size={25} />
+          </button>
+          {BOTTOM_NAV.slice(2).map((item) => (
             <NavLink
               key={item.to}
               to={item.to}
               end={item.to !== "/lists"}
               className={({ isActive }) => cx("bottom-nav-item", isBottomActive(item.to, isActive) && "is-active")}
             >
-              <Icon name={item.icon} size={22} />
-              <span>{item.label}</span>
+              <Icon name={item.icon} size={21} />
+              <span className="bottom-nav-label">{item.label}</span>
             </NavLink>
           ))}
         </nav>
-        <button
-          type="button"
-          className="bottom-add"
-          onClick={() => openNew({ listId: activeList?.id, dueDate: pathname === "/today" ? todayKey() : undefined })}
-          aria-label="Add task"
-        >
-          <Icon name="plus" size={27} />
-        </button>
       </div>
 
       <div className={cx("drawer-layer", navOpen && "is-open")} aria-hidden={!navOpen}>
@@ -230,7 +260,7 @@ export function Shell() {
         <div className="drawer-panel" role="dialog" aria-modal="true" aria-label="All sections">
           <div className="drawer-head">
             <Brand />
-            <button type="button" className="icon-btn close-btn" onClick={closeNav} aria-label="Close navigation">
+            <button ref={closeNavRef} type="button" className="icon-btn close-btn" onClick={closeNav} aria-label="Close navigation">
               <Icon name="close" size={20} />
             </button>
           </div>

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useApp } from "../state/AppContext";
 import { useToast } from "./Toast";
 import { Icon } from "./Icon";
+import { MoodFace } from "./MoodFace";
 import {
   ENERGY_OPTIONS,
   MOOD_OPTIONS,
@@ -43,9 +44,9 @@ export function MoodTracker() {
         if (!item.entry) return null;
         const x = 20 + index * (260 / 6);
         const y = 78 - ((item.entry.mood - 1) / 4) * 54;
-        return { x, y, emoji: MOOD_OPTIONS.find((option) => option.value === item.entry!.mood)?.emoji ?? "😐" };
+        return { x, y, mood: item.entry.mood };
       })
-      .filter((point): point is { x: number; y: number; emoji: string } => point !== null);
+      .filter((point): point is { x: number; y: number; mood: number } => point !== null);
   }, [weekEntries]);
 
   const optimizer = useMemo(() => {
@@ -153,7 +154,9 @@ export function MoodTracker() {
               aria-label={`${option.label} mood`}
               onClick={() => setMood(option.value)}
             >
-              <span aria-hidden="true">{option.emoji}</span>
+              <span className="mood-face-icon" aria-hidden="true">
+                <MoodFace level={option.value} size={27} />
+              </span>
               <small>{option.label}</small>
             </button>
           ))}
@@ -218,10 +221,8 @@ export function MoodTracker() {
             {points.length > 1 ? <polyline points={polyline} fill="none" stroke="var(--accent)" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" /> : null}
             {points.map((point, index) => (
               <g key={index}>
-                <circle cx={point.x} cy={point.y} r="5" fill="var(--accent)" />
-                <text x={point.x} y={Math.max(14, point.y - 10)} textAnchor="middle" fontSize="16">
-                  {point.emoji}
-                </text>
+                <circle cx={point.x} cy={point.y} r="10" fill="var(--accent)" fillOpacity="0.12" />
+                <circle cx={point.x} cy={point.y} r="4.5" fill="var(--accent)" />
               </g>
             ))}
           </svg>

@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { Icon } from "../components/Icon";
 import { Modal } from "../components/Modal";
 import { useApp } from "../state/AppContext";
-import { openYearReview } from "../lib/uiEvents";
+import { openMobileNav, openYearReview } from "../lib/uiEvents";
 import {
   DONE_PERIODS,
   averagePerDay,
@@ -85,9 +85,14 @@ export function DonePage() {
     <div className="done-page">
       <header className="done-page-head">
         <h1 className="done-wordmark">Progress</h1>
-        <Link to="/settings" className="done-head-icon" aria-label="Settings">
-          <Icon name="settings" size={25} />
-        </Link>
+        <div className="done-head-actions">
+          <button type="button" className="done-head-icon" onClick={openMobileNav} aria-label="Open all sections">
+            <Icon name="grid" size={23} />
+          </button>
+          <Link to="/settings" className="done-head-icon" aria-label="Settings">
+            <Icon name="settings" size={25} />
+          </Link>
+        </div>
       </header>
 
       <button type="button" className="done-year-banner" onClick={openYearReview}>

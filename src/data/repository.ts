@@ -115,7 +115,7 @@ function pickHabits(value: unknown): Habit[] {
     return {
       ...item,
       emoji: item.emoji || "🌱",
-      color: item.color || "#2eaeea",
+      color: item.color || "#1f7a55",
       log: Array.isArray(item.log) ? item.log.filter((d): d is string => typeof d === "string") : [],
       schedule: normalizeHabitSchedule(item.schedule),
       dailyTarget: target,

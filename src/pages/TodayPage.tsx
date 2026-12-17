@@ -3,11 +3,19 @@ import { Link, useNavigate } from "react-router-dom";
 import type { ImportantEvent, Task } from "../types";
 import type { ExternalEvent } from "../calendar/types";
 import { useApp } from "../state/AppContext";
-import { calendarTaskMap } from "../state/selectors";
+import {
+  calendarTaskMap,
+  focusMinutesToday,
+  habitDoneToday,
+  todayOverview,
+  upcomingTasks,
+} from "../state/selectors";
 import { useCalendar } from "../calendar/CalendarContext";
 import { useTaskDialog } from "../components/TaskDialog";
 import { useToast } from "../components/Toast";
 import { Icon } from "../components/Icon";
+import { QuickAdd } from "../components/QuickAdd";
+import { TaskViews } from "../components/task/TaskViews";
 import { TodayQuickActions } from "../components/TodayQuickActions";
 import { SelectDaySheet } from "../components/SelectDaySheet";
 import { EventDialog } from "../components/calendar/EventDialog";
@@ -17,8 +25,10 @@ import {
   habitCanCheckInOn,
   habitIsScheduledOn,
   habitSchedule,
+  habitScheduleLabel,
   habitCountOn,
   habitDailyTarget,
+  habitWeekProgress,
 } from "../lib/habits";
 import { habitEmoji } from "../lib/entityIcons";
 import {
@@ -32,7 +42,8 @@ import {
   weekDays,
 } from "../lib/date";
 import { habitTimeIcon } from "../lib/done";
-import { openSearchPalette, openYearReview } from "../lib/uiEvents";
+import { openMobileNav, openSearchPalette, openYearReview } from "../lib/uiEvents";
+import { sortByTime } from "../lib/recurrence";
 import { completionMessage } from "../lib/taskText";
 import { cx } from "../lib/utils";
 
@@ -64,6 +75,7 @@ export function TodayPage() {
   const [pickerOpen, setPickerOpen] = useState(false);
   const [eventsOpen, setEventsOpen] = useState(true);
   const [habitsOpen, setHabitsOpen] = useState(true);
+  const [planOpen, setPlanOpen] = useState(true);
   const [showAllEvents, setShowAllEvents] = useState(false);
   const [eventDetail, setEventDetail] = useState<ExternalEvent | null>(null);
   const [importantDetail, setImportantDetail] = useState<{ event?: ImportantEvent; date: string } | null>(null);
@@ -149,6 +161,16 @@ export function TodayPage() {
     }
   };
 
+  const overview = useMemo(() => todayOverview(state, today), [state, today]);
+  const focusToday = focusMinutesToday(state);
+  const habitsToday = habitDoneToday(state, today);
+  const todayTasksForViews = useMemo(
+    () => [...overview.overdue, ...sortByTime(overview.openDueToday), ...sortByTime(overview.early)],
+    [overview],
+  );
+  const planTasks = selectedDate === today ? todayTasksForViews : dayTasks;
+  const nextDeadlines = useMemo(() => upcomingTasks(state).slice(0, 4), [state]);
+
   const year = String(new Date().getFullYear());
 
   return (
@@ -189,6 +211,9 @@ export function TodayPage() {
               </button>
             </h1>
             <div className="today-hero-actions">
+              <button type="button" onClick={openMobileNav} aria-label="Open all sections">
+                <Icon name="menu" size={26} />
+              </button>
               <button type="button" onClick={() => setPickerOpen(true)} aria-label="Select day">
                 <Icon name="calendar" size={26} />
               </button>
@@ -233,6 +258,54 @@ export function TodayPage() {
             </button>
           ))}
         </div>
+
+        <section className="today-overview-card" aria-label="Quick add and today's progress">
+          <QuickAdd
+            dueDate={selectedDate}
+            placeholder={selectedDate === today ? "Add something for today…" : "Add something for this day…"}
+          />
+          <div className="today-meter" role="group" aria-label="Today's progress">
+            <div className="today-meter-copy">
+              <span className="today-meter-stat">
+                <strong>{overview.openDueToday.length}</strong> due today
+              </span>
+              {overview.early.length > 0 ? (
+                <span className="today-meter-stat">
+                  <strong>{overview.early.length}</strong> daily until due
+                </span>
+              ) : null}
+              <span className={cx("today-meter-stat", overview.overdue.length > 0 && "is-overdue")}>
+                <strong>{overview.overdue.length}</strong> overdue
+              </span>
+              <span className="today-meter-stat">
+                <strong>{overview.completedToday}</strong> completed
+              </span>
+              {focusToday > 0 ? (
+                <span className="today-meter-focus">
+                  <Icon name="timer" size={12} /> {focusToday}m
+                </span>
+              ) : null}
+            </div>
+            <div className="today-meter-progress">
+              <div
+                className="today-meter-track"
+                role="progressbar"
+                aria-label="Today's scheduled tasks completed"
+                aria-valuemin={0}
+                aria-valuemax={Math.max(overview.total, 1)}
+                aria-valuenow={overview.total ? overview.done : 0}
+                aria-valuetext={
+                  overview.total ? `${overview.done} of ${overview.total} scheduled tasks completed` : "Nothing scheduled today"
+                }
+              >
+                <span style={{ width: `${overview.progress}%` }} />
+              </div>
+              <span className="today-meter-fraction" aria-hidden="true">
+                {overview.total > 0 ? `${overview.done} of ${overview.total} today` : "Nothing scheduled today"}
+              </span>
+            </div>
+          </div>
+        </section>
 
         <div className="done-today-grid">
           <section className="done-section done-events-section" aria-label="Events for the selected day">
@@ -396,7 +469,11 @@ export function TodayPage() {
                 <h2>HABITS</h2>
                 {selectedDate !== today ? (
                   <span className="done-selected-note">{formatWeekday(selectedDate)}</span>
-                ) : null}
+                ) : (
+                  <span className="done-selected-note">
+                    {habitsToday.total ? `${habitsToday.done}/${habitsToday.total} today` : "Rest day"}
+                  </span>
+                )}
               </div>
               <button
                 type="button"
@@ -419,6 +496,8 @@ export function TodayPage() {
                       const done = count >= target;
                       const scheduled = habitIsScheduledOn(habit, selectedDate);
                       const flexible = habitSchedule(habit).type === "weekly";
+                      const scheduleLabel = habitScheduleLabel(habitSchedule(habit), state.settings.weekStartsOn);
+                      const weekProgress = habitWeekProgress(habit, state.settings.weekStartsOn);
                       const restDay = !scheduled && !flexible && !done;
                       const canCheck =
                         selectedDate <= today &&
@@ -450,7 +529,12 @@ export function TodayPage() {
                             <span className="done-habit-emoji" aria-hidden="true">
                               {habitEmoji(habit)}
                             </span>
-                            <span className="done-habit-name">{habit.name}</span>
+                            <span className="today-habit-copy">
+                              <span className="done-habit-name">{habit.name}</span>
+                              <span className="today-habit-meta">
+                                {scheduleLabel} · {weekProgress.done}/{weekProgress.target} this week
+                              </span>
+                            </span>
                             <span className="done-habit-count">
                               {count}/{target}
                             </span>
@@ -482,6 +566,86 @@ export function TodayPage() {
               </div>
             ) : null}
           </section>
+        </div>
+
+        <section className="done-section today-plan-section" aria-label="Task views">
+          <header className="done-section-head">
+            <div className="done-section-title">
+              <h2>TASKS</h2>
+              {selectedDate !== today ? <span className="done-selected-note">{formatWeekday(selectedDate)}</span> : null}
+            </div>
+            <button
+              type="button"
+              className="done-section-toggle"
+              aria-expanded={planOpen}
+              aria-label={planOpen ? "Collapse tasks" : "Expand tasks"}
+              onClick={() => setPlanOpen((value) => !value)}
+            >
+              <Icon name="chevronDown" size={22} className={cx(!planOpen && "is-collapsed")} />
+            </button>
+          </header>
+          {planOpen ? (
+            <div className="done-section-body today-plan-body">
+              <TaskViews
+                tasks={planTasks}
+                showList
+                earlyInToday={selectedDate === today}
+                emptyTitle={selectedDate === today ? "Today is clear" : "Nothing scheduled"}
+                emptyHint={
+                  selectedDate === today
+                    ? "Nothing is due today. Add a task or an assignment, or take a break."
+                    : "Add a task for this day, or pick another date above."
+                }
+                addDefaults={{ dueDate: selectedDate }}
+              />
+            </div>
+          ) : null}
+        </section>
+
+        <div className="today-extras">
+          <section className="done-card today-extras-card">
+            <header className="done-card-head">
+              <h2>NEXT DEADLINES</h2>
+              <Link to="/upcoming" className="today-extras-link">
+                View all
+              </Link>
+            </header>
+            {nextDeadlines.length ? (
+              <ul className="today-deadline-list">
+                {nextDeadlines.map((task) => {
+                  const list = state.lists.find((item) => item.id === task.listId);
+                  return (
+                    <li key={task.id}>
+                      <button type="button" className="today-deadline-item" onClick={() => openTask(task)}>
+                        <span className="today-deadline-dot" style={{ background: list?.color ?? "var(--accent)" }} />
+                        <span className="today-deadline-copy">
+                          <strong>{task.title}</strong>
+                          <small>
+                            {relativeDay(task.dueDate)}
+                            {task.dueTime ? ` · ${formatTime(task.dueTime)}` : ""} · {list?.name ?? "Inbox"}
+                          </small>
+                        </span>
+                        <Icon name="chevronRight" size={15} />
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : (
+              <p className="done-card-empty">Nothing ahead. Enjoy the open space.</p>
+            )}
+          </section>
+
+          <Link to="/focus" className="done-card today-focus-card">
+            <span className="today-focus-mark">
+              <Icon name="timer" size={20} />
+            </span>
+            <span className="today-focus-copy">
+              <strong>Focus for {state.settings.focusMinutes} minutes</strong>
+              <small>{focusToday > 0 ? `${focusToday} min focused today` : "One task. No tabs."}</small>
+            </span>
+            <Icon name="chevronRight" size={17} />
+          </Link>
         </div>
 
         <div className="today-quick-slot">

@@ -4,11 +4,13 @@ import { HABIT_ICONS, LIST_COLORS } from "../types";
 import { emojiForHabitIcon, habitEmoji } from "../lib/entityIcons";
 import { Icon } from "../components/Icon";
 import { Modal } from "../components/Modal";
+import { Ring } from "../components/Ring";
 import { MoodTracker } from "../components/MoodTracker";
 import { SwipeRow } from "../components/task/SwipeRow";
 import { useConfirm } from "../components/Confirm";
 import { useToast } from "../components/Toast";
 import { useApp } from "../state/AppContext";
+import { habitDoneToday } from "../state/selectors";
 import {
   HABIT_SCHEDULE_OPTIONS,
   habitCanCheckInOn,
@@ -21,6 +23,7 @@ import {
   habitStreak,
   habitWeekProgress,
   weekdayOptions,
+  type HabitStreak,
 } from "../lib/habits";
 import { formatDate, formatTime, formatWeekday, todayKey, weekDays } from "../lib/date";
 import { openMobileNav } from "../lib/uiEvents";
@@ -53,6 +56,46 @@ export function HabitsPage() {
   const [expanded, setExpanded] = useState<string | null>(null);
   const today = todayKey();
   const week = weekDays(today, state.settings.weekStartsOn);
+  const todayProgress = habitDoneToday(state, today);
+  const percent = todayProgress.total ? todayProgress.done / todayProgress.total : 1;
+  const bestStreak = state.habits.reduce<HabitStreak>(
+    (best, habit) => {
+      const streak = habitStreak(habit, state.settings.weekStartsOn);
+      return streak.count > best.count ? streak : best;
+    },
+    { count: 0, unit: "day" },
+  );
+  const weekProgress = state.habits.reduce(
+    (total, habit) => {
+      const progress = habitWeekProgress(habit, state.settings.weekStartsOn, week);
+      return {
+        done: total.done + Math.min(progress.done, progress.target),
+        target: total.target + progress.target,
+      };
+    },
+    { done: 0, target: 0 },
+  );
+  const weekPercent = weekProgress.target ? Math.round((weekProgress.done / weekProgress.target) * 100) : 0;
+  const summaryCopy =
+    state.habits.length === 0
+      ? "Start with one habit you can repeat tomorrow."
+      : todayProgress.total === 0
+        ? todayProgress.flexibleTotal > 0
+          ? todayProgress.flexibleDone > 0
+            ? `A rest day. ${todayProgress.flexibleDone} of ${todayProgress.flexibleTotal} flexible ${
+                todayProgress.flexibleTotal === 1 ? "habit" : "habits"
+              } checked in today.`
+            : "A rest day. Flexible habits can still be checked in."
+          : "A rest day. Nothing is due today."
+        : todayProgress.done === todayProgress.total
+          ? todayProgress.flexibleTotal > 0 && todayProgress.flexibleDone > 0
+            ? `All scheduled habits are done. ${todayProgress.flexibleDone} of ${todayProgress.flexibleTotal} flexible ${
+                todayProgress.flexibleTotal === 1 ? "habit" : "habits"
+              } checked in today.`
+            : "All scheduled habits are done for today. Keep it up."
+          : todayProgress.flexibleTotal > 0
+            ? "One check at a time. Flexible habits count toward their weekly target."
+            : "One check at a time. A short streak still counts.";
 
   const visibleHabits = state.habits.filter((habit) => {
     if (groupFilter !== "all" && habitGroup(habit) !== groupFilter) return false;
@@ -103,6 +146,41 @@ export function HabitsPage() {
           </button>
         </div>
       </header>
+
+      <section className="done-card habit-done-summary" aria-label="Habit summary">
+        <Ring progress={percent} size={96} stroke={8}>
+          <div className="habit-ring-text">
+            <strong>{todayProgress.total ? `${Math.round(percent * 100)}%` : "—"}</strong>
+            <span>{todayProgress.total ? "today" : "rest day"}</span>
+          </div>
+        </Ring>
+        <div className="habit-done-summary-copy">
+          <p className="done-eyebrow">{formatDate(today)}</p>
+          <h2>
+            {todayProgress.total
+              ? `${todayProgress.done} of ${todayProgress.total} scheduled ${
+                  todayProgress.total === 1 ? "habit" : "habits"
+                } checked in`
+              : state.habits.length
+                ? "No habits scheduled today"
+                : "No habits yet"}
+          </h2>
+          <p>{summaryCopy}</p>
+        </div>
+        <div className="habit-done-summary-stats">
+          <div>
+            <span>Best streak</span>
+            <strong>
+              {bestStreak.count} {bestStreak.unit}
+              {bestStreak.count === 1 ? "" : "s"}
+            </strong>
+          </div>
+          <div title={`${weekProgress.done} of ${weekProgress.target} scheduled check-ins`}>
+            <span>This week</span>
+            <strong>{weekPercent}%</strong>
+          </div>
+        </div>
+      </section>
 
       <section className="done-section mood-section">
         <button
@@ -274,7 +352,7 @@ export function HabitsPage() {
                             </p>
                             <div className="habit-week" role="group" aria-label={`${habit.name} this week`}>
                               {week.map((day) => {
-                                const checked = habit.log.includes(day);
+                                const checked = habitCountOn(habit, day) >= target;
                                 const scheduled = habitIsScheduledOn(habit, day);
                                 const future = day > today;
                                 const canToggle = !future && habitCanCheckInOn(habit, day);

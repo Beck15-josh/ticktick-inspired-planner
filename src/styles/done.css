@@ -3540,6 +3540,249 @@
 }
 
 /* ---------------------------------------------
+   Tempo features on Today and Habits
+---------------------------------------------- */
+.today-overview-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 12px;
+  padding: 12px;
+  border-radius: 22px;
+  background: var(--done-card);
+  border: 1px solid var(--done-card-border);
+}
+.today-overview-card .today-meter {
+  margin: 0;
+  padding: 0 2px 2px;
+}
+.today-overview-card .today-meter-track {
+  background: var(--done-pill);
+}
+.today-overview-card .today-meter-track span {
+  background: var(--accent);
+}
+
+.today-plan-section {
+  margin-top: 20px;
+}
+.today-plan-body {
+  padding-top: 4px;
+}
+
+.today-extras {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  margin-top: 18px;
+}
+.today-extras-card {
+  margin-top: 0;
+  padding: 14px;
+}
+.today-extras-card .done-card-head {
+  margin-bottom: 6px;
+}
+.today-extras-link {
+  color: var(--accent);
+  font-size: 12.5px;
+  font-weight: 750;
+}
+.today-deadline-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0 -6px;
+}
+.today-deadline-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 9px 6px;
+  border-radius: 12px;
+  text-align: left;
+  color: var(--ink);
+}
+.today-deadline-item:hover {
+  background: var(--done-card-2);
+}
+.today-deadline-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+.today-deadline-copy {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.today-deadline-copy strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14px;
+  font-weight: 700;
+}
+.today-deadline-copy small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11.5px;
+  color: var(--done-muted);
+}
+.today-deadline-item > svg {
+  flex: none;
+  color: var(--done-muted);
+}
+.today-focus-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 0;
+  padding: 14px;
+  border-radius: 22px;
+  background: linear-gradient(135deg, #1f7a55 0%, #14563b 100%);
+  color: #ffffff;
+  box-shadow: 0 12px 26px rgba(20, 86, 59, 0.28);
+}
+.today-focus-mark {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.16);
+}
+.today-focus-copy {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.today-focus-copy strong {
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+.today-focus-copy small {
+  font-size: 12px;
+  opacity: 0.82;
+}
+
+.today-habit-copy {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  text-align: left;
+}
+.today-habit-copy .done-habit-name {
+  flex: none;
+}
+.today-habit-meta {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11.5px;
+  font-weight: 550;
+  color: var(--done-muted);
+}
+
+.habit-done-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  margin-top: 14px;
+  padding: 16px;
+  border-radius: 22px;
+}
+.habit-done-summary .ring {
+  flex: none;
+}
+.habit-ring-text {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  line-height: 1.1;
+}
+.habit-ring-text strong {
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 860;
+  letter-spacing: -0.03em;
+  color: var(--ink);
+}
+.habit-ring-text span {
+  font-size: 10.5px;
+  font-weight: 650;
+  color: var(--done-muted);
+}
+.habit-done-summary-copy {
+  flex: 1;
+  min-width: 180px;
+}
+.habit-done-summary-copy h2 {
+  margin: 2px 0 4px;
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 850;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  color: var(--ink);
+}
+.habit-done-summary-copy > p:last-child {
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--done-muted);
+}
+.habit-done-summary-stats {
+  display: flex;
+  gap: 10px;
+  flex: none;
+}
+.habit-done-summary-stats > div {
+  min-width: 88px;
+  padding: 9px 11px;
+  border-radius: 14px;
+  background: var(--done-card-2);
+}
+.habit-done-summary-stats span {
+  display: block;
+  font-size: 10.5px;
+  font-weight: 650;
+  color: var(--done-muted);
+}
+.habit-done-summary-stats strong {
+  display: block;
+  margin-top: 2px;
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+@media (min-width: 961px) {
+  .today-extras {
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+    align-items: start;
+  }
+  .habit-done-summary {
+    flex-wrap: nowrap;
+  }
+  .habit-done-summary-stats {
+    margin-left: auto;
+  }
+}
+
+/* ---------------------------------------------
    Responsive tuning
 ---------------------------------------------- */
 @media (min-width: 961px) {

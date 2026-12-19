@@ -136,6 +136,7 @@ export function ImportantEventDialog({ event, defaultDate, onClose }: ImportantE
             maxLength={140}
             data-autofocus
           />
+          <span className="field-hint">Add a test, quiz, exam, or any date you do not want to miss.</span>
         </label>
         {error ? (
           <p className="form-error" role="alert">

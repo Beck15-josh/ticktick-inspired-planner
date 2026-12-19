@@ -38,7 +38,6 @@ import {
   formatTime,
   formatWeekday,
   relativeDay,
-  timeToMinutes,
   todayKey,
   weekDays,
 } from "../lib/date";
@@ -47,15 +46,11 @@ import { openMobileNav, openSearchPalette, openYearReview } from "../lib/uiEvent
 import { sortByTime } from "../lib/recurrence";
 import { cx } from "../lib/utils";
 
-type TodayEntry =
-  | { key: string; kind: "event"; event: ExternalEvent }
-  | { key: string; kind: "important"; item: ImportantEvent };
+const MONTH_SHORT = new Intl.DateTimeFormat(undefined, { month: "short" });
 
-function entryTime(entry: TodayEntry): number {
-  if (entry.kind === "event") {
-    return entry.event.allDay || !entry.event.startTime ? 0 : timeToMinutes(entry.event.startTime);
-  }
-  return entry.item.time ? timeToMinutes(entry.item.time) : 0;
+function monthAbbrev(key: string): string {
+  const [y, m, d] = key.split("-").map(Number);
+  return MONTH_SHORT.format(new Date(y, m - 1, d));
 }
 
 export function TodayPage() {
@@ -69,6 +64,8 @@ export function TodayPage() {
   const [selectedDate, setSelectedDate] = useState(today);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [eventsOpen, setEventsOpen] = useState(true);
+  const [importantOpen, setImportantOpen] = useState(true);
+  const [showAllImportant, setShowAllImportant] = useState(false);
   const [habitsOpen, setHabitsOpen] = useState(true);
   const [planOpen, setPlanOpen] = useState(true);
   const [showAllEvents, setShowAllEvents] = useState(false);
@@ -77,6 +74,7 @@ export function TodayPage() {
 
   useEffect(() => {
     setShowAllEvents(false);
+    setShowAllImportant(false);
   }, [selectedDate]);
 
   const stripDays = useMemo(
@@ -99,27 +97,29 @@ export function TodayPage() {
   }, [state.tasks, selectedDate, today]);
 
   const calendarEvents = useMemo(() => eventsOnDate(selectedDate), [eventsOnDate, selectedDate]);
-  const importantToday = useMemo(
+
+  const sortedEvents = useMemo(() => {
+    const list = [...calendarEvents];
+    list.sort((a, b) => {
+      const aAllDay = a.allDay || !a.startTime;
+      const bAllDay = b.allDay || !b.startTime;
+      if (aAllDay !== bAllDay) return aAllDay ? -1 : 1;
+      return `${a.startTime ?? ""}${a.title}`.localeCompare(`${b.startTime ?? ""}${b.title}`);
+    });
+    return list;
+  }, [calendarEvents]);
+
+  const visibleEvents = showAllEvents ? sortedEvents : sortedEvents.slice(0, 4);
+
+  const upcomingImportant = useMemo(
     () =>
       state.events
-        .filter((item) => item.date === selectedDate)
-        .sort((a, b) => `${a.time ?? ""}${a.title}`.localeCompare(`${b.time ?? ""}${b.title}`)),
+        .filter((item) => item.date >= selectedDate)
+        .sort((a, b) => `${a.date}${a.time ?? ""}${a.title}`.localeCompare(`${b.date}${b.time ?? ""}${b.title}`)),
     [state.events, selectedDate],
   );
 
-  const entries = useMemo<TodayEntry[]>(() => {
-    const list: TodayEntry[] = [
-      ...calendarEvents.map((event): TodayEntry => ({ key: `event-${event.id}`, kind: "event", event })),
-      ...importantToday.map((item): TodayEntry => ({ key: `important-${item.id}`, kind: "important", item })),
-    ];
-    return list.sort((a, b) => {
-      const timeDiff = entryTime(a) - entryTime(b);
-      if (timeDiff !== 0) return timeDiff;
-      return a.key.localeCompare(b.key);
-    });
-  }, [calendarEvents, importantToday]);
-
-  const visibleEntries = showAllEvents ? entries : entries.slice(0, 4);
+  const visibleImportant = showAllImportant ? upcomingImportant : upcomingImportant.slice(0, 4);
 
   const dayHabits = useMemo(() => {
     if (selectedDate === today) return state.habits;
@@ -331,6 +331,89 @@ export function TodayPage() {
           ) : null}
         </section>
 
+        <section className="done-section today-important-section" aria-label="Tests and important dates">
+          <header className="done-section-head">
+            <div className="done-section-title">
+              <h2>TESTS &amp; IMPORTANT DATES</h2>
+            </div>
+            <div className="today-important-actions">
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm today-important-add"
+                onClick={() => setImportantDetail({ date: selectedDate })}
+              >
+                <Icon name="plus" size={14} /> Add
+              </button>
+              <button
+                type="button"
+                className="done-section-toggle"
+                aria-expanded={importantOpen}
+                aria-label={importantOpen ? "Collapse tests and important dates" : "Expand tests and important dates"}
+                onClick={() => setImportantOpen((value) => !value)}
+              >
+                <Icon name="chevronDown" size={22} className={cx(!importantOpen && "is-collapsed")} />
+              </button>
+            </div>
+          </header>
+          {importantOpen ? (
+            <div className="done-section-body">
+              {visibleImportant.length > 0 ? (
+                <ul className="today-important-list">
+                  {visibleImportant.map((item) => (
+                    <li key={item.id}>
+                      <button
+                        type="button"
+                        className="today-important-row"
+                        onClick={() => setImportantDetail({ event: item, date: item.date })}
+                      >
+                        <span className="today-important-date" aria-hidden="true">
+                          <strong>{dayNumber(item.date)}</strong>
+                          <span>{monthAbbrev(item.date)}</span>
+                        </span>
+                        <span className="today-important-copy">
+                          <strong>{item.title}</strong>
+                          <span>
+                            {relativeDay(item.date)}
+                            {item.time ? ` · ${formatTime(item.time)}` : ""}
+                          </span>
+                        </span>
+                        <Icon name="chevronRight" size={15} />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <div className="done-empty-card">
+                  <span className="done-empty-icon">
+                    <Icon name="flag" size={20} />
+                  </span>
+                  <div>
+                    <strong>No tests or important dates ahead</strong>
+                    <p>Add tests, quizzes, exams, or other dates to remember.</p>
+                  </div>
+                  <button
+                    type="button"
+                    className="done-empty-add"
+                    onClick={() => setImportantDetail({ date: selectedDate })}
+                  >
+                    <Icon name="plus" size={14} /> Add
+                  </button>
+                </div>
+              )}
+
+              {upcomingImportant.length > 4 ? (
+                <button
+                  type="button"
+                  className="done-show-more"
+                  onClick={() => setShowAllImportant((value) => !value)}
+                >
+                  {showAllImportant ? "Show fewer" : `Show ${upcomingImportant.length - 4} more`}
+                </button>
+              ) : null}
+            </div>
+          ) : null}
+        </section>
+
         <div className="done-today-grid">
           <section className="done-section done-events-section" aria-label="Events for the selected day">
             <header className="done-section-head">
@@ -355,72 +438,38 @@ export function TodayPage() {
 
             {eventsOpen ? (
               <div className="done-section-body">
-                {visibleEntries.length > 0 ? (
+                {sortedEvents.length > 0 ? (
                   <ul className="done-event-list">
-                    {visibleEntries.map((entry) => {
-                      if (entry.kind === "event") {
-                        const { event } = entry;
-                        return (
-                          <li key={entry.key} className="done-event-card is-event">
-                            <button
-                              type="button"
-                              className="done-event-mark is-event"
-                              aria-label={`Open ${event.title}`}
-                              onClick={() => setEventDetail(event)}
-                            >
-                              <Icon name={event.isCanvas ? "book" : "calendar"} size={16} />
-                            </button>
-                            <div className="done-event-body">
-                              <button type="button" className="done-event-title" onClick={() => setEventDetail(event)}>
-                                {event.title}
-                              </button>
-                              <div className="done-event-meta">
-                                <span className="done-time-pill">
-                                  <Icon name="clock" size={12} />
-                                  {eventTimeLabel(event)}
-                                </span>
-                                {event.isCanvas ? (
-                                  <span className="done-time-pill is-assignment">
-                                    <Icon name="book" size={12} /> Canvas
-                                  </span>
-                                ) : event.calendarName ? (
-                                  <span className="done-time-pill">{event.calendarName}</span>
-                                ) : null}
-                              </div>
-                            </div>
-                          </li>
-                        );
-                      }
-                      const { item } = entry;
-                      return (
-                        <li key={entry.key} className="done-event-card is-important">
-                          <button
-                            type="button"
-                            className="done-event-mark is-important"
-                            aria-label={`Open ${item.title}`}
-                            onClick={() => setImportantDetail({ event: item, date: item.date })}
-                          >
-                            <Icon name="flag" size={16} />
+                    {visibleEvents.map((event) => (
+                      <li key={`event-${event.id}`} className="done-event-card is-event">
+                        <button
+                          type="button"
+                          className="done-event-mark is-event"
+                          aria-label={`Open ${event.title}`}
+                          onClick={() => setEventDetail(event)}
+                        >
+                          <Icon name={event.isCanvas ? "book" : "calendar"} size={16} />
+                        </button>
+                        <div className="done-event-body">
+                          <button type="button" className="done-event-title" onClick={() => setEventDetail(event)}>
+                            {event.title}
                           </button>
-                          <div className="done-event-body">
-                            <button
-                              type="button"
-                              className="done-event-title"
-                              onClick={() => setImportantDetail({ event: item, date: item.date })}
-                            >
-                              {item.title}
-                            </button>
-                            <div className="done-event-meta">
-                              <span className="done-time-pill">
-                                <Icon name="clock" size={12} />
-                                {item.time ? formatTime(item.time) : "All day"}
+                          <div className="done-event-meta">
+                            <span className="done-time-pill">
+                              <Icon name="clock" size={12} />
+                              {eventTimeLabel(event)}
+                            </span>
+                            {event.isCanvas ? (
+                              <span className="done-time-pill is-assignment">
+                                <Icon name="book" size={12} /> Canvas
                               </span>
-                              <span className="done-time-pill is-important">Important date</span>
-                            </div>
+                            ) : event.calendarName ? (
+                              <span className="done-time-pill">{event.calendarName}</span>
+                            ) : null}
                           </div>
-                        </li>
-                      );
-                    })}
+                        </div>
+                      </li>
+                    ))}
                   </ul>
                 ) : (
                   <div className="done-empty-card">
@@ -429,7 +478,7 @@ export function TodayPage() {
                     </span>
                     <div>
                       <strong>No events on this day</strong>
-                      <p>Calendar events and important dates for this day appear here.</p>
+                      <p>Calendar events for this day appear here.</p>
                     </div>
                     <Link to="/calendar" className="done-empty-add">
                       <Icon name="calendar" size={14} /> Calendar
@@ -437,13 +486,13 @@ export function TodayPage() {
                   </div>
                 )}
 
-                {entries.length > 4 ? (
+                {sortedEvents.length > 4 ? (
                   <button
                     type="button"
                     className="done-show-more"
                     onClick={() => setShowAllEvents((value) => !value)}
                   >
-                    {showAllEvents ? "Show fewer" : `Show ${entries.length - 4} more`}
+                    {showAllEvents ? "Show fewer" : `Show ${sortedEvents.length - 4} more`}
                   </button>
                 ) : null}
               </div>

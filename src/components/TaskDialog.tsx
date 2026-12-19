@@ -11,7 +11,7 @@ import {
 } from "react";
 import type { Priority, RepeatRule, Subtask, Task, TaskDraft, TaskKind } from "../types";
 import { PRIORITY_META, REMINDER_META, REPEAT_META } from "../types";
-import { addDays, todayKey } from "../lib/date";
+import { addDays, formatDate, todayKey } from "../lib/date";
 import { repeatFromKey, repeatLabel, repeatToKey } from "../lib/recurrence";
 import { cx, uid } from "../lib/utils";
 import { INBOX_ID, makeTask } from "../data/seed";
@@ -263,6 +263,16 @@ function TaskEditor({ task, defaults, closing, onClose }: TaskEditorProps) {
     onClose();
   };
 
+  const postpone = (days: number) => {
+    if (!task || !dueDate) return;
+    const today = todayKey();
+    // An overdue assignment moves forward from today, not further into the past.
+    const next = addDays(dueDate < today ? today : dueDate, days);
+    dispatch({ type: "task/update", id: task.id, patch: { dueDate: next } });
+    notify(`Postponed ${days} ${days === 1 ? "day" : "days"} · Due ${formatDate(next)}`, { tone: "success" });
+    onClose();
+  };
+
   const quickDate = (date: string | null) => {
     setDueDate(date ?? "");
     if (!date) {
@@ -432,6 +442,16 @@ function TaskEditor({ task, defaults, closing, onClose }: TaskEditorProps) {
               </button>
             ) : null}
           </div>
+          {!isNew && kind === "assignment" && dueDate ? (
+            <div className="postpone-row" role="group" aria-label="Postpone assignment">
+              <button type="button" className="chip-btn chip-postpone" onClick={() => postpone(1)}>
+                <Icon name="calendar" size={13} /> Postpone 1 day
+              </button>
+              <button type="button" className="chip-btn chip-postpone" onClick={() => postpone(5)}>
+                <Icon name="calendar" size={13} /> Postpone 5 days
+              </button>
+            </div>
+          ) : null}
           <div className="field-grid due-fields">
             <label className="field">
               <span className="field-label">

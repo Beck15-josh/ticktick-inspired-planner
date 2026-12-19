@@ -536,10 +536,10 @@ export function CalendarPage() {
 
           <DayCompletedPanel tasks={selectedCompletedTasks} lists={state.lists} />
 
-          <section className="important-panel" aria-label="Important dates">
+          <section className="important-panel" aria-label="Tests and important dates">
             <header className="important-head">
               <div>
-                <h2>Important dates</h2>
+                <h2>Tests &amp; important dates</h2>
               </div>
               <button
                 type="button"
@@ -576,7 +576,7 @@ export function CalendarPage() {
                 ))}
               </ul>
             ) : (
-              <p className="agenda-empty">No important dates yet. Add a test, exam, or appointment.</p>
+              <p className="agenda-empty">No tests or important dates yet. Add a test, quiz, exam, or appointment.</p>
             )}
           </section>
         </>

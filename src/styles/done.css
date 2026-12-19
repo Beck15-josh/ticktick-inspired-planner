@@ -5399,3 +5399,151 @@
     font-size: 30px;
   }
 }
+
+/* Today: tests and important dates section. */
+.today-important-section {
+  margin-top: 16px;
+}
+
+.today-important-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex: none;
+}
+
+.today-important-add {
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--accent);
+}
+
+.today-important-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.today-important-row {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--done-card-border);
+  border-radius: 16px;
+  background: var(--done-card);
+  text-align: left;
+  transition: background-color 0.16s var(--ease), transform 0.12s var(--ease);
+}
+
+.today-important-row:hover {
+  background: var(--done-card-2);
+}
+
+.today-important-row:active {
+  transform: scale(0.985);
+}
+
+.today-important-date {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  background: var(--warning-soft);
+  color: var(--warning);
+}
+
+.today-important-date strong {
+  font-size: 15px;
+  font-weight: 750;
+  line-height: 1;
+}
+
+.today-important-date span {
+  margin-top: 1px;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.today-important-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+
+.today-important-copy strong {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 14.5px;
+  font-weight: 650;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+
+.today-important-copy span {
+  font-size: 12px;
+  font-weight: 550;
+  color: var(--done-muted);
+}
+
+.today-important-row > svg {
+  flex: none;
+  color: var(--faint);
+}
+
+.today-important-section .done-empty-add {
+  border: 0;
+  cursor: pointer;
+}
+
+@media (min-width: 961px) {
+  .today-important-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Assignment editor: quick postpone buttons. */
+.postpone-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 2px 0 12px;
+}
+
+.postpone-row .chip-postpone {
+  height: 32px;
+  padding: 0 11px;
+  border-color: color-mix(in srgb, var(--accent) 32%, var(--line));
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 12.5px;
+  font-weight: 650;
+}
+
+.postpone-row .chip-postpone:hover {
+  border-color: var(--accent);
+  background: var(--accent-tint);
+  color: var(--accent-strong);
+}
+
+.postpone-row .chip-postpone:active {
+  transform: scale(0.97);
+  background: var(--accent-tint);
+}

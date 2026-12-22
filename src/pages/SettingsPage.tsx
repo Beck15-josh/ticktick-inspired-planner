@@ -599,7 +599,7 @@ export function SettingsPage() {
           <div className="about-list">
             <div>
               <span>Tempo — Happy Productivity</span>
-              <span>Version 1.22</span>
+              <span>Version 1.23</span>
             </div>
             <div>
               <span>Storage</span>

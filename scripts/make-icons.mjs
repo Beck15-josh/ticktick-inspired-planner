@@ -61,22 +61,16 @@ function roundedRectSdf(x, y, cx, cy, halfW, halfH, radius) {
   return Math.min(Math.max(dx, dy), 0) + Math.hypot(Math.max(dx, 0), Math.max(dy, 0)) - radius;
 }
 
-function segmentDistance(px, py, ax, ay, bx, by) {
-  const abx = bx - ax;
-  const aby = by - ay;
-  const t = clamp(((px - ax) * abx + (py - ay) * aby) / (abx * abx + aby * aby));
-  return Math.hypot(px - (ax + abx * t), py - (ay + aby * t));
-}
+const DOTS = [
+  [0.36, 0.47], [0.5, 0.47], [0.64, 0.47],
+  [0.36, 0.58], [0.5, 0.58], [0.64, 0.58],
+  [0.36, 0.69], [0.5, 0.69], [0.64, 0.69],
+];
 
 function drawIcon(size, { markScale = 1, rounded = true } = {}) {
   const rgba = Buffer.alloc(size * size * 4);
   const samples = 4;
   const mark = markScale;
-  // Check mark in a 0..1 space, centered around 0.5.
-  const p1 = { x: 0.5 + (0.27 - 0.5) * mark, y: 0.5 + (0.52 - 0.5) * mark };
-  const p2 = { x: 0.5 + (0.44 - 0.5) * mark, y: 0.5 + (0.69 - 0.5) * mark };
-  const p3 = { x: 0.5 + (0.74 - 0.5) * mark, y: 0.5 + (0.35 - 0.5) * mark };
-  const strokeHalf = 0.056 * mark;
 
   for (let y = 0; y < size; y += 1) {
     for (let x = 0; x < size; x += 1) {
@@ -89,11 +83,11 @@ function drawIcon(size, { markScale = 1, rounded = true } = {}) {
           const px = (x + (sx + 0.5) / samples) / size;
           const py = (y + (sy + 0.5) / samples) / size;
 
-          // Tempo forest-green gradient.
-          const t = clamp(px * 0.55 + py * 0.65);
-          let cr = mix(0x2f, 0x14, t);
-          let cg = mix(0x9a, 0x56, t);
-          let cb = mix(0x6c, 0x3b, t);
+          // Soft grey background.
+          const t = clamp(py);
+          let cr = mix(0xec, 0xd3, t);
+          let cg = mix(0xee, 0xd7, t);
+          let cb = mix(0xf1, 0xdd, t);
           let ca = 255;
 
           if (rounded) {
@@ -101,16 +95,40 @@ function drawIcon(size, { markScale = 1, rounded = true } = {}) {
             if (sdf > 0) ca = 0;
           }
 
-          const checkDist = Math.min(
-            segmentDistance(px, py, p1.x, p1.y, p2.x, p2.y),
-            segmentDistance(px, py, p2.x, p2.y, p3.x, p3.y),
-          );
-          if (checkDist < strokeHalf) {
-            const edge = clamp((strokeHalf - checkDist) * size * 0.6);
-            const alpha = edge;
-            cr = mix(cr, 0xff, alpha);
-            cg = mix(cg, 0xff, alpha);
-            cb = mix(cb, 0xff, alpha);
+          // Calendar artwork, scaled around the center for maskable icons.
+          const u = 0.5 + (px - 0.5) / mark;
+          const v = 0.5 + (py - 0.5) / mark;
+
+          const page = roundedRectSdf(u, v, 0.5, 0.53, 0.3, 0.285, 0.075);
+          if (page < 0) {
+            // White page with a forest-green header band.
+            if (v < 0.375) {
+              cr = 0x1f;
+              cg = 0x7a;
+              cb = 0x55;
+            } else {
+              cr = 0xff;
+              cg = 0xff;
+              cb = 0xff;
+              for (const [dx, dy] of DOTS) {
+                if (Math.hypot(u - dx, v - dy) < 0.034) {
+                  cr = 0x6b;
+                  cg = 0x74;
+                  cb = 0x80;
+                  break;
+                }
+              }
+            }
+          }
+
+          // Two binder rings over the top of the page.
+          if (
+            roundedRectSdf(u, v, 0.375, 0.225, 0.026, 0.075, 0.026) < 0 ||
+            roundedRectSdf(u, v, 0.625, 0.225, 0.026, 0.075, 0.026) < 0
+          ) {
+            cr = 0x3d;
+            cg = 0x46;
+            cb = 0x52;
           }
 
           r += cr * (ca / 255);

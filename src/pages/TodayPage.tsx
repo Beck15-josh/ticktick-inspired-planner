@@ -204,31 +204,62 @@ export function TodayPage() {
 
   return (
     <div className="td-page">
-      <header className="td-head">
-        <div className="td-head-row">
-          <p className="td-hello">{greeting()}</p>
-          <div className="td-head-actions">
-            <button type="button" onClick={openMobileNav} aria-label="Open all sections">
-              <Icon name="menu" size={19} />
-            </button>
-            <button type="button" onClick={() => setPickerOpen(true)} aria-label="Select day">
-              <Icon name="calendar" size={19} />
-            </button>
-            <button type="button" onClick={openSearchPalette} aria-label="Search">
-              <Icon name="search" size={19} />
-            </button>
-          </div>
+      <section className={cx("today-hero td-hero", `scenery-${state.settings.scenery}`)} aria-label="Today scenery">
+        <div className="today-hero-art" aria-hidden="true">
+          <span className="hero-sun" />
+          <span className="hero-sun-glow" />
+          <svg viewBox="0 0 390 240" preserveAspectRatio="none">
+            <polygon
+              className="hero-mountain far"
+              points="0,170 48,108 96,146 146,84 196,140 246,92 300,142 344,104 390,134 390,240 0,240"
+            />
+            <polygon
+              className="hero-mountain mid"
+              points="0,192 54,132 104,168 152,118 206,168 264,122 320,168 362,138 390,158 390,240 0,240"
+            />
+            <path
+              className="hero-pines"
+              d="M6 198l8-24 8 24zM26 199l9-28 9 28zM48 198l7-20 7 20zM66 199l9-26 9 26zM90 198l8-22 8 22zM114 198l7-18 7 18zM132 199l9-25 9 25zM156 198l8-21 8 21zM178 198l7-19 7 19zM198 199l9-26 9 26zM222 198l7-20 7 20zM242 198l8-24 8 24zM266 198l8-21 8 21zM290 198l7-19 7 19zM308 199l9-26 9 26zM334 198l8-22 8 22zM358 198l7-20 7 20zM378 199l8-25 8 25z"
+            />
+            <path
+              className="hero-ridge"
+              d="M0 190c54-10 98 6 152 2 58-4 96-14 150-6 34 5 58 4 88-2v56H0v-50Z"
+            />
+            <path
+              className="hero-pines front"
+              d="M10 214l10-30 10 30zM40 215l11-34 11 34zM78 214l9-26 9 26zM106 215l12-32 12 32zM146 214l9-25 9 25zM174 214l10-29 10 29zM206 215l12-34 12 34zM244 214l9-25 9 25zM270 214l11-31 11 31zM306 214l10-28 10 28zM338 215l12-34 12 34zM374 214l8-25 8 25z"
+            />
+            <path className="hero-ground" d="M0 211c68-10 122 4 190 0 68-4 122-10 200-2v31H0v-29Z" />
+          </svg>
         </div>
-        <h1>{formatLongDate(selectedDate)}</h1>
-        {!isToday ? (
-          <div className="td-head-sub">
-            <span className="td-back-chip">{relativeDay(selectedDate)}</span>
-            <button type="button" className="td-link" onClick={() => setSelectedDate(today)}>
-              Back to today
-            </button>
-          </div>
-        ) : null}
-      </header>
+        <div className="td-hero-inner">
+          <header className="td-head">
+            <div className="td-head-row">
+              <p className="td-hello">{greeting()}</p>
+              <div className="td-head-actions">
+                <button type="button" onClick={openMobileNav} aria-label="Open all sections">
+                  <Icon name="menu" size={19} />
+                </button>
+                <button type="button" onClick={() => setPickerOpen(true)} aria-label="Select day">
+                  <Icon name="calendar" size={19} />
+                </button>
+                <button type="button" onClick={openSearchPalette} aria-label="Search">
+                  <Icon name="search" size={19} />
+                </button>
+              </div>
+            </div>
+            <h1>{formatLongDate(selectedDate)}</h1>
+            {!isToday ? (
+              <div className="td-head-sub">
+                <span className="td-back-chip">{relativeDay(selectedDate)}</span>
+                <button type="button" className="td-link" onClick={() => setSelectedDate(today)}>
+                  Back to today
+                </button>
+              </div>
+            ) : null}
+          </header>
+        </div>
+      </section>
 
       <div className="done-date-strip td-strip" role="group" aria-label="Days this week">
         {stripDays.map((day) => (

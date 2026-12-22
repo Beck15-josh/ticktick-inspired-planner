@@ -64,6 +64,56 @@
 }
 
 /* ---------------------------------------------
+   Scenic header (reuses the shared hero art)
+---------------------------------------------- */
+.td-page > .td-hero {
+  position: relative;
+  min-height: 196px;
+  margin: calc(-1 * (var(--safe-top) + 14px)) -16px 0;
+  overflow: hidden;
+  isolation: isolate;
+  border-radius: 0;
+  background: var(--bg);
+  color: #ffffff;
+}
+.td-hero-inner {
+  position: relative;
+  z-index: 3;
+  padding: calc(var(--safe-top) + 14px) 16px 56px;
+}
+.td-hero .td-hello {
+  color: rgba(255, 255, 255, 0.92);
+  text-shadow: 0 1px 8px rgba(10, 20, 16, 0.35);
+}
+.td-hero .td-head h1 {
+  color: #ffffff;
+  text-shadow: 0 2px 16px rgba(10, 20, 16, 0.35);
+}
+.td-hero .td-head-sub {
+  color: rgba(255, 255, 255, 0.88);
+}
+.td-hero .td-back-chip {
+  background: rgba(10, 18, 14, 0.3);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+.td-hero .td-link {
+  color: #ffffff;
+  text-shadow: 0 1px 8px rgba(10, 20, 16, 0.35);
+}
+.td-hero .td-head-actions button {
+  background: rgba(10, 18, 14, 0.24);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+.td-hero .td-head-actions button:hover {
+  background: rgba(10, 18, 14, 0.36);
+  color: #ffffff;
+}
+
+/* ---------------------------------------------
    Header
 ---------------------------------------------- */
 .td-head {
@@ -1171,6 +1221,19 @@
 /* ---------------------------------------------
    Responsive
 ---------------------------------------------- */
+@media (min-width: 961px) {
+  .td-page > .td-hero {
+    margin: 0;
+    border-radius: 24px;
+  }
+  .td-hero-inner {
+    padding: 22px 26px 56px;
+  }
+  .td-page > .td-hero {
+    min-height: 200px;
+  }
+}
+
 @media (max-width: 960px) {
   .td-page {
     padding: calc(var(--safe-top) + 14px) 16px 0;

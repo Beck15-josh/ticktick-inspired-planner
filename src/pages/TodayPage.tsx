@@ -59,6 +59,21 @@ import { sortByTime } from "../lib/recurrence";
 import { openMobileNav, openSearchPalette } from "../lib/uiEvents";
 import { cx } from "../lib/utils";
 
+type TodayLayout = "stacked" | "compact";
+const LAYOUT_KEY = "tempo.todayLayout";
+
+function initialLayout(): TodayLayout {
+  try {
+    const param = new URLSearchParams(window.location.search).get("layout");
+    if (param === "compact" || param === "stacked") return param;
+    const saved = window.localStorage.getItem(LAYOUT_KEY);
+    if (saved === "compact" || saved === "stacked") return saved;
+  } catch {
+    // Storage can be blocked. Fall back to the stacked layout.
+  }
+  return "stacked";
+}
+
 function useNowMinutes(): number {
   const [now, setNow] = useState(currentMinutes);
   useEffect(() => {
@@ -86,6 +101,7 @@ export function TodayPage() {
   const nowMinutes = useNowMinutes();
 
   const [selectedDate, setSelectedDate] = useState(today);
+  const [layout, setLayout] = useState<TodayLayout>(initialLayout);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [eventDetail, setEventDetail] = useState<ExternalEvent | null>(null);
   const [importantDetail, setImportantDetail] = useState<{ event?: ImportantEvent; date: string } | null>(null);
@@ -195,6 +211,15 @@ export function TodayPage() {
     notify(`Moved to ${relativeDay(next)} · ${formatDate(next)}`, { tone: "success" });
   };
 
+  const chooseLayout = (next: TodayLayout) => {
+    setLayout(next);
+    try {
+      window.localStorage.setItem(LAYOUT_KEY, next);
+    } catch {
+      // Ignore blocked storage.
+    }
+  };
+
   const openImportant = (event: ImportantEvent) => {
     setImportantDetail({ event, date: event.date });
   };
@@ -236,7 +261,7 @@ export function TodayPage() {
   const taskAddDefaults = useMemo(() => ({ dueDate: selectedDate }), [selectedDate]);
 
   return (
-    <div className="cc-page">
+    <div className="cc-page" data-layout={layout}>
       <header className="cc-head">
         <div className="cc-head-row">
           <p className="cc-hello">{greeting()}</p>
@@ -263,6 +288,27 @@ export function TodayPage() {
             </>
           ) : null}
           <span>{headParts.join(" · ")}</span>
+        </div>
+        <div className="cc-layout-bar" role="group" aria-label="Today layout">
+          <span className="cc-layout-label">Layout</span>
+          <div className="cc-seg">
+            <button
+              type="button"
+              aria-pressed={layout === "stacked"}
+              className={cx(layout === "stacked" && "is-active")}
+              onClick={() => chooseLayout("stacked")}
+            >
+              List
+            </button>
+            <button
+              type="button"
+              aria-pressed={layout === "compact"}
+              className={cx(layout === "compact" && "is-active")}
+              onClick={() => chooseLayout("compact")}
+            >
+              Side by side
+            </button>
+          </div>
         </div>
       </header>
 
@@ -368,83 +414,81 @@ export function TodayPage() {
       </section>
 
       <div className="cc-grid">
-        <div className="cc-col cc-main">
-          <DailyTimeline
-            date={selectedDate}
-            isToday={isToday}
-            nowMinutes={nowMinutes}
-            items={timeline.items}
-            allDay={timeline.allDay}
-            onOpenItem={handleOpenItem}
-            onOpenAllDay={handleOpenAllDay}
-            onToggleTask={toggleTask}
-            onToggleHabit={toggleHabit}
+        <section className="cc-card cc-tasks" aria-label="Tasks and assignments">
+          <header className="cc-card-head">
+            <div className="cc-card-head-main">
+              <h2>Tasks &amp; assignments</h2>
+              <span className="cc-card-sub">
+                {isToday ? "Today" : relativeDay(selectedDate)} · {planTasks.length} item
+                {planTasks.length === 1 ? "" : "s"}
+              </span>
+            </div>
+            <div className="cc-head-tools">
+              <button type="button" className="cc-btn is-small" onClick={() => openNew({ dueDate: selectedDate })}>
+                <Icon name="plus" size={13} /> Add
+              </button>
+            </div>
+          </header>
+          <TaskViews
+            tasks={planTasks}
+            showList
+            earlyInToday={isToday}
+            emptyTitle={isToday ? "Today is clear" : "Nothing scheduled"}
+            emptyHint={
+              isToday
+                ? "Nothing is due today. Add a task or an assignment, or take a break."
+                : "Add a task for this day, or pick another date above."
+            }
+            addDefaults={taskAddDefaults}
           />
+        </section>
 
-          <section className="cc-card cc-tasks" aria-label="Tasks and assignments">
-            <header className="cc-card-head">
-              <div className="cc-card-head-main">
-                <h2>Tasks &amp; assignments</h2>
-                <span className="cc-card-sub">
-                  {isToday ? "Today" : relativeDay(selectedDate)} · {planTasks.length} item
-                  {planTasks.length === 1 ? "" : "s"}
-                </span>
-              </div>
-              <div className="cc-head-tools">
-                <button type="button" className="cc-btn is-small" onClick={() => openNew({ dueDate: selectedDate })}>
-                  <Icon name="plus" size={13} /> Add
-                </button>
-              </div>
-            </header>
-            <TaskViews
-              tasks={planTasks}
-              showList
-              earlyInToday={isToday}
-              emptyTitle={isToday ? "Today is clear" : "Nothing scheduled"}
-              emptyHint={
-                isToday
-                  ? "Nothing is due today. Add a task or an assignment, or take a break."
-                  : "Add a task for this day, or pick another date above."
-              }
-              addDefaults={taskAddDefaults}
-            />
-          </section>
-        </div>
+        <ImportantWidget
+          events={upcomingImportant}
+          onOpen={(event) => openImportant(event)}
+          onAdd={() => setImportantDetail({ date: selectedDate })}
+        />
+        <HabitsWidget
+          date={selectedDate}
+          isToday={isToday}
+          rows={summary.habitRows}
+          summary={summary.habits}
+          weekStartsOn={state.settings.weekStartsOn}
+          onToggle={toggleHabit}
+        />
+        <DeadlinesWidget
+          tasks={nextDeadlines}
+          lists={state.lists}
+          onOpenTask={(task) => openTask(task.id)}
+        />
+        <GoalsWidget lists={state.lists} progress={goalProgress} />
 
-        <div className="cc-col cc-side">
-          <BriefingCard
-            isToday={isToday}
-            morning={morning}
-            evening={evening}
-            onOpenItem={handleOpenItem}
-            onOpenTask={(task) => openTask(task.id)}
-            onOpenImportant={openImportant}
-            onMoveTask={moveTask}
-          />
-          <HabitsWidget
-            date={selectedDate}
-            isToday={isToday}
-            rows={summary.habitRows}
-            summary={summary.habits}
-            weekStartsOn={state.settings.weekStartsOn}
-            onToggle={toggleHabit}
-          />
-          <DeadlinesWidget
-            tasks={nextDeadlines}
-            lists={state.lists}
-            onOpenTask={(task) => openTask(task.id)}
-          />
-          <ImportantWidget
-            events={upcomingImportant}
-            onOpen={(event) => openImportant(event)}
-            onAdd={() => setImportantDetail({ date: selectedDate })}
-          />
-          <GoalsWidget lists={state.lists} progress={goalProgress} />
-          <FocusWidget
-            focusMinutes={summary.focusMinutes}
-            sessionMinutes={state.settings.focusMinutes}
-          />
-        </div>
+        <DailyTimeline
+          date={selectedDate}
+          isToday={isToday}
+          nowMinutes={nowMinutes}
+          items={timeline.items}
+          allDay={timeline.allDay}
+          onOpenItem={handleOpenItem}
+          onOpenAllDay={handleOpenAllDay}
+          onToggleTask={toggleTask}
+          onToggleHabit={toggleHabit}
+        />
+
+        <FocusWidget
+          focusMinutes={summary.focusMinutes}
+          sessionMinutes={state.settings.focusMinutes}
+        />
+
+        <BriefingCard
+          isToday={isToday}
+          morning={morning}
+          evening={evening}
+          onOpenItem={handleOpenItem}
+          onOpenTask={(task) => openTask(task.id)}
+          onOpenImportant={openImportant}
+          onMoveTask={moveTask}
+        />
       </div>
 
       <div className="cc-quick-slot">

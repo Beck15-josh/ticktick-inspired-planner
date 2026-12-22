@@ -31,7 +31,7 @@ function CheckButton({
   return (
     <button
       type="button"
-      className={cx("cc-check", done && "is-done")}
+      className={cx("td-check", done && "is-done")}
       aria-label={label}
       aria-pressed={done}
       onClick={(event) => {
@@ -39,7 +39,7 @@ function CheckButton({
         onClick();
       }}
     >
-      <span className="cc-check-inner">
+      <span className="td-check-inner">
         <Icon name="check" size={13} />
       </span>
     </button>
@@ -59,29 +59,35 @@ function TimelineRow({
 }) {
   const meta = CATEGORY_META[item.category];
   const done = item.done === true;
+  const showStatus =
+    item.statusLabel &&
+    item.status !== "upcoming" &&
+    item.status !== "scheduled" &&
+    (item.source === "habit" || item.source === "task" || item.source === "important" || item.status === "now" || item.status === "ended");
   return (
-    <li className={cx("cc-tl-row", done && "is-done", `is-${item.status}`)} data-cat={item.category}>
-      <div className="cc-tl-time">
+    <li
+      className={cx("td-tl-row", done && "is-done", item.deadline && "is-deadline")}
+      data-cat={item.category}
+    >
+      <div className="td-tl-time">
         <strong>{formatTime(item.start)}</strong>
         <span>{item.end ? formatTime(item.end) : item.deadline ? "due" : ""}</span>
       </div>
-      <div className="cc-tl-rail" aria-hidden="true">
-        <span className="cc-tl-dot">
-          <Icon name={meta.icon} size={13} />
+      <div className="td-tl-rail" aria-hidden="true">
+        <span className="td-tl-dot">
+          <Icon name={meta.icon} size={12} />
         </span>
       </div>
-      <div className="cc-tl-body">
-        <button type="button" className="cc-tl-open" onClick={() => onOpen(item)}>
-          <span className="cc-tl-title">{item.title}</span>
-          <span className="cc-tl-meta">
-            <span className="cc-cat-chip" data-cat={item.category}>
+      <div className="td-tl-body">
+        <button type="button" className="td-tl-open" onClick={() => onOpen(item)}>
+          <span className="td-tl-title">{item.title}</span>
+          <span className="td-tl-meta">
+            <span className="td-cat-chip" data-cat={item.category}>
               {meta.label}
             </span>
-            {item.deadline && !done ? <span className="cc-tl-flag">Deadline</span> : null}
-            {item.statusLabel ? (
-              <span className={cx("cc-tl-status", `is-${item.status}`)}>{item.statusLabel}</span>
+            {showStatus ? (
+              <span className={cx("td-tl-status", `is-${item.status}`)}>{item.statusLabel}</span>
             ) : null}
-            {item.meta && item.meta !== meta.label ? <span className="cc-tl-sub">{item.meta}</span> : null}
           </span>
         </button>
         {item.task ? (
@@ -94,11 +100,7 @@ function TimelineRow({
         {item.habit ? (
           <CheckButton
             done={done}
-            label={
-              done
-                ? `Reset ${item.title} for this day`
-                : `Progress ${item.title}`
-            }
+            label={done ? `Reset ${item.title} for this day` : `Progress ${item.title}`}
             onClick={() => item.habit && onToggleHabit(item.habit)}
           />
         ) : null}
@@ -118,7 +120,7 @@ export function DailyTimeline({
   onToggleTask,
   onToggleHabit,
 }: DailyTimelineProps) {
-  const heading = isToday ? "Today's timeline" : `${relativeDay(date)} timeline`;
+  const heading = isToday ? "Your schedule" : `${relativeDay(date)} schedule`;
   const nowLabel = formatTime(
     `${String(Math.floor(nowMinutes / 60)).padStart(2, "0")}:${String(nowMinutes % 60).padStart(2, "0")}`,
   );
@@ -130,19 +132,19 @@ export function DailyTimeline({
     if (markerIndex === -1) markerIndex = items.length;
   }
 
+  const nowRow = (
+    <li key="td-now" className="td-now" aria-label={`Current time ${nowLabel}`}>
+      <span className="td-now-time">{nowLabel}</span>
+      <span className="td-now-dot" aria-hidden="true" />
+      <span className="td-now-line" aria-hidden="true">
+        <em>Now</em>
+      </span>
+    </li>
+  );
+
   const rows: ReactNode[] = [];
   items.forEach((item, index) => {
-    if (index === markerIndex) {
-      rows.push(
-        <li key="cc-now" className="cc-now" aria-label={`Current time ${nowLabel}`}>
-          <span className="cc-now-time">{nowLabel}</span>
-          <span className="cc-now-dot" aria-hidden="true" />
-          <span className="cc-now-line" aria-hidden="true">
-            <em>Now</em>
-          </span>
-        </li>,
-      );
-    }
+    if (index === markerIndex) rows.push(nowRow);
     rows.push(
       <TimelineRow
         key={item.key}
@@ -153,35 +155,19 @@ export function DailyTimeline({
       />,
     );
   });
-  if (markerIndex === items.length && items.length > 0) {
-    rows.push(
-      <li key="cc-now" className="cc-now" aria-label={`Current time ${nowLabel}`}>
-        <span className="cc-now-time">{nowLabel}</span>
-        <span className="cc-now-dot" aria-hidden="true" />
-        <span className="cc-now-line" aria-hidden="true">
-          <em>Now</em>
-        </span>
-      </li>,
-    );
-  }
+  if (markerIndex === items.length && items.length > 0) rows.push(nowRow);
 
   return (
-    <section className="cc-card cc-timeline" aria-label={heading}>
-      <header className="cc-card-head">
-        <div className="cc-card-head-main">
-          <h2>{heading}</h2>
-          <span className="cc-card-sub">
-            {items.length > 0 ? `${items.length} timed` : "Chronological schedule"}
-            {allDay.length > 0 ? ` · ${allDay.length} all day` : ""}
-          </span>
-        </div>
-        <Link to="/calendar" className="cc-textbtn">
+    <section className="td-section td-schedule" aria-label={heading}>
+      <header className="td-section-head">
+        <h2>{heading}</h2>
+        <Link to="/calendar" className="td-link">
           Calendar
         </Link>
       </header>
 
       {allDay.length > 0 ? (
-        <div className="cc-allday" role="list" aria-label="All day and anytime items">
+        <div className="td-allday" role="list" aria-label="All day items">
           {allDay.map((item) => {
             const meta = CATEGORY_META[item.category];
             return (
@@ -189,12 +175,12 @@ export function DailyTimeline({
                 key={item.key}
                 type="button"
                 role="listitem"
-                className="cc-allday-chip"
+                className="td-allday-chip"
                 data-cat={item.category}
                 onClick={() => onOpenAllDay(item)}
               >
-                <span className="cc-allday-label">
-                  <Icon name={meta.icon} size={12} /> All day
+                <span className="td-allday-label">
+                  <Icon name={meta.icon} size={11} /> All day
                 </span>
                 <span>{item.title}</span>
               </button>
@@ -204,17 +190,15 @@ export function DailyTimeline({
       ) : null}
 
       {items.length === 0 ? (
-        <div className="cc-empty">
-          <span className="cc-empty-icon">
-            <Icon name="clock" size={18} />
-          </span>
+        <div className="td-empty">
+          <Icon name="clock" size={17} />
           <p>
-            <strong>No timed activities for this day.</strong>
-            <span>Calendar events with a time, timed habits, and tasks with a due time appear here.</span>
+            <strong>Nothing scheduled</strong>
+            <span>Timed events, habits, and tasks with a due time appear here.</span>
           </p>
         </div>
       ) : (
-        <ol className="cc-rail">{rows}</ol>
+        <ol className="td-rail">{rows}</ol>
       )}
     </section>
   );
